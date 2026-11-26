@@ -23,20 +23,36 @@ struct DailyGoalsConfigurator {
 
     // MARK: - Functions
 
-    func createView(history: DailyGoalHistory, unit: BodyWeightUnit, onChanged: @escaping (DailyGoalHistory) -> Void) -> DailyGoalsView {
+    func createView(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        presentation: DailyGoalsPresentation = .pushed,
+        onChanged: @escaping (DailyGoalHistory) -> Void
+    ) -> DailyGoalsView {
         DailyGoalsView(
-            viewModel: DailyGoalsViewModel(
-                history: history,
-                unit: unit,
-                fetchBodyWeights: FetchBodyWeightsUseCase(dataProvider: dataProvider, authProvider: authProvider),
-                saveDailyGoal: SaveDailyGoalUseCase(
-                    fetchDailyGoals: FetchDailyGoalsUseCase(dataProvider: dataProvider, authProvider: authProvider),
-                    dataProvider: dataProvider,
-                    authProvider: authProvider
-                ),
-                saveBodyWeight: SaveBodyWeightUseCase(dataProvider: dataProvider, authProvider: authProvider),
-                onChanged: onChanged
-            )
+            presentation: presentation,
+            viewModel: createViewModel(history: history, unit: unit, onChanged: onChanged)
+        )
+    }
+
+    func createViewModel(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        alwaysLogsWeight: Bool = false,
+        onChanged: @escaping (DailyGoalHistory) -> Void
+    ) -> DailyGoalsViewModel {
+        DailyGoalsViewModel(
+            history: history,
+            unit: unit,
+            fetchBodyWeights: FetchBodyWeightsUseCase(dataProvider: dataProvider, authProvider: authProvider),
+            saveDailyGoal: SaveDailyGoalUseCase(
+                fetchDailyGoals: FetchDailyGoalsUseCase(dataProvider: dataProvider, authProvider: authProvider),
+                dataProvider: dataProvider,
+                authProvider: authProvider
+            ),
+            saveBodyWeight: SaveBodyWeightUseCase(dataProvider: dataProvider, authProvider: authProvider),
+            alwaysLogsWeight: alwaysLogsWeight,
+            onChanged: onChanged
         )
     }
 }

@@ -26,6 +26,22 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertTrue(sut.canSave)
     }
 
+    func test_canContinueFromBodyData_waitsForEveryFieldTheEstimateNeeds_soTheGoalStepAlwaysShowsIt() {
+        let sut = makeSUT()
+        XCTAssertFalse(sut.canContinueFromBodyData)
+
+        sut.birthYear = 1990
+        XCTAssertFalse(sut.canContinueFromBodyData)
+
+        sut.heightCm = 180
+        XCTAssertFalse(sut.canContinueFromBodyData)
+
+        sut.onWeightChanged(80)
+        XCTAssertTrue(sut.canContinueFromBodyData)
+        XCTAssertNotNil(sut.estimate)
+    }
+
+    @MainActor
     func test_canSave_isDisabledUntilAnInputChangesAndAgainWhenItIsChangedBack() {
         var goal = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: 2000, macroMode: .percent)
         goal.proteinPercent = 20
@@ -108,6 +124,42 @@ final class DailyGoalsViewModelTests: XCTestCase {
         let recorder = SaveBodyWeightRecorder()
         let sut = makeSUT(saveBodyWeight: recorder)
         sut.onWeightTapped()
+        await sut.onSaveTapped()
+        XCTAssertTrue(sut.didFinish)
+        XCTAssertTrue(recorder.loggedKilograms.isEmpty)
+    }
+
+    func test_save_alwaysLoggingWeight_withTheDefaultWeightLeftOnTheWheel_logsIt() async {
+        let recorder = SaveBodyWeightRecorder()
+        let sut = makeSUT(saveBodyWeight: recorder, alwaysLogsWeight: true)
+        sut.onWeightTapped()
+        await sut.onSaveTapped()
+        XCTAssertEqual(recorder.loggedKilograms, [Constants.BodyWeight.defaultKilograms])
+    }
+
+    func test_save_alwaysLoggingWeight_withAWeightPrefilledFromAnOlderEntry_logsItForToday() async {
+        let recorder = SaveBodyWeightRecorder()
+        let sut = makeSUT(
+            fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [BodyWeightDomain(dayKey: "2026-10-01", kilograms: 81.3)]),
+            saveBodyWeight: recorder,
+            alwaysLogsWeight: true
+        )
+        await sut.onAppear()
+        sut.kcalText = "2100"
+        await sut.onSaveTapped()
+        XCTAssertEqual(recorder.loggedKilograms, [81.3])
+    }
+
+    func test_save_alwaysLoggingWeight_whenTodayAlreadyHasAnEntry_logsNothing() async {
+        let recorder = SaveBodyWeightRecorder()
+        let today = BodyWeightDayKey.make(from: Date())
+        let sut = makeSUT(
+            fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [BodyWeightDomain(dayKey: today, kilograms: 81.3)]),
+            saveBodyWeight: recorder,
+            alwaysLogsWeight: true
+        )
+        await sut.onAppear()
+        sut.kcalText = "2100"
         await sut.onSaveTapped()
         XCTAssertTrue(sut.didFinish)
         XCTAssertTrue(recorder.loggedKilograms.isEmpty)
@@ -1108,14 +1160,16 @@ final class DailyGoalsViewModelTests: XCTestCase {
         unit: BodyWeightUnit = .kg,
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
-        saveDailyGoal: any SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake()
+        saveDailyGoal: any SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
+        alwaysLogsWeight: Bool = false
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
             history: history,
             unit: unit,
             fetchBodyWeights: fetchBodyWeights,
             saveDailyGoal: saveDailyGoal,
-            saveBodyWeight: saveBodyWeight
+            saveBodyWeight: saveBodyWeight,
+            alwaysLogsWeight: alwaysLogsWeight
         ) { _ in }
     }
 }

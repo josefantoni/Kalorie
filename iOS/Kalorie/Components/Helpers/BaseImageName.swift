@@ -38,5 +38,7 @@ enum BaseImageName: String {
     case bell = "bell"
     case retakePhoto = "arrow.triangle.2.circlepath.camera"
     case foodPlaceholder = "fork.knife"
+    case bodyData = "figure.walk"
+    case dailyGoal = "target"
     case enlarge = "arrow.up.left.and.arrow.down.right"
 }

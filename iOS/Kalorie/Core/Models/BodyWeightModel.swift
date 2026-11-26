@@ -63,6 +63,7 @@ struct AppSettingsDomain: Equatable {
     var showDailyGoal = true
     var showGoalPercent = true
     var showGoalBars = true
+    var onboardingState: String?
 
     static let defaults = AppSettingsDomain(showBodyWeight: true, bodyWeightUnit: .kg)
 }

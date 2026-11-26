@@ -113,6 +113,7 @@ enum Constants {
         static let export = "export"
         static let support = "support"
         static let appVersion = "appVersion"
+        static let onboarding = "onboarding"
     }
 
     enum Notifications {

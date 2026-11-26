@@ -45,7 +45,7 @@ struct GoogleSignInProvider: GoogleSignInProviderProtocol {
             let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.activationState == .foregroundActive }),
-            let rootViewController = scene.keyWindow?.rootViewController
+            let rootViewController = scene.appWindow?.rootViewController
         else { throw GoogleSignInError.noPresentingViewController }
 
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)

@@ -100,6 +100,7 @@ final class DailyGoalsViewModel: ObservableObject {
     private var isConvertingMacros = false
     private var hasPendingKcalRescale = false
     private var isWeightDefaulted = false
+    private let alwaysLogsWeight: Bool
     private let fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol
     private let saveDailyGoal: any SaveDailyGoalUseCaseProtocol
     private let saveBodyWeight: any SaveBodyWeightUseCaseProtocol
@@ -114,6 +115,7 @@ final class DailyGoalsViewModel: ObservableObject {
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol,
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol,
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol,
+        alwaysLogsWeight: Bool = false,
         now: @escaping () -> Date = Date.init,
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) {
@@ -121,6 +123,7 @@ final class DailyGoalsViewModel: ObservableObject {
         self.fetchBodyWeights = fetchBodyWeights
         self.saveDailyGoal = saveDailyGoal
         self.saveBodyWeight = saveBodyWeight
+        self.alwaysLogsWeight = alwaysLogsWeight
         self.now = now
         self.onChanged = onChanged
 
@@ -461,6 +464,8 @@ final class DailyGoalsViewModel: ObservableObject {
         onKcalEditingEnded()
     }
 
+    var canContinueFromBodyData: Bool { estimate != nil }
+
     var canSave: Bool {
         let macroRange = macroMode == .percent ? SaveDailyGoalUseCase.macroPercentRange : SaveDailyGoalUseCase.macroGramsRange
         let pending = inputsAfterPendingRescale
@@ -691,7 +696,8 @@ final class DailyGoalsViewModel: ObservableObject {
         }
         let isWeightEdited = !isWeightDefaulted
             && goal.weightKg.map(unit.tenths(kilograms:)) != initialInputs?.weightKilograms.map(unit.tenths(kilograms:))
-        await save(goal, loggingWeight: isWeightEdited ? goal.weightKg : nil)
+        let shouldLogWeight = alwaysLogsWeight || isWeightEdited
+        await save(goal, loggingWeight: shouldLogWeight ? goal.weightKg : nil)
     }
 
     @MainActor

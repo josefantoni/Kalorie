@@ -18,6 +18,7 @@ struct DashboardRouter {
     private let bodyWeightHistoryConfigurator: BodyWeightHistoryConfigurator
     private let notificationsConfigurator: NotificationsConfigurator
     private let dailyGoalsConfigurator: DailyGoalsConfigurator
+    private let onboardingConfigurator: OnboardingConfigurator
 
     // MARK: - Init
 
@@ -28,7 +29,8 @@ struct DashboardRouter {
         accountConfigurator: AccountConfigurator,
         bodyWeightHistoryConfigurator: BodyWeightHistoryConfigurator,
         notificationsConfigurator: NotificationsConfigurator,
-        dailyGoalsConfigurator: DailyGoalsConfigurator
+        dailyGoalsConfigurator: DailyGoalsConfigurator,
+        onboardingConfigurator: OnboardingConfigurator
     ) {
         self.settingsConfigurator = settingsConfigurator
         self.addFoodSheetConfigurator = addFoodSheetConfigurator
@@ -37,6 +39,7 @@ struct DashboardRouter {
         self.bodyWeightHistoryConfigurator = bodyWeightHistoryConfigurator
         self.notificationsConfigurator = notificationsConfigurator
         self.dailyGoalsConfigurator = dailyGoalsConfigurator
+        self.onboardingConfigurator = onboardingConfigurator
     }
 
     // MARK: - Functions
@@ -97,5 +100,17 @@ struct DashboardRouter {
 
     func makeDailyGoalsView(history: DailyGoalHistory, unit: BodyWeightUnit, onChanged: @escaping (DailyGoalHistory) -> Void) -> DailyGoalsView {
         dailyGoalsConfigurator.createView(history: history, unit: unit, onChanged: onChanged)
+    }
+
+    func makeOnboardingView(
+        context: OnboardingContext,
+        onGoalsChanged: @escaping (DailyGoalHistory) -> Void,
+        onFinished: @escaping (AppSettingsDomain) -> Void
+    ) -> OnboardingView {
+        onboardingConfigurator.createView(
+            context: context,
+            onGoalsChanged: onGoalsChanged,
+            onFinished: onFinished
+        )
     }
 }

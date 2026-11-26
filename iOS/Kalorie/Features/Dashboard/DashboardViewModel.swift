@@ -64,6 +64,12 @@ struct DailyMacros {
     }
 }
 
+enum DashboardLaunchState: Equatable {
+    case deciding
+    case dashboard
+    case onboarding(OnboardingContext)
+}
+
 final class DashboardViewModel: ObservableObject {
 
     // MARK: - Constants
@@ -90,6 +96,7 @@ final class DashboardViewModel: ObservableObject {
     @Published var copyPopoverIndex: Int?
     @Published var macroPopoverIndex: Int?
     @Published private(set) var isSignInSpotlightVisible = false
+    @Published private(set) var isOnboardingFarewellVisible = false
     @Published private(set) var isReviewCardVisible = false
     @Published var copyTargetDay = Date.now
     @Published var copyTargetMealTypeId: String?
@@ -110,10 +117,12 @@ final class DashboardViewModel: ObservableObject {
     @Published var weightPickerKilograms = Constants.BodyWeight.defaultKilograms
     @Published private(set) var isSavingWeight = false
     @Published private(set) var showWeightCheckmark = false
+    @Published private(set) var launchState = DashboardLaunchState.deciding
 
     private var activeDaysMonth = Date.now
     private var isViewingToday = true
     private var hasCompletedInitialLoad = false
+    private var isLaunchLoadRetryPending = false
     private var monthCache: [String: [FoodConsumedDomain]] = [:]
     private var cachedMonthKeys: Set<String> = []
     private var weightCache: [String: BodyWeightWindow] = [:]
@@ -124,6 +133,7 @@ final class DashboardViewModel: ObservableObject {
     private var shownWeightsKey: String?
     private var settingsChangeCount = 0
     private var goalsChangeCount = 0
+    private var isSilentOnboardingResolutionPending = false
 
     private let fetchMealTypes: any FetchMealTypesUseCaseProtocol
     private let fetchFoodsConsumedForMonth: any FetchFoodsConsumedForMonthUseCaseProtocol
@@ -137,9 +147,13 @@ final class DashboardViewModel: ObservableObject {
     private let fetchAppSettings: any FetchAppSettingsUseCaseProtocol
     private let fetchDailyGoals: any FetchDailyGoalsUseCaseProtocol
     private let saveBodyWeight: any SaveBodyWeightUseCaseProtocol
+    private let saveOnboardingState: any SaveOnboardingStateUseCaseProtocol
+    private let mergeStatus: any MergeStatusReporting
+    private let versionGate: any VersionGateStatus
     private let authProvider: any AuthProviderProtocol
     private let signInSpotlightStore: any SignInSpotlightStoreProtocol
     private let reviewPromptStore: any ReviewPromptStoreProtocol
+    private let onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol
     private let now: () -> Date
 
     // MARK: - Init
@@ -157,14 +171,19 @@ final class DashboardViewModel: ObservableObject {
         fetchAppSettings: any FetchAppSettingsUseCaseProtocol,
         fetchDailyGoals: any FetchDailyGoalsUseCaseProtocol,
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol,
+        saveOnboardingState: any SaveOnboardingStateUseCaseProtocol,
+        mergeStatus: any MergeStatusReporting,
+        versionGate: any VersionGateStatus,
         authProvider: any AuthProviderProtocol,
         signInSpotlightStore: any SignInSpotlightStoreProtocol,
         reviewPromptStore: any ReviewPromptStoreProtocol,
+        onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol,
         now: @escaping () -> Date = { Date.now }
     ) {
         self.authProvider = authProvider
         self.signInSpotlightStore = signInSpotlightStore
         self.reviewPromptStore = reviewPromptStore
+        self.onboardingSuppressionStore = onboardingSuppressionStore
         self.now = now
         self.fetchMealTypes = fetchMealTypes
         self.fetchFoodsConsumedForMonth = fetchFoodsConsumedForMonth
@@ -178,6 +197,9 @@ final class DashboardViewModel: ObservableObject {
         self.fetchAppSettings = fetchAppSettings
         self.fetchDailyGoals = fetchDailyGoals
         self.saveBodyWeight = saveBodyWeight
+        self.saveOnboardingState = saveOnboardingState
+        self.mergeStatus = mergeStatus
+        self.versionGate = versionGate
         observeDayChange()
     }
 
@@ -247,7 +269,9 @@ final class DashboardViewModel: ObservableObject {
     }
 
     private var isAnyPresentationActive: Bool {
-        showSettings
+        launchState != .dashboard
+            || isOnboardingFarewellVisible
+            || showSettings
             || showAddFoodSheet
             || showCalendarSheet
             || showAccountSheet
@@ -259,8 +283,15 @@ final class DashboardViewModel: ObservableObject {
             || isWeightHistoryPushed
     }
 
+    private var isOnboardingInTheWay: Bool {
+        if case .onboarding = launchState { return true }
+        return isOnboardingFarewellVisible
+    }
+
     private var isReviewCardDue: Bool {
         guard
+            launchState == .dashboard,
+            !isOnboardingFarewellVisible,
             !reviewPromptStore.isCompleted,
             reviewPromptStore.loggingDays.count >= Self.reviewLoggingDaysRequired,
             !isSignInSpotlightVisible,
@@ -292,26 +323,45 @@ final class DashboardViewModel: ObservableObject {
         selectedDay = Date.now
         isViewingToday = true
         state = .loading
-        async let settings: Void = refreshSettings()
-        async let weights: Void = loadWeights(for: selectedDay)
+        async let launch: Void = resolveLaunch(for: selectedDay)
         do {
             try await refreshMealTypes()
             try await loadMonth(for: selectedDay)
             foodsConsumed = foodsFromCache(for: selectedDay)
             showActiveDays(for: selectedDay)
-            await settings
-            await weights
+            await launch
             state = .loaded
             showSignInSpotlightIfNeeded()
             updateReviewCardVisibility()
         } catch {
-            await settings
-            await weights
+            await launch
             Log.error(error, category: Constants.LogCategory.dashboard)
-            alertItem = unknownErrorAlertItem(for: error)
+            if isOnboardingInTheWay {
+                isLaunchLoadRetryPending = true
+            } else {
+                alertItem = unknownErrorAlertItem(for: error)
+            }
             state = .loaded
         }
-        hasCompletedInitialLoad = true
+        hasCompletedInitialLoad = launchState != .deciding
+        await resolveOnboardingSilentlyIfNeeded()
+    }
+
+    func onOnboardingFinished(_ settings: AppSettingsDomain) {
+        onAppSettingsChanged(settings)
+        isOnboardingFarewellVisible = true
+        launchState = .dashboard
+    }
+
+    func onOnboardingFarewellFinished() {
+        guard isOnboardingFarewellVisible else { return }
+        isOnboardingFarewellVisible = false
+        showSignInSpotlightIfNeeded()
+        updateReviewCardVisibility()
+        let hasDayChanged = isViewingToday && !Calendar.current.isDate(selectedDay, inSameDayAs: Date.now)
+        guard isLaunchLoadRetryPending || hasDayChanged else { return }
+        isLaunchLoadRetryPending = false
+        Task { @MainActor [weak self] in await self?.onRefresh() }
     }
 
     @MainActor
@@ -341,7 +391,11 @@ final class DashboardViewModel: ObservableObject {
 
     @MainActor
     func onForeground() async {
-        guard hasCompletedInitialLoad else { return }
+        guard
+            hasCompletedInitialLoad,
+            launchState == .dashboard,
+            !isOnboardingFarewellVisible
+        else { return }
         advanceSelectedDayIfNeeded()
         async let settings: Void = refreshSettings()
         async let weights: Void = loadWeights(for: selectedDay, forceReload: true)
@@ -609,6 +663,50 @@ final class DashboardViewModel: ObservableObject {
     }
 
     // MARK: - Private
+
+    @MainActor
+    private func resolveLaunch(for date: Date) async {
+        await mergeStatus.waitUntilMergeFinished()
+        async let settings: Void = refreshSettings()
+        async let weights: Void = loadWeights(for: date)
+        await settings
+        await weights
+        // On an outdated client the launch stays undecided, so the onAppear after the update screen is gone decides again.
+        guard await !versionGate.waitUntilAnswered() else { return }
+        decideOnboarding()
+    }
+
+    private func decideOnboarding() {
+        guard
+            hasLoadedSettings,
+            hasLoadedGoals,
+            !(authProvider.isAnonymous && onboardingSuppressionStore.isSuppressedForAnonymousUser)
+        else {
+            launchState = .dashboard
+            return
+        }
+        let start = OnboardingKt.onboardingStart(
+            state: appSettings.onboardingState,
+            hasGoal: !goalHistory.entries.isEmpty
+        )
+        isSilentOnboardingResolutionPending = start == .resolveSilently
+        launchState = start == .goal
+            ? .onboarding(OnboardingContext(history: goalHistory, appSettings: appSettings))
+            : .dashboard
+    }
+
+    @MainActor
+    private func resolveOnboardingSilentlyIfNeeded() async {
+        guard isSilentOnboardingResolutionPending else { return }
+        isSilentOnboardingResolutionPending = false
+        let state = OnboardingKt.onboardingOutcome(anyStepSkipped: false).wireValue
+        do {
+            try await saveOnboardingState(state)
+            appSettings.onboardingState = state
+        } catch {
+            Log.error(error, category: Constants.LogCategory.dashboard)
+        }
+    }
 
     @MainActor
     private func refreshSettings() async {

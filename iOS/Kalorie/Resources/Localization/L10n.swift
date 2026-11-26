@@ -396,6 +396,24 @@ enum L10n {
         static var errorInvalidQuantity: String { String(localized: "foodQuantity_error_invalidQuantity") }
     }
 
+    enum Onboarding {
+        static var loadingAccessibility: String { String(localized: "onboarding_a11y_loading") }
+        static var buttonSkip: String { String(localized: "onboarding_button_skip") }
+        static var goalAlertTitle: String { String(localized: "onboarding_goalAlert_title") }
+        static var goalAlertMessage: String { String(localized: "onboarding_goalAlert_message") }
+        static var finishedGreeting: String { String(localized: "onboarding_finished_greeting") }
+        static var welcomeGreeting: String { String(localized: "onboarding_welcome_greeting") }
+        static var welcomeIntroGoal: String { String(localized: "onboarding_welcome_introGoal") }
+        static var welcomeButton: String { String(localized: "onboarding_welcome_button") }
+        static var welcomeFootnote: String { String(localized: "onboarding_welcome_footnote") }
+        static var bodyDataNavigationTitle: String { String(localized: "onboarding_bodyData_navigationTitle") }
+        static var buttonContinue: String { String(localized: "onboarding_button_continue") }
+
+        static func stepIndicator(_ step: Int, of count: Int) -> String {
+            String(format: String(localized: "onboarding_stepIndicator"), step, count)
+        }
+    }
+
     enum Goals {
         static var infoNoGoalMessage: String { String(localized: "goals_info_noGoalMessage") }
         static var infoEaten: String { String(localized: "goals_info_eaten") }

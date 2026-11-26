@@ -973,7 +973,7 @@ final class DashboardViewModelTests: XCTestCase {
         copyFoodsConsumed: any CopyFoodsConsumedUseCaseProtocol = CopyFoodsConsumedUseCaseFake(),
         assignFoodMealType: any AssignFoodMealTypeUseCaseProtocol = AssignFoodMealTypeUseCaseFake(),
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings: any FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(),
+        fetchAppSettings: any FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(stubbedSettings: .onboardingResolved),
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
         authProvider: any AuthProviderProtocol = AuthProviderFake(),
         signInSpotlightStore: any SignInSpotlightStoreProtocol = SignInSpotlightStoreFake(),
@@ -993,9 +993,13 @@ final class DashboardViewModelTests: XCTestCase {
             fetchAppSettings: fetchAppSettings,
             fetchDailyGoals: FetchDailyGoalsUseCaseFake(),
             saveBodyWeight: saveBodyWeight,
+            saveOnboardingState: SaveOnboardingStateUseCaseFake(),
+            mergeStatus: MergeStatusReportingFake(),
+            versionGate: VersionGateStatusFake(),
             authProvider: authProvider,
             signInSpotlightStore: signInSpotlightStore,
             reviewPromptStore: reviewPromptStore,
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake(),
             now: now
         )
         addTeardownBlock { [weak sut] in

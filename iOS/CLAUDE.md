@@ -291,7 +291,9 @@ The deployment target is iOS 26 — use Liquid Glass without `@available` condit
 - **Add a row** (new portion, new meal in the settings layout) is `BadgeButton(imageName: .plus)`.
 - **A button inside a text field** (barcode scan next to search, the barcode field) is passed as `FloatingLabelTextField(..., trailingButton: BadgeButton(imageName:) { … })`. The field overlays it centred on the title + text block and reserves trailing space for it, so it never adds height — the row stays at the 52 pt of a plain field. Never put the field and a button side by side in an `HStack`.
 
-**Picker value** — a value in a row that opens a picker (a menu or a wheel popover) shows the value and its up/down chevron both in the accent colour, so it reads as tappable; a row title next to it stays `Color.primary`. An unset value is "—" in the same colour.
+**Prompt card** — a card that asks the user for one thing (an accent badge with an icon, a title, a message and a single button) is `PromptCard` (`Components/PromptCard.swift`), with an optional close button. Never rebuild it at the call site. Inline in a screen it is used as is (`ReviewPromptCard`). As a modal over a dimmed screen whose button unlocks only after a delay, it is `.delayedActionPrompt(_:)` (`Components/DelayedActionPrompt.swift`).
+
+**Picker value** — a value in a row that opens a picker (a menu or a wheel popover) shows the value and its up/down chevron both in the accent colour, so it reads as tappable; a row title next to it stays `Color.primary`. An unset value is "—" in the same colour. Android does the same for its wheel picker rows ([Android/CLAUDE.md](../Android/CLAUDE.md)).
 
 **Spinner** — there is one spinner, `AccentProgressView()` (`Components/AccentProgressView.swift`, a UIKit indicator in the accent colour). Use it bare for a small spot (a button, a pill, a row), never a SwiftUI `ProgressView()`, which is grey. `LoaderIndicator` is the same spinner on a 50 pt card, and `.loader(_:)` is that card as a full-screen overlay. The white determinate bar over the camera is the one deliberate exception.
 
