@@ -21,22 +21,45 @@ class DailyGoalsConfigurator(
     // MARK: - Functions
 
     @Composable
-    fun createView(history: DailyGoalHistory, unit: BodyWeightUnit, onBack: () -> Unit, onChanged: (DailyGoalHistory) -> Unit) {
-        val currentOnChanged by rememberUpdatedState(onChanged)
-        val viewModel = viewModel {
-            DailyGoalsViewModel(
-                history = history,
-                unit = unit,
-                fetchBodyWeights = FetchBodyWeightsUseCase(dataProvider, authProvider),
-                saveDailyGoal = SaveDailyGoalUseCase(
-                    fetchDailyGoals = FetchDailyGoalsUseCase(dataProvider, authProvider),
-                    dataProvider = dataProvider,
-                    authProvider = authProvider,
-                ),
-                saveBodyWeight = SaveBodyWeightUseCase(dataProvider, authProvider),
-                onChanged = { currentOnChanged(it) },
-            )
-        }
-        DailyGoalsView(viewModel = viewModel, onBack = onBack)
+    fun createView(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        presentation: DailyGoalsPresentation,
+        onChanged: (DailyGoalHistory) -> Unit,
+        key: String? = null,
+    ) {
+        DailyGoalsView(viewModel = createViewModel(history, unit, onChanged, key), presentation = presentation)
     }
+
+    @Composable
+    fun createViewModel(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        onChanged: (DailyGoalHistory) -> Unit,
+        key: String? = null,
+    ): DailyGoalsViewModel {
+        val currentOnChanged by rememberUpdatedState(onChanged)
+        return viewModel(key = key) {
+            makeViewModel(history = history, unit = unit, onChanged = { currentOnChanged(it) })
+        }
+    }
+
+    fun makeViewModel(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        alwaysLogsWeight: Boolean = false,
+        onChanged: (DailyGoalHistory) -> Unit,
+    ) = DailyGoalsViewModel(
+        history = history,
+        unit = unit,
+        fetchBodyWeights = FetchBodyWeightsUseCase(dataProvider, authProvider),
+        saveDailyGoal = SaveDailyGoalUseCase(
+            fetchDailyGoals = FetchDailyGoalsUseCase(dataProvider, authProvider),
+            dataProvider = dataProvider,
+            authProvider = authProvider,
+        ),
+        saveBodyWeight = SaveBodyWeightUseCase(dataProvider, authProvider),
+        alwaysLogsWeight = alwaysLogsWeight,
+        onChanged = onChanged,
+    )
 }

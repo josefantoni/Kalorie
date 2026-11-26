@@ -154,6 +154,19 @@ class PendingMergeSnapshotStoreTest {
     }
 
     @Test
+    fun load_snapshotWrittenBeforeOnboarding_decodesItsSettingsWithoutAState() {
+        val directory = temporaryFolder.newFolder()
+        java.io.File(directory, "pending-merge.json").writeText(
+            """{"sourceAnonymousUserId":"anon-1","foodConsumed":[],"appSettings":{"show_body_weight":false}}""",
+        )
+
+        val loaded = checkNotNull(PendingMergeSnapshotStore(directory).load())
+
+        assertEquals(false, loaded.appSettings?.showBodyWeight)
+        assertNull(loaded.appSettings?.onboardingState)
+    }
+
+    @Test
     fun saveAndLoad_roundTripsBodyWeightsAndSettings() {
         val sut = makeSUT()
         sut.save(

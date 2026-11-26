@@ -11,6 +11,7 @@ import antoni.kalorie.core.auth.PendingMergeSnapshotStoreFake
 import antoni.kalorie.core.networking.FirestoreDataProviderFake
 import antoni.kalorie.core.networking.StorageDataProviderFake
 import antoni.kalorie.core.utils.Constants
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import kotlinx.coroutines.test.runTest
@@ -455,6 +456,15 @@ class DeleteAccountUseCaseTest {
         assertEquals(0, fixture.authCommandProvider.deleteCallCount)
     }
 
+    @Test
+    fun invoke_suppressesTheOnboardingOfTheAnonymousAccountThatFollows() = runTest {
+        val fixture = makeSUT()
+
+        fixture.sut()
+
+        assertTrue(fixture.onboardingSuppressionStore.isSuppressedForAnonymousUser)
+    }
+
     private class Fixture(
         val dataProvider: FirestoreDataProviderFake,
         val authCommandProvider: AuthCommandProviderFake,
@@ -462,6 +472,7 @@ class DeleteAccountUseCaseTest {
         val sut: DeleteAccountUseCase,
         val appleSignInProvider: AppleSignInProviderFake,
         val snapshots: MutableList<Map<String, List<String>>>,
+        val onboardingSuppressionStore: OnboardingSuppressionStoreFake,
     ) {
         val deletedBeforeAccountDeletion: Map<String, List<String>>
             get() = snapshots.firstOrNull().orEmpty()
@@ -479,6 +490,7 @@ class DeleteAccountUseCaseTest {
         val authCommandProvider = AuthCommandProviderFake()
         authCommandProvider.onDelete = { snapshots += dataProvider.allDeletedIdsByCollection }
         val snapshotStore = PendingMergeSnapshotStoreFake()
+        val onboardingSuppressionStore = OnboardingSuppressionStoreFake()
         val sut = DeleteAccountUseCase(
             dataProvider = dataProvider,
             authProvider = authProvider,
@@ -486,8 +498,9 @@ class DeleteAccountUseCaseTest {
             snapshotStore = snapshotStore,
             storageProvider = storage,
             appleSignInProvider = appleSignInProvider,
+            onboardingSuppressionStore = onboardingSuppressionStore,
         )
-        return Fixture(dataProvider, authCommandProvider, snapshotStore, sut, appleSignInProvider, snapshots)
+        return Fixture(dataProvider, authCommandProvider, snapshotStore, sut, appleSignInProvider, snapshots, onboardingSuppressionStore)
     }
 
     private fun makeSnapshot() = PendingMergeSnapshot(sourceAnonymousUserId = "anon-1", foodConsumed = emptyList())

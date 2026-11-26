@@ -1,8 +1,10 @@
 package antoni.kalorie.features.dashboard
 
 import antoni.kalorie.R
+import antoni.kalorie.application.VersionGateStatusFake
 import antoni.kalorie.core.auth.AuthProviderFake
 import antoni.kalorie.core.auth.AuthProviderProtocol
+import antoni.kalorie.core.auth.MergeStatusReportingFake
 import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.models.FoodItemKind
 import antoni.kalorie.core.models.MealTypeDomain
@@ -25,12 +27,14 @@ import antoni.kalorie.core.usecases.FetchFoodsConsumedInRangeUseCaseProtocol
 import antoni.kalorie.core.usecases.FetchMealTypesUseCaseFake
 import antoni.kalorie.core.usecases.FetchMealTypesUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseFake
+import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseFake
 import antoni.kalorie.core.usecases.SetupDefaultMealsUseCaseFake
 import antoni.kalorie.core.usecases.SetupDefaultMealsUseCaseProtocol
 import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.isLoading
 import antoni.kalorie.core.utils.isSameDay
 import antoni.kalorie.core.utils.minutesSinceMidnight
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -1152,12 +1156,16 @@ class DashboardViewModelTest {
         copyFoodsConsumed = copyFoodsConsumed,
         assignFoodMealType = assignFoodMealType,
         fetchBodyWeights = FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings = FetchAppSettingsUseCaseFake(),
+        fetchAppSettings = FetchAppSettingsUseCaseFake(stubbedSettings = onboardingResolvedSettings),
         fetchDailyGoals = FetchDailyGoalsUseCaseFake(),
         saveBodyWeight = SaveBodyWeightUseCaseFake(),
+        saveOnboardingState = SaveOnboardingStateUseCaseFake(),
+        mergeStatus = MergeStatusReportingFake(),
+        versionGate = VersionGateStatusFake(),
         authProvider = authProvider,
         signInSpotlightStore = signInSpotlightStore,
         reviewPromptStore = reviewPromptStore,
+        onboardingSuppressionStore = OnboardingSuppressionStoreFake(),
         now = { now },
     )
 

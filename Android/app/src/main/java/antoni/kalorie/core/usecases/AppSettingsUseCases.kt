@@ -50,3 +50,24 @@ class SaveAppSettingsUseCase(
         )
     }
 }
+
+interface SaveOnboardingStateUseCaseProtocol {
+    suspend operator fun invoke(state: String)
+}
+
+class SaveOnboardingStateUseCase(
+    private val dataProvider: FirestoreDataProviderProtocol,
+    private val authProvider: AuthProviderProtocol,
+) : SaveOnboardingStateUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(state: String) {
+        val userId = authProvider.userId ?: throw AuthError.NotAuthenticated
+        dataProvider.mergeAsync(
+            AppSettingsDTO(onboardingState = state),
+            id = Constants.Firestore.APP_SETTINGS_DOCUMENT_ID,
+            inCollection = Constants.Firestore.settings(userId),
+        )
+    }
+}

@@ -4,9 +4,11 @@ import antoni.kalorie.core.auth.AuthCommandProviderFake
 import antoni.kalorie.core.auth.GoogleSessionProviderFake
 import antoni.kalorie.core.auth.PendingMergeSnapshot
 import antoni.kalorie.core.auth.PendingMergeSnapshotStoreFake
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -83,6 +85,15 @@ class SignOutUseCaseTest {
         assertEquals(0, fixture.googleSessionProvider.clearSessionCallCount)
     }
 
+    @Test
+    fun invoke_suppressesTheOnboardingOfTheAnonymousAccountThatFollows() = runTest {
+        val fixture = makeSUT()
+
+        fixture.sut()
+
+        assertTrue(fixture.onboardingSuppressionStore.isSuppressedForAnonymousUser)
+    }
+
     // MARK: - Helpers
 
     private class Fixture(
@@ -90,12 +101,15 @@ class SignOutUseCaseTest {
         val authCommandProvider: AuthCommandProviderFake,
         val snapshotStore: PendingMergeSnapshotStoreFake,
         val googleSessionProvider: GoogleSessionProviderFake,
+        val onboardingSuppressionStore: OnboardingSuppressionStoreFake,
     )
 
     private fun makeSUT(): Fixture {
         val authCommandProvider = AuthCommandProviderFake()
         val snapshotStore = PendingMergeSnapshotStoreFake()
         val googleSessionProvider = GoogleSessionProviderFake()
-        return Fixture(SignOutUseCase(authCommandProvider, snapshotStore, googleSessionProvider), authCommandProvider, snapshotStore, googleSessionProvider)
+        val onboardingSuppressionStore = OnboardingSuppressionStoreFake()
+        val sut = SignOutUseCase(authCommandProvider, snapshotStore, googleSessionProvider, onboardingSuppressionStore)
+        return Fixture(sut, authCommandProvider, snapshotStore, googleSessionProvider, onboardingSuppressionStore)
     }
 }

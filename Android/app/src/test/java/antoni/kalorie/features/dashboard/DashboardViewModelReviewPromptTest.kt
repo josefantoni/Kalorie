@@ -1,6 +1,8 @@
 package antoni.kalorie.features.dashboard
 
+import antoni.kalorie.application.VersionGateStatusFake
 import antoni.kalorie.core.auth.AuthProviderFake
+import antoni.kalorie.core.auth.MergeStatusReportingFake
 import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.models.FoodItemKind
@@ -16,7 +18,9 @@ import antoni.kalorie.core.usecases.FetchFoodsConsumedForMonthUseCaseFake
 import antoni.kalorie.core.usecases.FetchFoodsConsumedInRangeUseCaseFake
 import antoni.kalorie.core.usecases.FetchMealTypesUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseFake
+import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseFake
 import antoni.kalorie.core.usecases.SetupDefaultMealsUseCaseFake
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -219,12 +223,16 @@ class DashboardViewModelReviewPromptTest {
         copyFoodsConsumed = CopyFoodsConsumedUseCaseFake(),
         assignFoodMealType = AssignFoodMealTypeUseCaseFake(),
         fetchBodyWeights = FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings = FetchAppSettingsUseCaseFake(),
+        fetchAppSettings = FetchAppSettingsUseCaseFake(stubbedSettings = onboardingResolvedSettings),
         fetchDailyGoals = FetchDailyGoalsUseCaseFake(),
         saveBodyWeight = SaveBodyWeightUseCaseFake(),
+        saveOnboardingState = SaveOnboardingStateUseCaseFake(),
+        mergeStatus = MergeStatusReportingFake(),
+        versionGate = VersionGateStatusFake(),
         authProvider = AuthProviderFake(isAnonymous = isAnonymous),
         signInSpotlightStore = spotlightStore,
         reviewPromptStore = store,
+        onboardingSuppressionStore = OnboardingSuppressionStoreFake(),
         now = { clock.now },
     )
 

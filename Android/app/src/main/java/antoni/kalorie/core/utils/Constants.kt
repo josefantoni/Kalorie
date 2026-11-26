@@ -24,6 +24,11 @@ object Constants {
         const val IS_COMPLETED_KEY = "reviewPromptIsCompleted"
     }
 
+    object OnboardingSuppression {
+        const val PREFERENCES = "onboardingSuppression"
+        const val IS_SUPPRESSED_FOR_ANONYMOUS_USER_KEY = "onboardingIsSuppressedForAnonymousUser"
+    }
+
     object DateFormat {
         const val MONTH_CACHE_KEY = "yyyy-MM"
         const val DAY_CACHE_KEY = "yyyy-MM-dd"
@@ -52,6 +57,7 @@ object Constants {
         const val STORAGE = "storage"
         const val SUPPORT = "support"
         const val APP_VERSION = "appVersion"
+        const val ONBOARDING = "onboarding"
     }
 
     object Tips {

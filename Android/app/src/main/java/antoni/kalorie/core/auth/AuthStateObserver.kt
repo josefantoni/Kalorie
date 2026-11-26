@@ -10,11 +10,13 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 interface MergeStatusReporting {
     fun beginMerge()
     fun endMerge()
+    suspend fun waitUntilMergeFinished()
 }
 
 class AuthStateObserver(
@@ -71,6 +73,10 @@ class AuthStateObserver(
     override fun endMerge() {
         activeMergeCount = maxOf(0, activeMergeCount - 1)
         _isMerging.value = activeMergeCount > 0
+    }
+
+    override suspend fun waitUntilMergeFinished() {
+        _isMerging.first { !it }
     }
 
     override fun onCleared() {

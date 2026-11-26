@@ -25,3 +25,10 @@ data class SaveAppSettingsUseCaseFake(
         if (shouldThrow) throw RuntimeException("unknown")
     }
 }
+
+class SaveOnboardingStateUseCaseFake : SaveOnboardingStateUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(state: String) = Unit
+}

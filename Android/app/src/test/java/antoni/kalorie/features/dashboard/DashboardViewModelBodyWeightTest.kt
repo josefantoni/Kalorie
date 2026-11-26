@@ -1,6 +1,8 @@
 package antoni.kalorie.features.dashboard
 
+import antoni.kalorie.application.VersionGateStatusFake
 import antoni.kalorie.core.auth.AuthProviderFake
+import antoni.kalorie.core.auth.MergeStatusReportingFake
 import antoni.kalorie.core.models.AppSettingsDomain
 import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.BodyWeightDomain
@@ -23,7 +25,9 @@ import antoni.kalorie.core.usecases.FetchMealTypesUseCaseFake
 import antoni.kalorie.core.usecases.FetchMealTypesUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseFake
 import antoni.kalorie.core.usecases.SetupDefaultMealsUseCaseFake
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -384,7 +388,7 @@ class DashboardViewModelBodyWeightTest {
 
     private fun makeSUT(
         fetchBodyWeights: FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings: FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(),
+        fetchAppSettings: FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(stubbedSettings = onboardingResolvedSettings),
         fetchDailyGoals: FetchDailyGoalsUseCaseProtocol = FetchDailyGoalsUseCaseFake(),
         fetchMealTypes: FetchMealTypesUseCaseProtocol = FetchMealTypesUseCaseFake(),
         saveBodyWeight: SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
@@ -401,9 +405,13 @@ class DashboardViewModelBodyWeightTest {
         fetchAppSettings = fetchAppSettings,
         fetchDailyGoals = fetchDailyGoals,
         saveBodyWeight = saveBodyWeight,
+        saveOnboardingState = SaveOnboardingStateUseCaseFake(),
+        mergeStatus = MergeStatusReportingFake(),
+        versionGate = VersionGateStatusFake(),
         authProvider = AuthProviderFake(),
         signInSpotlightStore = SignInSpotlightStoreFake(),
         reviewPromptStore = ReviewPromptStoreFake(),
+        onboardingSuppressionStore = OnboardingSuppressionStoreFake(),
     )
 
     private companion object {

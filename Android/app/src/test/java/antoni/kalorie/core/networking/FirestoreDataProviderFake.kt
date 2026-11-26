@@ -47,6 +47,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     var mergedCollection: String? = null
     var mergedId: String? = null
     var mergedItem: Any? = null
+    val mergedFields = mutableListOf<Set<String>>()
     var stubbedUpdateError: Exception? = null
     var updatedItem: Any? = null
     var updatedId: String? = null
@@ -296,6 +297,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     override suspend fun <T> mergeAsync(item: T, id: String, inCollection: String, serializer: KSerializer<T>) {
         stubbedMergeError?.let { throw it }
         mergedItem = item
+        mergedFields.add(FirestoreDataMapper.encode(item, serializer).keys)
         mergedId = id
         mergedCollection = inCollection
     }

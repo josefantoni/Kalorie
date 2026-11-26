@@ -9,8 +9,11 @@ import antoni.kalorie.core.models.MealTypeDomain
 import antoni.kalorie.features.account.AccountConfigurator
 import antoni.kalorie.features.addfoodsheet.AddFoodSheetConfigurator
 import antoni.kalorie.features.dailygoals.DailyGoalsConfigurator
+import antoni.kalorie.features.dailygoals.DailyGoalsPresentation
 import antoni.kalorie.features.notifications.NotificationBellViewModel
 import antoni.kalorie.features.notifications.NotificationsConfigurator
+import antoni.kalorie.features.onboarding.OnboardingConfigurator
+import antoni.kalorie.features.onboarding.OnboardingContext
 import antoni.kalorie.features.settings.SettingsConfigurator
 import java.time.Instant
 
@@ -23,6 +26,7 @@ class DashboardRouter(
     private val bodyWeightHistoryConfigurator: BodyWeightHistoryConfigurator,
     private val notificationsConfigurator: NotificationsConfigurator,
     private val dailyGoalsConfigurator: DailyGoalsConfigurator,
+    private val onboardingConfigurator: OnboardingConfigurator,
 ) {
 
     // MARK: - Functions
@@ -81,6 +85,26 @@ class DashboardRouter(
 
     @Composable
     fun makeDailyGoalsView(history: DailyGoalHistory, unit: BodyWeightUnit, onBack: () -> Unit, onChanged: (DailyGoalHistory) -> Unit) {
-        dailyGoalsConfigurator.createView(history = history, unit = unit, onBack = onBack, onChanged = onChanged)
+        dailyGoalsConfigurator.createView(
+            history = history,
+            unit = unit,
+            presentation = DailyGoalsPresentation.Pushed(onBack),
+            onChanged = onChanged,
+        )
+    }
+
+    @Composable
+    fun makeOnboardingView(
+        context: OnboardingContext,
+        key: String,
+        onGoalsChanged: (DailyGoalHistory) -> Unit,
+        onFinished: (AppSettingsDomain) -> Unit,
+    ) {
+        onboardingConfigurator.createView(
+            context = context,
+            key = key,
+            onGoalsChanged = onGoalsChanged,
+            onFinished = onFinished,
+        )
     }
 }
