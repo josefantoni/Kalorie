@@ -48,6 +48,7 @@ class DailyGoalsViewModel(
     private val fetchBodyWeights: FetchBodyWeightsUseCaseProtocol,
     private val saveDailyGoal: SaveDailyGoalUseCaseProtocol,
     private val saveBodyWeight: SaveBodyWeightUseCaseProtocol,
+    private val alwaysLogsWeight: Boolean = false,
     private val now: () -> Instant = { Instant.now() },
     private val onChanged: (DailyGoalHistory) -> Unit,
 ) : ViewModel() {
@@ -288,6 +289,9 @@ class DailyGoalsViewModel(
             null -> "${referenceKcalText(isMale = false)}–${referenceKcalText(isMale = true)}"
         }
 
+    val canContinueFromBodyData: Boolean
+        get() = _estimate.value != null
+
     val canSave: Boolean
         get() {
             val macroRange = if (_macroMode.value == GoalMacroMode.PERCENT) {
@@ -519,7 +523,8 @@ class DailyGoalsViewModel(
         )
         val isWeightEdited = !isWeightDefaulted &&
             goal.weightKg?.let(unit::tenths) != initialInputs?.weightKilograms?.let(unit::tenths)
-        save(goal, loggingWeight = if (isWeightEdited) goal.weightKg else null)
+        val shouldLogWeight = alwaysLogsWeight || isWeightEdited
+        save(goal, loggingWeight = if (shouldLogWeight) goal.weightKg else null)
     }
 
     suspend fun onEndConfirmed() {

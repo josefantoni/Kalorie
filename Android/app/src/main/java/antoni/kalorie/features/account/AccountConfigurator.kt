@@ -25,6 +25,7 @@ import antoni.kalorie.core.usecases.SignInWithAppleUseCase
 import antoni.kalorie.core.usecases.SignInWithGoogleUseCase
 import antoni.kalorie.core.usecases.SignOutUseCase
 import antoni.kalorie.core.utils.rememberDialogViewModelStoreOwner
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStore
 
 class AccountConfigurator(
     private val dataProvider: FirestoreDataProviderProtocol,
@@ -40,6 +41,7 @@ class AccountConfigurator(
         val viewModel = viewModel(viewModelStoreOwner = rememberDialogViewModelStoreOwner()) {
             val authCommandProvider = AuthCommandProvider()
             val snapshotStore = PendingMergeSnapshotStore(context.filesDir)
+            val onboardingSuppressionStore = OnboardingSuppressionStore(context)
             val currentActivityProvider = (context as KalorieApplication).currentActivityProvider
             val googleSignInProvider = GoogleSignInProvider(context, currentActivityProvider)
             val appleSignInProvider = AppleSignInProvider(currentActivityProvider)
@@ -70,6 +72,7 @@ class AccountConfigurator(
                     authCommandProvider = authCommandProvider,
                     snapshotStore = snapshotStore,
                     googleSessionProvider = GoogleSessionProvider(context),
+                    onboardingSuppressionStore = onboardingSuppressionStore,
                 ),
                 signInWithApple = SignInWithAppleUseCase(
                     appleSignInProvider = appleSignInProvider,
@@ -98,6 +101,7 @@ class AccountConfigurator(
                     snapshotStore = snapshotStore,
                     storageProvider = StorageDataProvider(),
                     appleSignInProvider = appleSignInProvider,
+                    onboardingSuppressionStore = onboardingSuppressionStore,
                 ),
                 reauthenticate = ReauthenticateUseCase(
                     appleSignInProvider = appleSignInProvider,

@@ -12,6 +12,7 @@ data class AppSettingsDTO(
     @SerialName("show_daily_goal") val showDailyGoal: Boolean? = null,
     @SerialName("show_goal_percent") val showGoalPercent: Boolean? = null,
     @SerialName("show_goal_bars") val showGoalBars: Boolean? = null,
+    @SerialName("onboarding_state") val onboardingState: String? = null,
 ) {
 
     // MARK: - Init
@@ -22,6 +23,7 @@ data class AppSettingsDTO(
         showDailyGoal = settings.showDailyGoal,
         showGoalPercent = settings.showGoalPercent,
         showGoalBars = settings.showGoalBars,
+        onboardingState = settings.onboardingState,
     )
 
     // MARK: - Functions
@@ -32,5 +34,6 @@ data class AppSettingsDTO(
         showDailyGoal = showDailyGoal ?: AppSettingsDomain.defaults.showDailyGoal,
         showGoalPercent = showGoalPercent ?: AppSettingsDomain.defaults.showGoalPercent,
         showGoalBars = showGoalBars ?: AppSettingsDomain.defaults.showGoalBars,
+        onboardingState = onboardingState,
     )
 }

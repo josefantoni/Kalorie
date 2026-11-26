@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import antoni.kalorie.BuildConfig
 import antoni.kalorie.R
+import antoni.kalorie.application.VersionGateStatus
 import antoni.kalorie.core.auth.AuthProviderProtocol
+import antoni.kalorie.core.auth.MergeStatusReporting
 import antoni.kalorie.core.models.AppSettingsDomain
 import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.BodyWeightDomain
@@ -27,6 +29,7 @@ import antoni.kalorie.core.usecases.FetchFoodsConsumedForMonthUseCaseProtocol
 import antoni.kalorie.core.usecases.FetchFoodsConsumedInRangeUseCaseProtocol
 import antoni.kalorie.core.usecases.FetchMealTypesUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseProtocol
 import antoni.kalorie.core.usecases.SetupDefaultMealsUseCaseProtocol
 import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.Constants
@@ -36,7 +39,12 @@ import antoni.kalorie.core.utils.formatCacheKey
 import antoni.kalorie.core.utils.isFirestoreUnreachable
 import antoni.kalorie.core.utils.isSameDay
 import antoni.kalorie.core.utils.zoned
+import antoni.kalorie.features.onboarding.OnboardingContext
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreProtocol
 import antoni.kalorie.macrokit.Macros
+import antoni.kalorie.macrokit.OnboardingStart
+import antoni.kalorie.macrokit.onboardingOutcome
+import antoni.kalorie.macrokit.onboardingStart
 import antoni.kalorie.macrokit.total
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -101,6 +109,12 @@ data class FoodGroup(
     val foods: List<FoodConsumedDomain>,
 )
 
+sealed interface DashboardLaunchState {
+    data object Deciding : DashboardLaunchState
+    data object Dashboard : DashboardLaunchState
+    data class Onboarding(val context: OnboardingContext) : DashboardLaunchState
+}
+
 class DashboardViewModel(
     private val fetchMealTypes: FetchMealTypesUseCaseProtocol,
     private val fetchFoodsConsumedForMonth: FetchFoodsConsumedForMonthUseCaseProtocol,
@@ -114,9 +128,13 @@ class DashboardViewModel(
     private val fetchAppSettings: FetchAppSettingsUseCaseProtocol,
     private val fetchDailyGoals: FetchDailyGoalsUseCaseProtocol,
     private val saveBodyWeight: SaveBodyWeightUseCaseProtocol,
+    private val saveOnboardingState: SaveOnboardingStateUseCaseProtocol,
+    private val mergeStatus: MergeStatusReporting,
+    private val versionGate: VersionGateStatus,
     private val authProvider: AuthProviderProtocol,
     private val signInSpotlightStore: SignInSpotlightStoreProtocol,
     private val reviewPromptStore: ReviewPromptStoreProtocol,
+    private val onboardingSuppressionStore: OnboardingSuppressionStoreProtocol,
     private val now: () -> Instant = { Instant.now() },
 ) : ViewModel() {
 
@@ -138,6 +156,8 @@ class DashboardViewModel(
     val macroPopoverIndex = MutableStateFlow<Int?>(null)
     private val _isSignInSpotlightVisible = MutableStateFlow(false)
     val isSignInSpotlightVisible: StateFlow<Boolean> = _isSignInSpotlightVisible
+    private val _isOnboardingFarewellVisible = MutableStateFlow(false)
+    val isOnboardingFarewellVisible: StateFlow<Boolean> = _isOnboardingFarewellVisible
     private val _isReviewCardVisible = MutableStateFlow(false)
     val isReviewCardVisible: StateFlow<Boolean> = _isReviewCardVisible
     val copyTargetDay = MutableStateFlow(Instant.now())
@@ -171,10 +191,13 @@ class DashboardViewModel(
     val isSavingWeight: StateFlow<Boolean> = _isSavingWeight
     private val _showWeightCheckmark = MutableStateFlow(false)
     val showWeightCheckmark: StateFlow<Boolean> = _showWeightCheckmark
+    private val _launchState = MutableStateFlow<DashboardLaunchState>(DashboardLaunchState.Deciding)
+    val launchState: StateFlow<DashboardLaunchState> = _launchState
 
     private var activeDaysMonth = Instant.now()
     private var isViewingToday = true
     private var hasCompletedInitialLoad = false
+    private var isLaunchLoadRetryPending = false
     private var monthCache = mutableMapOf<String, List<FoodConsumedDomain>>()
     private val cachedMonthKeys = mutableSetOf<String>()
     private var foodPendingDeletion: FoodConsumedDomain? = null
@@ -183,6 +206,7 @@ class DashboardViewModel(
     private var weightPickerDay: Instant? = null
     private var settingsChangeCount = 0
     private var goalsChangeCount = 0
+    private var isSilentOnboardingResolutionPending = false
 
     // MARK: - Computed Properties
 
@@ -250,7 +274,9 @@ class DashboardViewModel(
         }
 
     private val isAnyPresentationActive: Boolean
-        get() = showSettings.value ||
+        get() = _launchState.value != DashboardLaunchState.Dashboard ||
+            _isOnboardingFarewellVisible.value ||
+            showSettings.value ||
             showAddFoodSheet.value ||
             showCalendarSheet.value ||
             showAccountSheet.value ||
@@ -261,9 +287,14 @@ class DashboardViewModel(
             isWeightPopoverVisible.value ||
             isWeightHistoryPushed
 
+    private val isOnboardingInTheWay: Boolean
+        get() = _launchState.value is DashboardLaunchState.Onboarding || _isOnboardingFarewellVisible.value
+
     private val isReviewCardDue: Boolean
         get() {
-            if (reviewPromptStore.isCompleted ||
+            if (_launchState.value != DashboardLaunchState.Dashboard ||
+                _isOnboardingFarewellVisible.value ||
+                reviewPromptStore.isCompleted ||
                 reviewPromptStore.loggingDays.size < REVIEW_LOGGING_DAYS_REQUIRED ||
                 _isSignInSpotlightVisible.value ||
                 showAddFoodSheet.value ||
@@ -288,22 +319,47 @@ class DashboardViewModel(
         isViewingToday = true
         _state.value = LoadingState.Loading
         coroutineScope {
-            val settings = async { refreshSettings() }
-            val weights = async { loadWeights(selectedDay.value) }
-            perform {
+            val launch = async { resolveLaunch(selectedDay.value) }
+            var loadFailure: Exception? = null
+            perform(onFailure = { loadFailure = it }) {
                 refreshMealTypes()
                 loadMonth(selectedDay.value)
                 foodsConsumed.value = foodsFromCache(selectedDay.value)
                 hideReviewCardIfNotDue()
                 showActiveDays(selectedDay.value)
-                settings.await()
-                weights.await()
+                launch.await()
                 showSignInSpotlightIfNeeded()
                 updateReviewCardVisibility()
             }
+            loadFailure?.let { error ->
+                launch.await()
+                if (isOnboardingInTheWay) {
+                    isLaunchLoadRetryPending = true
+                } else {
+                    alertItem.value = unknownErrorAlertItem(error)
+                }
+            }
         }
         _state.value = LoadingState.loaded
-        hasCompletedInitialLoad = true
+        hasCompletedInitialLoad = _launchState.value != DashboardLaunchState.Deciding
+        resolveOnboardingSilentlyIfNeeded()
+    }
+
+    fun onOnboardingFinished(settings: AppSettingsDomain) {
+        onAppSettingsChanged(settings)
+        _isOnboardingFarewellVisible.value = true
+        _launchState.value = DashboardLaunchState.Dashboard
+    }
+
+    fun onOnboardingFarewellFinished() {
+        if (!_isOnboardingFarewellVisible.value) return
+        _isOnboardingFarewellVisible.value = false
+        showSignInSpotlightIfNeeded()
+        updateReviewCardVisibility()
+        val hasDayChanged = isViewingToday && !selectedDay.value.isSameDay(Instant.now())
+        if (!isLaunchLoadRetryPending && !hasDayChanged) return
+        isLaunchLoadRetryPending = false
+        viewModelScope.launch { onRefresh() }
     }
 
     suspend fun onRefresh() {
@@ -329,7 +385,7 @@ class DashboardViewModel(
     }
 
     suspend fun onForeground() {
-        if (!hasCompletedInitialLoad) return
+        if (!hasCompletedInitialLoad || _launchState.value != DashboardLaunchState.Dashboard || _isOnboardingFarewellVisible.value) return
         advanceSelectedDayIfNeeded()
         coroutineScope {
             val settings = async { refreshSettings() }
@@ -621,6 +677,52 @@ class DashboardViewModel(
                 foodsConsumed.value = foodsFromCache(selectedDay.value)
                 updateReviewCardVisibility()
             }
+        }
+    }
+
+    private suspend fun resolveLaunch(date: Instant) {
+        if (_launchState.value != DashboardLaunchState.Deciding) {
+            refreshSettings()
+            loadWeights(date)
+            return
+        }
+        mergeStatus.waitUntilMergeFinished()
+        coroutineScope {
+            val settings = async { refreshSettings() }
+            val weights = async { loadWeights(date) }
+            settings.await()
+            weights.await()
+        }
+        // On an outdated client the launch stays undecided, so the onAppear after the update screen is gone decides again.
+        if (versionGate.waitUntilAnswered()) return
+        decideOnboarding()
+    }
+
+    private fun decideOnboarding() {
+        val isSuppressed = authProvider.isAnonymous && onboardingSuppressionStore.isSuppressedForAnonymousUser
+        if (!_hasLoadedSettings.value || !_hasLoadedGoals.value || isSuppressed) {
+            _launchState.value = DashboardLaunchState.Dashboard
+            return
+        }
+        val start = onboardingStart(
+            state = _appSettings.value.onboardingState,
+            hasGoal = _goalHistory.value.entries.isNotEmpty(),
+        )
+        isSilentOnboardingResolutionPending = start == OnboardingStart.RESOLVE_SILENTLY
+        _launchState.value = if (start == OnboardingStart.GOAL) {
+            DashboardLaunchState.Onboarding(OnboardingContext(_goalHistory.value, _appSettings.value))
+        } else {
+            DashboardLaunchState.Dashboard
+        }
+    }
+
+    private suspend fun resolveOnboardingSilentlyIfNeeded() {
+        if (!isSilentOnboardingResolutionPending) return
+        isSilentOnboardingResolutionPending = false
+        val onboardingState = onboardingOutcome(anyStepSkipped = false).wireValue
+        perform(onFailure = {}) {
+            saveOnboardingState(onboardingState)
+            _appSettings.value = _appSettings.value.copy(onboardingState = onboardingState)
         }
     }
 

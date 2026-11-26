@@ -9,12 +9,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.BadgeButton
@@ -101,6 +105,8 @@ import antoni.kalorie.core.models.GoalSex
 import antoni.kalorie.core.models.GoalVariant
 import antoni.kalorie.features.dashboard.WeightPickerView
 import antoni.kalorie.features.dashboard.applyTextColor
+import antoni.kalorie.features.onboarding.OnboardingSkipButton
+import antoni.kalorie.features.onboarding.OnboardingStepTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -113,10 +119,44 @@ private val SLIDER_THUMB_INSET = 14.dp
 private val WHEEL_HEIGHT = 160.dp
 private const val DEFAULT_PICKER_AGE = 30
 private const val DEFAULT_PICKER_HEIGHT_CM = 178
+private const val ONBOARDING_STEP_COUNT = 2
+
+sealed interface DailyGoalsPresentation {
+    data class Pushed(val onBack: () -> Unit) : DailyGoalsPresentation
+    data class OnboardingBodyData(val onContinue: () -> Unit, val onSkip: () -> Unit, val onBack: () -> Unit) : DailyGoalsPresentation
+    data class OnboardingGoal(val onSkip: () -> Unit, val onBack: () -> Unit) : DailyGoalsPresentation
+}
+
+private val DailyGoalsPresentation.onNavigateBack: () -> Unit
+    get() = when (this) {
+        is DailyGoalsPresentation.Pushed -> onBack
+        is DailyGoalsPresentation.OnboardingBodyData -> onBack
+        is DailyGoalsPresentation.OnboardingGoal -> onBack
+    }
+
+private val DailyGoalsPresentation.onSkip: (() -> Unit)?
+    get() = when (this) {
+        is DailyGoalsPresentation.Pushed -> null
+        is DailyGoalsPresentation.OnboardingBodyData -> onSkip
+        is DailyGoalsPresentation.OnboardingGoal -> onSkip
+    }
+
+private val DailyGoalsPresentation.titleRes: Int
+    @StringRes get() = when (this) {
+        is DailyGoalsPresentation.OnboardingBodyData -> R.string.onboarding_bodyData_navigationTitle
+        is DailyGoalsPresentation.Pushed, is DailyGoalsPresentation.OnboardingGoal -> R.string.goals_navigationTitle
+    }
+
+private val DailyGoalsPresentation.step: Int?
+    get() = when (this) {
+        is DailyGoalsPresentation.Pushed -> null
+        is DailyGoalsPresentation.OnboardingBodyData -> 1
+        is DailyGoalsPresentation.OnboardingGoal -> 2
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DailyGoalsView(viewModel: DailyGoalsViewModel, onBack: () -> Unit) {
+fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPresentation) {
     // MARK: - Properties
 
     val scope = rememberCoroutineScope()
@@ -132,8 +172,18 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, onBack: () -> Unit) {
     val kcalFocusRequester = remember { FocusRequester() }
     val kcalBringIntoView = remember { BringIntoViewRequester() }
 
-    LaunchedEffect(Unit) { viewModel.onAppear() }
-    LaunchedEffect(didFinish) { if (didFinish) onBack() }
+    LaunchedEffect(Unit) {
+        when (presentation) {
+            is DailyGoalsPresentation.Pushed -> viewModel.onAppear()
+            // Outlives the step: Continue must not cancel the weight prefill.
+            is DailyGoalsPresentation.OnboardingBodyData -> viewModel.viewModelScope.launch { viewModel.onAppear() }
+            is DailyGoalsPresentation.OnboardingGoal -> Unit
+        }
+    }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(didFinish) {
+        if (didFinish && presentation is DailyGoalsPresentation.Pushed) presentation.onBack()
+    }
     var handledKcalFocusRequestCount by rememberSaveable { mutableIntStateOf(kcalFocusRequestCount) }
     LaunchedEffect(kcalFocusRequestCount) {
         if (kcalFocusRequestCount == handledKcalFocusRequestCount) return@LaunchedEffect
@@ -143,35 +193,72 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, onBack: () -> Unit) {
         kcalBringIntoView.bringIntoView()
     }
 
+    val pinnedButtonModifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)
+
     // MARK: - Body
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.goals_navigationTitle)) },
+                title = {
+                    val step = presentation.step
+                    if (step == null) {
+                        Text(stringResource(presentation.titleRes))
+                    } else {
+                        OnboardingStepTitle(stringResource(presentation.titleRes), step, ONBOARDING_STEP_COUNT)
+                    }
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = presentation.onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    presentation.onSkip?.let { onSkip ->
+                        OnboardingSkipButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                onSkip()
+                            },
+                            enabled = !isSaving,
+                        )
                     }
                 },
             )
         },
+        bottomBar = {
+            when (presentation) {
+                is DailyGoalsPresentation.Pushed -> Unit
+                is DailyGoalsPresentation.OnboardingBodyData -> BodyDataContinueButton(viewModel, presentation.onContinue, pinnedButtonModifier)
+                is DailyGoalsPresentation.OnboardingGoal -> SaveGoalButton(viewModel, pinnedButtonModifier) { scope.launch { viewModel.onSaveTapped() } }
+            }
+        },
     ) { padding ->
-        KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(padding.excludingBottom()).consumeWindowInsets(padding.excludingBottom()).imePadding()) {
-            LazySectionStack(contentPadding = padding.bottomOnly()) {
-                item { BodyDataSection(viewModel) }
-                item { ActivitySection(viewModel) }
-                item { CurrentGoalSection(viewModel, kcalFocusRequester, kcalBringIntoView) }
-                if (exceededKcalRange != null) {
-                    item { KcalOutsideRangeSection(viewModel, exceededKcalRange) }
+        val isPushed = presentation is DailyGoalsPresentation.Pushed
+        // The onboarding bottom bar already carries the IME inset, so those steps pad the container instead.
+        val containerPadding = if (isPushed) padding.excludingBottom() else padding
+        KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(containerPadding).consumeWindowInsets(containerPadding).imePadding()) {
+            LazySectionStack(contentPadding = if (isPushed) padding.bottomOnly() else PaddingValues()) {
+                if (presentation !is DailyGoalsPresentation.OnboardingGoal) {
+                    val isCollapsible = isPushed
+                    item { BodyDataSection(viewModel, isCollapsible) }
+                    item { ActivitySection(viewModel, isCollapsible) }
                 }
-                item {
-                    SaveGoalButton(viewModel) {
-                        viewModel.onKcalEditingEnded()
-                        viewModel.isSaveConfirmationVisible.value = true
+                if (presentation !is DailyGoalsPresentation.OnboardingBodyData) {
+                    item { CurrentGoalSection(viewModel, kcalFocusRequester, kcalBringIntoView) }
+                    if (exceededKcalRange != null) {
+                        item { KcalOutsideRangeSection(viewModel, exceededKcalRange) }
                     }
                 }
-                if (viewModel.hasActiveGoal) {
+                if (isPushed) {
+                    item {
+                        SaveGoalButton(viewModel, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            viewModel.onKcalEditingEnded()
+                            viewModel.isSaveConfirmationVisible.value = true
+                        }
+                    }
+                }
+                if (isPushed && viewModel.hasActiveGoal) {
                     item {
                         PrimaryButton(
                             text = stringResource(R.string.goals_button_end),
@@ -247,7 +334,18 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, onBack: () -> Unit) {
 // MARK: - Sections
 
 @Composable
-private fun SaveGoalButton(viewModel: DailyGoalsViewModel, onClick: () -> Unit) {
+private fun BodyDataContinueButton(viewModel: DailyGoalsViewModel, onContinue: () -> Unit, modifier: Modifier) {
+    viewModel.estimate.collectAsState().value
+    PrimaryButton(
+        text = stringResource(R.string.onboarding_button_continue),
+        onClick = onContinue,
+        enabled = viewModel.canContinueFromBodyData,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SaveGoalButton(viewModel: DailyGoalsViewModel, modifier: Modifier, onClick: () -> Unit) {
     viewModel.kcalText.collectAsState().value
     viewModel.macroMode.collectAsState().value
     viewModel.proteinText.collectAsState().value
@@ -265,7 +363,7 @@ private fun SaveGoalButton(viewModel: DailyGoalsViewModel, onClick: () -> Unit) 
         text = stringResource(R.string.goals_button_save),
         onClick = onClick,
         enabled = viewModel.canSave,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier,
     )
 }
 
@@ -370,8 +468,9 @@ private fun boldMarkedText(text: String): AnnotatedString = buildAnnotatedString
 }
 
 @Composable
-private fun BodyDataSection(viewModel: DailyGoalsViewModel) {
-    val isCollapsed by viewModel.isBodyDataCollapsed.collectAsState()
+private fun BodyDataSection(viewModel: DailyGoalsViewModel, isCollapsible: Boolean) {
+    val isStoredCollapsed by viewModel.isBodyDataCollapsed.collectAsState()
+    val isCollapsed = isCollapsible && isStoredCollapsed
     val sex by viewModel.sex.collectAsState()
     val birthYear by viewModel.birthYear.collectAsState()
     val heightCm by viewModel.heightCm.collectAsState()
@@ -384,7 +483,7 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel) {
 
     SectionGroup(
         title = stringResource(R.string.goals_section_body),
-        trailing = if (viewModel.isBodyDataRemembered) {
+        trailing = if (isCollapsible && viewModel.isBodyDataRemembered) {
             { CollapseChevron(isCollapsed = isCollapsed, onToggle = viewModel::onBodyDataToggled) }
         } else {
             null
@@ -468,14 +567,15 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel) {
 }
 
 @Composable
-private fun ActivitySection(viewModel: DailyGoalsViewModel) {
-    val isCollapsed by viewModel.isActivityCollapsed.collectAsState()
+private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boolean) {
+    val isStoredCollapsed by viewModel.isActivityCollapsed.collectAsState()
+    val isCollapsed = isCollapsible && isStoredCollapsed
     val activityLevel by viewModel.activityLevel.collectAsState()
     val levels = GoalActivityLevel.entries
 
     SectionGroup(
         title = stringResource(R.string.goals_section_activity),
-        trailing = if (viewModel.isActivityRemembered) {
+        trailing = if (isCollapsible && viewModel.isActivityRemembered) {
             { CollapseChevron(isCollapsed = isCollapsed, onToggle = viewModel::onActivityToggled) }
         } else {
             null
@@ -670,11 +770,11 @@ private fun WheelRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text(value ?: "—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value ?: "—", color = MaterialTheme.colorScheme.primary)
             Icon(
                 Icons.Filled.UnfoldMore,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
         }

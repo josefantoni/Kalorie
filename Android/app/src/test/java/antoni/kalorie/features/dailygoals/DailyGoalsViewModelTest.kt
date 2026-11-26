@@ -1,6 +1,7 @@
 package antoni.kalorie.features.dailygoals
 
 import antoni.kalorie.R
+import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.BodyWeightDomain
 import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.DailyGoalDomain
@@ -44,6 +45,22 @@ class DailyGoalsViewModelTest {
         assertFalse("nothing has changed yet", sut.canSave)
         sut.onKcalTextChanged("2100")
         assertTrue(sut.canSave)
+    }
+
+    @Test
+    fun canContinueFromBodyData_waitsForEveryFieldTheEstimateNeeds_soTheGoalStepAlwaysShowsIt() {
+        val sut = makeSUT()
+        assertFalse(sut.canContinueFromBodyData)
+
+        sut.onBirthYearChanged(1990)
+        assertFalse(sut.canContinueFromBodyData)
+
+        sut.onHeightChanged(180)
+        assertFalse(sut.canContinueFromBodyData)
+
+        sut.onWeightChanged(80.0)
+        assertTrue(sut.canContinueFromBodyData)
+        assertNotNull(sut.estimate.value)
     }
 
     @Test
@@ -121,6 +138,45 @@ class DailyGoalsViewModelTest {
         val recorder = SaveBodyWeightRecorder()
         val sut = makeSUT(saveBodyWeight = recorder)
         sut.onWeightTapped()
+        sut.onSaveTapped()
+        assertTrue(sut.didFinish.value)
+        assertTrue(recorder.loggedKilograms.isEmpty())
+    }
+
+    @Test
+    fun save_alwaysLoggingWeight_withTheDefaultWeightLeftOnTheWheel_logsIt() = runTest {
+        val recorder = SaveBodyWeightRecorder()
+        val sut = makeSUT(saveBodyWeight = recorder, alwaysLogsWeight = true)
+        sut.onWeightTapped()
+        sut.onSaveTapped()
+        assertEquals(listOf(Constants.BodyWeight.DEFAULT_KILOGRAMS), recorder.loggedKilograms)
+    }
+
+    @Test
+    fun save_alwaysLoggingWeight_withAWeightPrefilledFromAnOlderEntry_logsItForToday() = runTest {
+        val recorder = SaveBodyWeightRecorder()
+        val sut = makeSUT(
+            fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain("2026-10-01", 81.3))),
+            saveBodyWeight = recorder,
+            alwaysLogsWeight = true,
+        )
+        sut.onAppear()
+        sut.onKcalTextChanged("2100")
+        sut.onSaveTapped()
+        assertEquals(listOf(81.3), recorder.loggedKilograms)
+    }
+
+    @Test
+    fun save_alwaysLoggingWeight_whenTodayAlreadyHasAnEntry_logsNothing() = runTest {
+        val recorder = SaveBodyWeightRecorder()
+        val today = BodyWeightDayKey.make(Instant.now())
+        val sut = makeSUT(
+            fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain(today, 81.3))),
+            saveBodyWeight = recorder,
+            alwaysLogsWeight = true,
+        )
+        sut.onAppear()
+        sut.onKcalTextChanged("2100")
         sut.onSaveTapped()
         assertTrue(sut.didFinish.value)
         assertTrue(recorder.loggedKilograms.isEmpty())
@@ -1201,12 +1257,14 @@ class DailyGoalsViewModelTest {
         saveBodyWeight: SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
         saveDailyGoal: SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
         onChanged: (DailyGoalHistory) -> Unit = {},
+        alwaysLogsWeight: Boolean = false,
     ): DailyGoalsViewModel = DailyGoalsViewModel(
         history = history,
         unit = unit,
         fetchBodyWeights = fetchBodyWeights,
         saveDailyGoal = saveDailyGoal,
         saveBodyWeight = saveBodyWeight,
+        alwaysLogsWeight = alwaysLogsWeight,
         onChanged = onChanged,
     )
 }

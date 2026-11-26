@@ -80,6 +80,7 @@ data class AppSettingsDomain(
     val showDailyGoal: Boolean = true,
     val showGoalPercent: Boolean = true,
     val showGoalBars: Boolean = true,
+    val onboardingState: String? = null,
 ) {
     companion object {
         val defaults = AppSettingsDomain(showBodyWeight = true, bodyWeightUnit = BodyWeightUnit.KG)

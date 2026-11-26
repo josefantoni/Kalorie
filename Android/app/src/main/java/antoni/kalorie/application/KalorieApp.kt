@@ -101,7 +101,11 @@ fun KalorieApp() {
             }
             is LoadingState.Loaded -> Box(modifier = Modifier.fillMaxSize()) {
                 key(userId) {
-                    DashboardConfigurator(maintainerClaimCache).createView(userId = userId, mergeStatusReporting = authState)
+                    DashboardConfigurator(maintainerClaimCache).createView(
+                        userId = userId,
+                        mergeStatusReporting = authState,
+                        versionGateStatus = versionGate,
+                    )
                 }
                 if (isMerging) {
                     Box(

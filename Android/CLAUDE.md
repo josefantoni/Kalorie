@@ -131,6 +131,19 @@ It mirrors the iOS component of the same name. Never call `FilledIconButton` or
   The field passes it to the Material `trailingIcon` slot, centred on label + text, 12 dp from the edge,
   without adding height. Never put the field and an `IconButton` side by side in a `Row`.
 
+## Prompt card
+
+A card that asks the user for one thing (an accent badge with an icon, a title, a message and a single button) is
+`PromptCard` (`components/PromptCard.kt`), with an optional close button. It mirrors the iOS component of the same
+name. Never rebuild it at the call site. Inline in a screen it is used as is (`ReviewPromptCard`). As a dialog
+whose button unlocks only after a delay, it is `DelayedActionPrompt` (`components/DelayedActionPrompt.kt`).
+
+## Wheel picker row
+
+A row that opens a picker popup (`WheelRow` on the goals screen) shows its value and the `UnfoldMore` icon both in
+`primary`, so it reads as tappable; the title keeps the default colour. An unset value is "—" in the same colour.
+iOS does the same.
+
 ## Wire contract gotchas
 
 - **Missing required field = failed decode**, as on iOS. A DTO property with no default value is

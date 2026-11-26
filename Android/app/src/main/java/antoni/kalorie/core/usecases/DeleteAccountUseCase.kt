@@ -11,6 +11,7 @@ import antoni.kalorie.core.networking.StorageDataProviderProtocol
 import antoni.kalorie.core.networking.deleteIgnoringMissing
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.Log
+import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreProtocol
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ class DeleteAccountUseCase(
     private val snapshotStore: PendingMergeSnapshotStoreProtocol,
     private val storageProvider: StorageDataProviderProtocol,
     private val appleSignInProvider: AppleSignInProviderProtocol,
+    private val onboardingSuppressionStore: OnboardingSuppressionStoreProtocol,
 ) : DeleteAccountUseCaseProtocol {
 
     // MARK: - Functions
@@ -58,6 +60,7 @@ class DeleteAccountUseCase(
                 Log.error(error, Constants.LogCategory.ACCOUNT)
             }
         }
+        onboardingSuppressionStore.isSuppressedForAnonymousUser = true
         try {
             authCommandProvider.deleteCurrentUser()
         } catch (error: CancellationException) {

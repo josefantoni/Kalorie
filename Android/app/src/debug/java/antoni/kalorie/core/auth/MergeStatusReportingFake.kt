@@ -18,4 +18,6 @@ class MergeStatusReportingFake : MergeStatusReporting {
     override fun endMerge() {
         endMergeCallCount += 1
     }
+
+    override suspend fun waitUntilMergeFinished() = Unit
 }

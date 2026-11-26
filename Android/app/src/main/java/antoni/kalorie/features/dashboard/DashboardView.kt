@@ -102,6 +102,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -132,6 +133,7 @@ import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.isLoading
 import antoni.kalorie.core.utils.isSameDay
+import antoni.kalorie.features.onboarding.OnboardingFarewellView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -154,6 +156,7 @@ private const val ADD_FOOD_ANIMATION_MILLIS = 8400L
 private const val PULSE_DURATION_MILLIS = 350
 private const val PULSE_SCALE = 1.2f
 private const val SPOTLIGHT_FADE_MILLIS = 250
+private const val FAREWELL_FADE_MILLIS = 500
 private const val FAB_LONG_PRESS_MILLIS = 600L
 
 private fun areAnimationsEnabled(context: Context): Boolean = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
@@ -193,6 +196,7 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
     val macroPopoverIndex by viewModel.macroPopoverIndex.collectAsState()
     val isSignInSpotlightVisible by viewModel.isSignInSpotlightVisible.collectAsState()
     val isReviewCardVisible by viewModel.isReviewCardVisible.collectAsState()
+    val isOnboardingFarewellVisible by viewModel.isOnboardingFarewellVisible.collectAsState()
     val uriHandler = LocalUriHandler.current
     var accountIconBounds by remember { mutableStateOf(Rect.Zero) }
     var isRefreshing by remember { mutableStateOf(false) }
@@ -226,13 +230,13 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
         isGoalInfoVisible ||
         viewModel.isWeightHistoryPushed ||
         viewModel.isGoalsScreenPushed ||
-        isSignInSpotlightVisible
+        isSignInSpotlightVisible ||
+        isOnboardingFarewellVisible
     val isAddFoodSequenceActive = isEmptyStateVisible &&
         lifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
         !isPresentingAnotherScreen &&
         areAnimationsEnabled(LocalContext.current)
 
-    LaunchedEffect(Unit) { viewModel.onAppear() }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) openSwipeRowId = null
     }
@@ -271,7 +275,6 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
     }
     LaunchedEffect(Unit) { notificationBell.onAppear() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        scope.launch { viewModel.onForeground() }
         scope.launch { notificationBell.onForeground() }
     }
     DayChangeEffect { scope.launch { viewModel.onForeground() } }
@@ -280,6 +283,7 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
+            modifier = if (isOnboardingFarewellVisible) Modifier.clearAndSetSemantics {} else Modifier,
             floatingActionButtonPosition = FabPosition.Center,
             floatingActionButton = {
                 if (foodsConsumed.isNotEmpty() || isEmptyStateVisible) {
@@ -536,6 +540,14 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
                 onSignIn = viewModel::onSignInSpotlightSignInTapped,
                 onDismiss = viewModel::onSignInSpotlightDismissed,
             )
+        }
+
+        AnimatedVisibility(
+            visible = isOnboardingFarewellVisible,
+            enter = fadeIn(tween(FAREWELL_FADE_MILLIS)),
+            exit = fadeOut(tween(FAREWELL_FADE_MILLIS)),
+        ) {
+            OnboardingFarewellView(onFinished = viewModel::onOnboardingFarewellFinished)
         }
     }
 
