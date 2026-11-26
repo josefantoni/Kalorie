@@ -16,6 +16,7 @@ struct AppSettingsDTO: Codable {
     let showDailyGoal: Bool?
     let showGoalPercent: Bool?
     let showGoalBars: Bool?
+    let onboardingState: String?
 
     // MARK: - Coding keys
 
@@ -25,6 +26,7 @@ struct AppSettingsDTO: Codable {
         case showDailyGoal = "show_daily_goal"
         case showGoalPercent = "show_goal_percent"
         case showGoalBars = "show_goal_bars"
+        case onboardingState = "onboarding_state"
     }
 
     // MARK: - Init
@@ -35,6 +37,16 @@ struct AppSettingsDTO: Codable {
         showDailyGoal = settings.showDailyGoal
         showGoalPercent = settings.showGoalPercent
         showGoalBars = settings.showGoalBars
+        onboardingState = settings.onboardingState
+    }
+
+    init(onboardingState: String) {
+        showBodyWeight = nil
+        bodyWeightUnit = nil
+        showDailyGoal = nil
+        showGoalPercent = nil
+        showGoalBars = nil
+        self.onboardingState = onboardingState
     }
 
     // MARK: - Functions
@@ -45,7 +57,8 @@ struct AppSettingsDTO: Codable {
             bodyWeightUnit: bodyWeightUnit.flatMap(BodyWeightUnit.init(rawValue:)) ?? AppSettingsDomain.defaults.bodyWeightUnit,
             showDailyGoal: showDailyGoal ?? AppSettingsDomain.defaults.showDailyGoal,
             showGoalPercent: showGoalPercent ?? AppSettingsDomain.defaults.showGoalPercent,
-            showGoalBars: showGoalBars ?? AppSettingsDomain.defaults.showGoalBars
+            showGoalBars: showGoalBars ?? AppSettingsDomain.defaults.showGoalBars,
+            onboardingState: onboardingState
         )
     }
 }

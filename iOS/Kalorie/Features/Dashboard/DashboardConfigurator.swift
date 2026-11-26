@@ -15,7 +15,10 @@ struct DashboardConfigurator {
 
     // MARK: - Functions
 
-    func createView(mergeStatusReporting: any MergeStatusReporting) -> DashboardView {
+    func createView(
+        mergeStatusReporting: any MergeStatusReporting,
+        versionGateStatus: any VersionGateStatus
+    ) -> DashboardView {
         let dataProvider = FirestoreDataProvider()
         let authProvider = AuthProvider()
         return DashboardView(
@@ -32,9 +35,13 @@ struct DashboardConfigurator {
                 fetchAppSettings: FetchAppSettingsUseCase(dataProvider: dataProvider, authProvider: authProvider),
                 fetchDailyGoals: FetchDailyGoalsUseCase(dataProvider: dataProvider, authProvider: authProvider),
                 saveBodyWeight: SaveBodyWeightUseCase(dataProvider: dataProvider, authProvider: authProvider),
+                saveOnboardingState: SaveOnboardingStateUseCase(dataProvider: dataProvider, authProvider: authProvider),
+                mergeStatus: mergeStatusReporting,
+                versionGate: versionGateStatus,
                 authProvider: authProvider,
                 signInSpotlightStore: SignInSpotlightStore(),
-                reviewPromptStore: ReviewPromptStore()
+                reviewPromptStore: ReviewPromptStore(),
+                onboardingSuppressionStore: OnboardingSuppressionStore()
             ),
             router: DashboardRouter(
                 settingsConfigurator: SettingsConfigurator(maintainerClaimCache: maintainerClaimCache),
@@ -47,7 +54,8 @@ struct DashboardConfigurator {
                     authProvider: authProvider,
                     maintainerClaimCache: maintainerClaimCache
                 ),
-                dailyGoalsConfigurator: DailyGoalsConfigurator(dataProvider: dataProvider, authProvider: authProvider)
+                dailyGoalsConfigurator: DailyGoalsConfigurator(dataProvider: dataProvider, authProvider: authProvider),
+                onboardingConfigurator: OnboardingConfigurator(dataProvider: dataProvider, authProvider: authProvider)
             )
         )
     }

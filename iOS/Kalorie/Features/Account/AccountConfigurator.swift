@@ -88,7 +88,8 @@ struct AccountConfigurator {
         SignOutUseCase(
             authCommandProvider: authCommandProvider,
             snapshotStore: snapshotStore,
-            googleSessionProvider: GoogleSessionProvider()
+            googleSessionProvider: GoogleSessionProvider(),
+            onboardingSuppressionStore: OnboardingSuppressionStore()
         )
     }
 
@@ -99,7 +100,8 @@ struct AccountConfigurator {
             authCommandProvider: authCommandProvider,
             snapshotStore: snapshotStore,
             storageProvider: StorageDataProvider(),
-            appleSignInProvider: AppleSignInProvider()
+            appleSignInProvider: AppleSignInProvider(),
+            onboardingSuppressionStore: OnboardingSuppressionStore()
         )
     }
 

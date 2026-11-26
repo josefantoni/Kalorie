@@ -68,6 +68,15 @@ final class PendingMergeSnapshotStoreTests: XCTestCase {
         XCTAssertNil(decoded.appSettings)
     }
 
+    func test_load_snapshotWrittenBeforeOnboarding_decodesItsSettingsWithoutAState() throws {
+        let legacy = """
+        {"sourceAnonymousUserId":"anon-1","foodConsumed":[],"favouriteFoods":[],"myCreatedMeals":[],"appSettings":{"show_body_weight":false}}
+        """
+        let decoded = try JSONDecoder().decode(PendingMergeSnapshot.self, from: Data(legacy.utf8))
+        XCTAssertEqual(decoded.appSettings?.showBodyWeight, false)
+        XCTAssertNil(decoded.appSettings?.onboardingState)
+    }
+
     func test_saveAndLoad_roundTripsBodyWeightsAndSettings() throws {
         let sut = makeSUT()
         addTeardownBlock { try? sut.delete() }

@@ -59,9 +59,20 @@ final class SignOutUseCaseTests: XCTestCase {
         XCTAssertEqual(googleSessionProvider.clearSessionCallCount, 0)
     }
 
+    func test_callAsFunction_suppressesTheOnboardingOfTheAnonymousAccountThatFollows() throws {
+        let store = OnboardingSuppressionStoreFake()
+        let sut = makeSUT(onboardingSuppressionStore: store).sut
+
+        try sut()
+
+        XCTAssertTrue(store.isSuppressedForAnonymousUser)
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT() -> (
+    private func makeSUT(
+        onboardingSuppressionStore: OnboardingSuppressionStoreFake = OnboardingSuppressionStoreFake()
+    ) -> (
         sut: SignOutUseCase,
         authCommandProvider: AuthCommandProviderFake,
         snapshotStore: PendingMergeSnapshotStoreFake,
@@ -73,7 +84,8 @@ final class SignOutUseCaseTests: XCTestCase {
         let sut = SignOutUseCase(
             authCommandProvider: authCommandProvider,
             snapshotStore: snapshotStore,
-            googleSessionProvider: googleSessionProvider
+            googleSessionProvider: googleSessionProvider,
+            onboardingSuppressionStore: onboardingSuppressionStore
         )
         return (sut, authCommandProvider, snapshotStore, googleSessionProvider)
     }

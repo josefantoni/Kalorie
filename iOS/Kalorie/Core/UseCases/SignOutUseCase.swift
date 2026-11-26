@@ -18,17 +18,20 @@ struct SignOutUseCase: SignOutUseCaseProtocol {
     private let authCommandProvider: any AuthCommandProviderProtocol
     private let snapshotStore: any PendingMergeSnapshotStoreProtocol
     private let googleSessionProvider: any GoogleSessionProviderProtocol
+    private let onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol
 
     // MARK: - Init
 
     init(
         authCommandProvider: any AuthCommandProviderProtocol,
         snapshotStore: any PendingMergeSnapshotStoreProtocol,
-        googleSessionProvider: any GoogleSessionProviderProtocol
+        googleSessionProvider: any GoogleSessionProviderProtocol,
+        onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol
     ) {
         self.authCommandProvider = authCommandProvider
         self.snapshotStore = snapshotStore
         self.googleSessionProvider = googleSessionProvider
+        self.onboardingSuppressionStore = onboardingSuppressionStore
     }
 
     // MARK: - Functions
@@ -39,6 +42,7 @@ struct SignOutUseCase: SignOutUseCaseProtocol {
     // launch and write the previous user's food there.
     func callAsFunction() throws {
         try snapshotStore.delete()
+        onboardingSuppressionStore.isSuppressedForAnonymousUser = true
         try authCommandProvider.signOut()
         googleSessionProvider.clearSession()
     }

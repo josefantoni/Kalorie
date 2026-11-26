@@ -302,7 +302,7 @@ final class DashboardViewModelBodyWeightTests: XCTestCase {
 
     private func makeSUT(
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings: any FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(),
+        fetchAppSettings: any FetchAppSettingsUseCaseProtocol = FetchAppSettingsUseCaseFake(stubbedSettings: .onboardingResolved),
         fetchMealTypes: any FetchMealTypesUseCaseProtocol = FetchMealTypesUseCaseFake(),
         fetchDailyGoals: any FetchDailyGoalsUseCaseProtocol = FetchDailyGoalsUseCaseFake(),
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake()
@@ -320,9 +320,13 @@ final class DashboardViewModelBodyWeightTests: XCTestCase {
             fetchAppSettings: fetchAppSettings,
             fetchDailyGoals: fetchDailyGoals,
             saveBodyWeight: saveBodyWeight,
+            saveOnboardingState: SaveOnboardingStateUseCaseFake(),
+            mergeStatus: MergeStatusReportingFake(),
+            versionGate: VersionGateStatusFake(),
             authProvider: AuthProviderFake(),
             signInSpotlightStore: SignInSpotlightStoreFake(),
-            reviewPromptStore: ReviewPromptStoreFake()
+            reviewPromptStore: ReviewPromptStoreFake(),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "DashboardViewModel leaked — potential retain cycle")

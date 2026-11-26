@@ -223,7 +223,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: DeleteAccountAuthCommandProviderFake(log: log),
             snapshotStore: PendingMergeSnapshotStoreFake(),
             storageProvider: StorageDataProviderFake(),
-            appleSignInProvider: AppleSignInProviderFake()
+            appleSignInProvider: AppleSignInProviderFake(),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
 
         do {
@@ -249,7 +250,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: DeleteAccountAuthCommandProviderFake(log: log),
             snapshotStore: snapshotStore,
             storageProvider: StorageDataProviderFake(),
-            appleSignInProvider: AppleSignInProviderFake()
+            appleSignInProvider: AppleSignInProviderFake(),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
 
         do {
@@ -274,7 +276,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: authCommandProvider,
             snapshotStore: PendingMergeSnapshotStoreFake(),
             storageProvider: StorageDataProviderFake(),
-            appleSignInProvider: AppleSignInProviderFake()
+            appleSignInProvider: AppleSignInProviderFake(),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
 
         do {
@@ -285,6 +288,16 @@ final class DeleteAccountUseCaseTests: XCTestCase {
         } catch {
             XCTFail("Expected requiresRecentLogin but got \(error)")
         }
+    }
+
+    func test_callAsFunction_suppressesTheOnboardingOfTheAnonymousAccountThatFollows() async throws {
+        let store = OnboardingSuppressionStoreFake()
+        let log = OperationLog()
+        let sut = makeSUT(dataProvider: DeleteAccountDataProviderFake(log: log), log: log, onboardingSuppressionStore: store)
+
+        try await sut()
+
+        XCTAssertTrue(store.isSuppressedForAnonymousUser)
     }
 
     func test_callAsFunction_whenSkipDataWipeIsTrue_doesNotReReadAlreadyWipedCollections() async throws {
@@ -346,7 +359,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: authCommandProvider,
             snapshotStore: PendingMergeSnapshotStoreFake(),
             storageProvider: StorageDataProviderFake(),
-            appleSignInProvider: AppleSignInProviderFake()
+            appleSignInProvider: AppleSignInProviderFake(),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
 
         do {
@@ -442,7 +456,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: authCommandProvider,
             snapshotStore: PendingMergeSnapshotStoreFake(),
             storageProvider: StorageDataProviderFake(),
-            appleSignInProvider: makeAppleSignInProvider(authorizationCode: "auth-code")
+            appleSignInProvider: makeAppleSignInProvider(authorizationCode: "auth-code"),
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         )
 
         try await sut()
@@ -496,7 +511,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
         storage: StorageDataProviderFake = StorageDataProviderFake(),
         linkedProviderKinds: Set<AuthProviderKind> = [],
         appleSignInProvider: AppleSignInProviderFake = AppleSignInProviderFake(),
-        authCommandProvider: DeleteAccountAuthCommandProviderFake? = nil
+        authCommandProvider: DeleteAccountAuthCommandProviderFake? = nil,
+        onboardingSuppressionStore: OnboardingSuppressionStoreFake = OnboardingSuppressionStoreFake()
     ) -> DeleteAccountUseCase {
         DeleteAccountUseCase(
             dataProvider: dataProvider,
@@ -504,7 +520,8 @@ final class DeleteAccountUseCaseTests: XCTestCase {
             authCommandProvider: authCommandProvider ?? DeleteAccountAuthCommandProviderFake(log: log),
             snapshotStore: snapshotStore,
             storageProvider: storage,
-            appleSignInProvider: appleSignInProvider
+            appleSignInProvider: appleSignInProvider,
+            onboardingSuppressionStore: onboardingSuppressionStore
         )
     }
 

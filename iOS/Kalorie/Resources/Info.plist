@@ -11,6 +11,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AmaticSC-Bold.ttf</string>
+	</array>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
 	<false/>
 	<key>UTExportedTypeDeclarations</key>

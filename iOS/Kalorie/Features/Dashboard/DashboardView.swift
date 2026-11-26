@@ -46,6 +46,35 @@ struct DashboardView: View {
     // MARK: - Body
 
     var body: some View {
+        launchContent
+            .task {
+                await viewModel.onAppear()
+            }
+    }
+
+    @ViewBuilder private var launchContent: some View {
+        switch viewModel.launchState {
+        case .deciding:
+            launchLoading
+        case .onboarding(let context):
+            router.makeOnboardingView(
+                context: context,
+                onGoalsChanged: { history in Task { await viewModel.onGoalsChanged(history) } }
+            ) { viewModel.onOnboardingFinished($0) }
+        case .dashboard:
+            dashboard
+        }
+    }
+
+    private var launchLoading: some View {
+        LoaderIndicator()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemGroupedBackground))
+            .accessibilityElement()
+            .accessibilityLabel(L10n.Onboarding.loadingAccessibility)
+    }
+
+    private var dashboard: some View {
         NavigationStack {
             ScrollView {
                 // Not a LazyVStack: after popping back from a screen whose edit changed the summary, the first
@@ -228,9 +257,6 @@ struct DashboardView: View {
                     Task { await viewModel.onDeleteConfirmed() }
                 }
             }
-            .task {
-                await viewModel.onAppear()
-            }
             .task(id: isAddFoodSequenceActive) {
                 await runAddFoodSequence()
             }
@@ -260,6 +286,13 @@ struct DashboardView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: viewModel.isSignInSpotlightVisible)
+        .overlay {
+            if viewModel.isOnboardingFarewellVisible {
+                OnboardingFarewellView(onFinished: viewModel.onOnboardingFarewellFinished)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.5), value: viewModel.isOnboardingFarewellVisible)
     }
 
     // MARK: - Functions
@@ -566,6 +599,7 @@ struct DashboardView: View {
             || viewModel.isDeleteConfirmationVisible
             || viewModel.alertItem != nil
             || viewModel.isSignInSpotlightVisible
+            || viewModel.isOnboardingFarewellVisible
     }
 
     private var isAddFoodSequenceActive: Bool {
@@ -642,7 +676,8 @@ struct DashboardView: View {
 // MARK: - Preview
 
 #Preview {
-    DashboardConfigurator(maintainerClaimCache: MaintainerClaimCache()).createView(mergeStatusReporting: MergeStatusReportingFake())
+    DashboardConfigurator(maintainerClaimCache: MaintainerClaimCache())
+        .createView(mergeStatusReporting: MergeStatusReportingFake(), versionGateStatus: VersionGateStatusFake())
 }
 
 #Preview {
@@ -730,12 +765,18 @@ struct DashboardView: View {
         copyFoodsConsumed: CopyFoodsConsumedUseCaseFake(),
         assignFoodMealType: AssignFoodMealTypeUseCaseFake(),
         fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
-        fetchAppSettings: FetchAppSettingsUseCaseFake(),
+        fetchAppSettings: FetchAppSettingsUseCaseFake(
+            stubbedSettings: AppSettingsDomain(showBodyWeight: true, bodyWeightUnit: .kg, onboardingState: "completed")
+        ),
         fetchDailyGoals: FetchDailyGoalsUseCaseFake(),
         saveBodyWeight: SaveBodyWeightUseCaseFake(),
+        saveOnboardingState: SaveOnboardingStateUseCaseFake(),
+        mergeStatus: MergeStatusReportingFake(),
+        versionGate: VersionGateStatusFake(),
         authProvider: AuthProviderFake(),
         signInSpotlightStore: SignInSpotlightStoreFake(),
-        reviewPromptStore: ReviewPromptStoreFake()
+        reviewPromptStore: ReviewPromptStoreFake(),
+        onboardingSuppressionStore: OnboardingSuppressionStoreFake()
     )
 
     let dataProvider = FirestoreDataProvider()
@@ -753,7 +794,8 @@ struct DashboardView: View {
                 authProvider: authProvider,
                 maintainerClaimCache: MaintainerClaimCache()
             ),
-            dailyGoalsConfigurator: DailyGoalsConfigurator(dataProvider: dataProvider, authProvider: authProvider)
+            dailyGoalsConfigurator: DailyGoalsConfigurator(dataProvider: dataProvider, authProvider: authProvider),
+            onboardingConfigurator: OnboardingConfigurator(dataProvider: dataProvider, authProvider: authProvider)
         )
     )
 }

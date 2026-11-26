@@ -28,6 +28,7 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
     private let snapshotStore: any PendingMergeSnapshotStoreProtocol
     private let storageProvider: any StorageDataProviderProtocol
     private let appleSignInProvider: any AppleSignInProviderProtocol
+    private let onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol
 
     // MARK: - Init
 
@@ -37,7 +38,8 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
         authCommandProvider: any AuthCommandProviderProtocol,
         snapshotStore: any PendingMergeSnapshotStoreProtocol,
         storageProvider: any StorageDataProviderProtocol,
-        appleSignInProvider: any AppleSignInProviderProtocol
+        appleSignInProvider: any AppleSignInProviderProtocol,
+        onboardingSuppressionStore: any OnboardingSuppressionStoreProtocol
     ) {
         self.dataProvider = dataProvider
         self.authProvider = authProvider
@@ -45,6 +47,7 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
         self.snapshotStore = snapshotStore
         self.storageProvider = storageProvider
         self.appleSignInProvider = appleSignInProvider
+        self.onboardingSuppressionStore = onboardingSuppressionStore
     }
 
     // MARK: - Functions
@@ -79,6 +82,7 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
             }
         }
 
+        onboardingSuppressionStore.isSuppressedForAnonymousUser = true
         do {
             try await authCommandProvider.deleteCurrentUser()
         } catch {

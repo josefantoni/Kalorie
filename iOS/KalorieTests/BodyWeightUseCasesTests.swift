@@ -5,6 +5,7 @@
 //  Created by Josef Antoni on 27.10.2026.
 //
 
+import FirebaseFirestore
 import XCTest
 @testable import Kalorie
 
@@ -180,7 +181,7 @@ final class BodyWeightUseCasesTests: XCTestCase {
     }
 }
 
-private final class BodyWeightDataProviderFake: FirestoreDataProviderProtocol {
+final class BodyWeightDataProviderFake: FirestoreDataProviderProtocol {
 
     // MARK: - Properties
 
@@ -189,6 +190,7 @@ private final class BodyWeightDataProviderFake: FirestoreDataProviderProtocol {
     var setWeightKg: Double?
     var mergedId: String?
     var mergedCollection: String?
+    var mergedFields: [Set<String>] = []
     var queriedUpperBound: String?
     var queriedLimit: Int?
     var queriedLowerBound: String?
@@ -237,6 +239,7 @@ private final class BodyWeightDataProviderFake: FirestoreDataProviderProtocol {
     func mergeAsync<T: Encodable>(_ item: T, id: String, in collection: String) async throws {
         mergedId = id
         mergedCollection = collection
+        mergedFields.append(Set(try Firestore.Encoder().encode(item).keys))
     }
 }
 

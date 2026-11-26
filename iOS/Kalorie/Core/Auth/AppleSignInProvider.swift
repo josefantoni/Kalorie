@@ -118,7 +118,7 @@ extension AppleSignInProvider: ASAuthorizationControllerPresentationContextProvi
         guard
             let window = windowScenes
                 .first(where: { $0.activationState == .foregroundActive })?
-                .keyWindow
+                .appWindow
         else {
             if let (continuation, _) = takeContinuation() {
                 continuation.resume(throwing: AppleSignInError.presentationAnchorUnavailable)

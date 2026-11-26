@@ -7,10 +7,17 @@
 
 import SwiftUI
 
+enum DailyGoalsPresentation {
+    case pushed
+    case onboardingBodyData(onContinue: () -> Void, onSkip: () -> Void)
+    case onboardingGoal(onSkip: () -> Void)
+}
+
 struct DailyGoalsView: View {
 
     // MARK: - Properties
 
+    private let presentation: DailyGoalsPresentation
     @StateObject private var viewModel: DailyGoalsViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isKcalFocused: Bool
@@ -18,7 +25,8 @@ struct DailyGoalsView: View {
 
     // MARK: - Init
 
-    init(viewModel: @autoclosure @escaping () -> DailyGoalsViewModel) {
+    init(presentation: DailyGoalsPresentation = .pushed, viewModel: @autoclosure @escaping () -> DailyGoalsViewModel) {
+        self.presentation = presentation
         self._viewModel = StateObject(wrappedValue: viewModel())
     }
 
@@ -45,44 +53,91 @@ struct DailyGoalsView: View {
     }
 
     private var list: some View {
-        List {
-            bodyDataSection
-            activitySection
-            currentGoalSection
-            kcalOutsideRangeSection
-            saveGoalSection
-            if viewModel.hasActiveGoal {
-                endGoalSection
+        presentedList
+            .appSectionSpacing()
+            .environment(\.defaultMinListRowHeight, 56)
+            .navigationBarTitleDisplayMode(.inline)
+            .keyboardDoneToolbar()
+    }
+
+    @ViewBuilder private var presentedList: some View {
+        switch presentation {
+        case .pushed:
+            savingList {
+                bodyDataSection
+                activitySection
+                currentGoalSection
+                kcalOutsideRangeSection
+                saveGoalSection
+                if viewModel.hasActiveGoal {
+                    endGoalSection
+                }
+            }
+            .navigationTitle(L10n.Goals.navigationTitle)
+            .alert(L10n.Goals.saveTitle, isPresented: $viewModel.isSaveConfirmationVisible) {
+                Button(L10n.Goals.buttonSave) {
+                    Task { await viewModel.onSaveTapped() }
+                }
+                Button(L10n.Common.buttonCancel, role: .cancel) {}
+            } message: {
+                Text(L10n.Goals.saveMessage)
+            }
+            .task { await viewModel.onAppear() }
+        case .onboardingBodyData(let onContinue, let onSkip):
+            List {
+                bodyDataSection
+                activitySection
+            }
+            .bottomPinnedButtons {
+                PrimaryButton(L10n.Onboarding.buttonContinue, style: .primary, action: onContinue)
+                    .disabled(!viewModel.canContinueFromBodyData)
+            }
+            .navigationTitle(L10n.Onboarding.bodyDataNavigationTitle)
+            .navigationSubtitle(L10n.Onboarding.stepIndicator(1, of: 2))
+            .toolbar {
+                OnboardingSkipToolbarItem(isDisabled: viewModel.isSaving, action: onSkip)
+            }
+            .task { await viewModel.onAppear() }
+        case .onboardingGoal(let onSkip):
+            savingList {
+                currentGoalSection
+                kcalOutsideRangeSection
+            }
+            .bottomPinnedButtons {
+                saveGoalButton
+            }
+            .navigationTitle(L10n.Goals.navigationTitle)
+            .navigationSubtitle(L10n.Onboarding.stepIndicator(2, of: 2))
+            .toolbar {
+                OnboardingSkipToolbarItem(isDisabled: viewModel.isSaving) {
+                    dismissKeyboard()
+                    onSkip()
+                }
             }
         }
-        .appSectionSpacing()
-        .environment(\.defaultMinListRowHeight, 56)
-        .navigationTitle(L10n.Goals.navigationTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .keyboardDoneToolbar()
-        .task { await viewModel.onAppear() }
-        .onChange(of: viewModel.didFinish) { _, didFinish in
-            if didFinish { dismiss() }
-        }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(title: Text(item.title), message: item.message.map(Text.init), dismissButton: .default(Text(L10n.Common.ok)))
-        }
-        .alert(L10n.Goals.saveTitle, isPresented: $viewModel.isSaveConfirmationVisible) {
-            Button(L10n.Goals.buttonSave) {
-                Task { await viewModel.onSaveTapped() }
+    }
+
+    private func savingList(@ViewBuilder content: () -> some View) -> some View {
+        List(content: content)
+            .onChange(of: viewModel.didFinish) { _, didFinish in
+                if
+                    didFinish,
+                    isPushed
+                {
+                    dismiss()
+                }
             }
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-        } message: {
-            Text(L10n.Goals.saveMessage)
-        }
-        .alert(L10n.Goals.endTitle, isPresented: $viewModel.isEndConfirmationVisible) {
-            Button(L10n.Goals.buttonEnd, role: .destructive) {
-                Task { await viewModel.onEndConfirmed() }
+            .alert(item: $viewModel.alertItem) { item in
+                Alert(title: Text(item.title), message: item.message.map(Text.init), dismissButton: .default(Text(L10n.Common.ok)))
             }
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-        } message: {
-            Text(L10n.Goals.endMessage)
-        }
+            .alert(L10n.Goals.endTitle, isPresented: $viewModel.isEndConfirmationVisible) {
+                Button(L10n.Goals.buttonEnd, role: .destructive) {
+                    Task { await viewModel.onEndConfirmed() }
+                }
+                Button(L10n.Common.buttonCancel, role: .cancel) {}
+            } message: {
+                Text(L10n.Goals.endMessage)
+            }
     }
 
     // MARK: - Sections
@@ -90,6 +145,7 @@ struct DailyGoalsView: View {
     private var currentGoalSection: some View {
         Section(
             header: Text(L10n.Goals.sectionCurrent)
+                .appFirstSectionHeader(isOnboardingGoal)
         ) {
             infoRow(L10n.Goals.footerCurrent)
             if let estimate = viewModel.estimate {
@@ -156,7 +212,7 @@ struct DailyGoalsView: View {
 
     private var bodyDataSection: some View {
         Section {
-            if viewModel.isBodyDataCollapsed {
+            if isPushed && viewModel.isBodyDataCollapsed {
                 summaryRow(bodyDataSummary, action: viewModel.onBodyDataToggled)
             } else {
                 bodyDataRows
@@ -164,7 +220,7 @@ struct DailyGoalsView: View {
         } header: {
             collapsibleHeader(
                 L10n.Goals.sectionBody,
-                isCollapsible: viewModel.isBodyDataRemembered,
+                isCollapsible: isPushed && viewModel.isBodyDataRemembered,
                 isCollapsed: viewModel.isBodyDataCollapsed,
                 action: viewModel.onBodyDataToggled
             )
@@ -211,11 +267,7 @@ struct DailyGoalsView: View {
                     Text(L10n.Goals.fieldWeight)
                         .foregroundStyle(Color.primary)
                     Spacer()
-                    Text(viewModel.weightKilograms.map { viewModel.unit.formatted(kilograms: $0) } ?? "—")
-                        .foregroundStyle(Color.secondary)
-                    Image(systemName: BaseImageName.chevronUpDown.rawValue)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.secondary)
+                    pickerValue(viewModel.weightKilograms.map { viewModel.unit.formatted(kilograms: $0) })
                 }
             }
             .popover(isPresented: $viewModel.isWeightPickerVisible) {
@@ -236,7 +288,7 @@ struct DailyGoalsView: View {
 
     private var activitySection: some View {
         Section {
-            if viewModel.isActivityCollapsed {
+            if isPushed && viewModel.isActivityCollapsed {
                 summaryRow(viewModel.activityLevel?.title ?? "—", action: viewModel.onActivityToggled)
             } else {
                 activityRows
@@ -244,7 +296,7 @@ struct DailyGoalsView: View {
         } header: {
             collapsibleHeader(
                 L10n.Goals.sectionActivity,
-                isCollapsible: viewModel.isActivityRemembered,
+                isCollapsible: isPushed && viewModel.isActivityRemembered,
                 isCollapsed: viewModel.isActivityCollapsed,
                 action: viewModel.onActivityToggled
             )
@@ -383,6 +435,13 @@ struct DailyGoalsView: View {
         }
     }
 
+    private var saveGoalButton: some View {
+        PrimaryButton(L10n.Goals.buttonSave, style: .primary) {
+            Task { await viewModel.onSaveTapped() }
+        }
+        .disabled(!viewModel.canSave)
+    }
+
     private var endGoalSection: some View {
         Section {
             PrimaryButton(L10n.Goals.buttonEnd, style: .destructive) {
@@ -395,6 +454,18 @@ struct DailyGoalsView: View {
     }
 
     // MARK: - Functions
+
+    private var isPushed: Bool {
+        if case .pushed = presentation { true } else { false }
+    }
+
+    private var isOnboardingGoal: Bool {
+        if case .onboardingGoal = presentation { true } else { false }
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 
     private func wheelRow(
         title: String,
@@ -409,11 +480,7 @@ struct DailyGoalsView: View {
                 Text(title)
                     .foregroundStyle(Color.primary)
                 Spacer()
-                Text(value ?? "—")
-                    .foregroundStyle(Color.secondary)
-                Image(systemName: BaseImageName.chevronUpDown.rawValue)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.secondary)
+                pickerValue(value)
             }
         }
         .popover(isPresented: isPresented) {
@@ -428,6 +495,15 @@ struct DailyGoalsView: View {
             .dynamicTypeLimit()
             .presentationCompactAdaptation(.popover)
         }
+    }
+
+    private func pickerValue(_ value: String?) -> some View {
+        HStack(spacing: 4) {
+            Text(value ?? "—")
+            Image(systemName: BaseImageName.chevronUpDown.rawValue)
+                .font(.footnote.weight(.semibold))
+        }
+        .foregroundStyle(Color.accentColor)
     }
 
     private func kcalString(_ kcal: Int) -> String {

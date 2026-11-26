@@ -67,6 +67,36 @@ struct SaveAppSettingsUseCase: SaveAppSettingsUseCaseProtocol {
     }
 }
 
+protocol SaveOnboardingStateUseCaseProtocol {
+    func callAsFunction(_ state: String) async throws
+}
+
+struct SaveOnboardingStateUseCase: SaveOnboardingStateUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private let dataProvider: any FirestoreDataProviderProtocol
+    private let authProvider: any AuthProviderProtocol
+
+    // MARK: - Init
+
+    init(dataProvider: any FirestoreDataProviderProtocol, authProvider: any AuthProviderProtocol) {
+        self.dataProvider = dataProvider
+        self.authProvider = authProvider
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction(_ state: String) async throws {
+        guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
+        try await dataProvider.mergeAsync(
+            AppSettingsDTO(onboardingState: state),
+            id: Constants.Firestore.appSettingsDocumentId,
+            in: Constants.Firestore.settings(userId: userId)
+        )
+    }
+}
+
 #if DEBUG
 struct FetchAppSettingsUseCaseFake: FetchAppSettingsUseCaseProtocol {
 
@@ -94,5 +124,12 @@ struct SaveAppSettingsUseCaseFake: SaveAppSettingsUseCaseProtocol {
     func callAsFunction(_ settings: AppSettingsDomain) async throws {
         if shouldThrow { throw URLError(.unknown) }
     }
+}
+
+struct SaveOnboardingStateUseCaseFake: SaveOnboardingStateUseCaseProtocol {
+
+    // MARK: - Functions
+
+    func callAsFunction(_ state: String) async throws {}
 }
 #endif

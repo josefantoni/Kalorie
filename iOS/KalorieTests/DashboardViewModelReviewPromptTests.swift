@@ -209,12 +209,16 @@ final class DashboardViewModelReviewPromptTests: XCTestCase {
             copyFoodsConsumed: CopyFoodsConsumedUseCaseFake(),
             assignFoodMealType: AssignFoodMealTypeUseCaseFake(),
             fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
-            fetchAppSettings: FetchAppSettingsUseCaseFake(),
+            fetchAppSettings: FetchAppSettingsUseCaseFake(stubbedSettings: .onboardingResolved),
             fetchDailyGoals: FetchDailyGoalsUseCaseFake(),
             saveBodyWeight: SaveBodyWeightUseCaseFake(),
+            saveOnboardingState: SaveOnboardingStateUseCaseFake(),
+            mergeStatus: MergeStatusReportingFake(),
+            versionGate: VersionGateStatusFake(),
             authProvider: AuthProviderFake(isAnonymous: isAnonymous),
             signInSpotlightStore: spotlightStore,
-            reviewPromptStore: store
+            reviewPromptStore: store,
+            onboardingSuppressionStore: OnboardingSuppressionStoreFake()
         ) {
             clock.now
         }

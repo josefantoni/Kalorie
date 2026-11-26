@@ -13,6 +13,8 @@ protocol MergeStatusReporting: AnyObject {
     func beginMerge()
     @MainActor
     func endMerge()
+    @MainActor
+    func waitUntilMergeFinished() async
 }
 
 final class AuthStateObserver: ObservableObject, MergeStatusReporting {
@@ -26,6 +28,7 @@ final class AuthStateObserver: ObservableObject, MergeStatusReporting {
     private let resumePendingMerge: any MigrateAnonymousDataUseCaseProtocol
     private var hasAttemptedPendingMergeResume = false
     private var activeMergeCount = 0
+    private var mergeWaiters: [CheckedContinuation<Void, Never>] = []
 
     // MARK: - Init
 
@@ -65,6 +68,16 @@ final class AuthStateObserver: ObservableObject, MergeStatusReporting {
     func endMerge() {
         activeMergeCount = max(0, activeMergeCount - 1)
         isMerging = activeMergeCount > 0
+        guard !isMerging else { return }
+        let waiters = mergeWaiters
+        mergeWaiters = []
+        waiters.forEach { $0.resume() }
+    }
+
+    @MainActor
+    func waitUntilMergeFinished() async {
+        guard isMerging else { return }
+        await withCheckedContinuation { mergeWaiters.append($0) }
     }
 
     // MARK: - Private
@@ -107,5 +120,6 @@ final class MergeStatusReportingFake: MergeStatusReporting {
 
     func beginMerge() { beginMergeCallCount += 1 }
     func endMerge() { endMergeCallCount += 1 }
+    func waitUntilMergeFinished() async {}
 }
 #endif
