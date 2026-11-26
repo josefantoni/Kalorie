@@ -1619,7 +1619,8 @@ in § 5.1, which are `Cross-platform`.
 [ADR 0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md)
 (which of a food's two names is shown), [ADR 0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md)
 (how a portion's name is shown), [ADR 0048](adr/0048-portion-names-have-slovak-forms.md)
-(the Slovak portion names and the language passed in). Otherwise nothing: no design doc covers error presentation, localization or `Components/` —
+(the Slovak portion names and the language passed in), [ADR 0050](adr/0050-the-tinted-card-colour-is-opaque.md)
+(the tinted card colour in § 5.6). Otherwise nothing: no design doc covers error presentation, localization or `Components/` —
 this area has never been designed up front, which is itself worth knowing.
 [design 0004](design/0004-shared-macro-calculation-module.md) and
 [design 0005](design/0005-meal-window-and-html-entity-decoding.md) cover only the KMP modules the
@@ -1674,7 +1675,7 @@ Two conventions coexist, and the split is intentional:
 | Where | Mechanism | Recovery |
 |---|---|---|
 | Root (auth) | `LoadingState.error(Error?)` rendered as a screen | Retry button |
-| Every feature | `@Published var alertItem: AlertItem?` + `.alert(item:)` | Dismiss only |
+| Every feature | `@Published var alertItem: AlertItem?` + `.promptAlert(item:)` (Android: `PromptAlert(item)`) | Dismiss only |
 
 [ADR 0018](adr/0018-per-feature-error-alerts-with-no-global-handler.md) records why there is no
 global handler. In practice a feature's `catch` does one of three things:
@@ -1844,10 +1845,15 @@ in light and dark mode alike.
 | Role | iOS (`Assets.xcassets` colour set) | Android (`AppColors`, backed by `res/values/colors.xml`) |
 |---|---|---|
 | Brand accent, `#1B7F6B` green | `AccentColor` — the app's tint | `accent` — `primary` of the Material colour scheme |
+| Tinted card, `#E4F0ED` light, `#1C302D` dark | `AccentSecondaryColor` | `accentSecondary` |
+| Prompt card text field | the system's `secondarySystemGroupedBackground` | `secondaryGroupedBackground`, the same values |
 | Macros | `Protein`, `Carbs`, `Fat` | `protein`, `carbs`, `fat` |
 | Status | `Success`, `Hint`, `Warning`, `Error` | `success`, `hint`, `warning`, `error` |
 | Favourite heart, barcode collision | `Favourite`, `Collision` | none — the Material scheme's `error` |
 
+- **The tinted card colour is opaque**, so a card looks the same on a screen, on a sheet and over a dimmed
+  screen. It is never a translucent accent
+  ([ADR 0050](adr/0050-the-tinted-card-colour-is-opaque.md)).
 - **The accent is green, not the system blue.** The app icon, the launcher icon, the FAB, the
   selected segment and every prominent button follow it. It is one value for light and dark mode.
 - **iOS** reads the colour sets through Xcode's generated asset symbols
