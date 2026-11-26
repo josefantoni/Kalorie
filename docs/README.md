@@ -224,6 +224,7 @@ understanding why.
 | [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Draft | Backend, Cross-platform, iOS, Android |
 | [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Draft | Backend, Cross-platform, iOS, Android |
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Draft | Cross-platform, iOS, Android |
+| [0036](design/0036-onboarding.md) | Onboarding | Draft | Cross-platform, iOS, Android |
 
 ### Decision records
 
@@ -278,3 +279,4 @@ understanding why.
 | [0047](adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) | OpenFoodFacts `serving_quantity` sets one portion and the measure | Accepted | Cross-platform |
 | [0048](adr/0048-portion-names-have-slovak-forms.md) | Portion names have Slovak forms and follow the app's resolved language | Accepted | Cross-platform |
 | [0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) | Catalogue names and photos propagate into users' copies | Accepted | Backend |
+| [0050](adr/0050-the-tinted-card-colour-is-opaque.md) | The tinted card colour is opaque and the same on both platforms | Accepted | Cross-platform |
