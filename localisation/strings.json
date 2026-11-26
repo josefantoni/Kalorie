@@ -1494,6 +1494,71 @@
     "en": "Withdraw this submission?",
     "sk": "Zrušiť odoslanie?"
   },
+  "onboarding_a11y_loading": {
+    "cs": "Načítání",
+    "en": "Loading",
+    "sk": "Načítava sa"
+  },
+  "onboarding_bodyData_navigationTitle": {
+    "cs": "Tělo a aktivita",
+    "en": "Body and activity",
+    "sk": "Telo a aktivita"
+  },
+  "onboarding_button_confirmSkip": {
+    "cs": "Ano, přeskočit",
+    "en": "Yes, skip",
+    "sk": "Áno, preskočiť"
+  },
+  "onboarding_button_continue": {
+    "cs": "Pokračovat",
+    "en": "Continue",
+    "sk": "Pokračovať"
+  },
+  "onboarding_button_skip": {
+    "cs": "Přeskočit",
+    "en": "Skip",
+    "sk": "Preskočiť"
+  },
+  "onboarding_goalAlert_message": {
+    "cs": "Bez denního cíle neuvidíš denní kolečko ani plnění maker. Cíl můžeš kdykoli nastavit klepnutím na kolečko cíle na hlavní obrazovce.",
+    "en": "Without a daily goal you will not see the daily circle or your macro progress. You can set a goal any time by tapping the goal circle on the main screen.",
+    "sk": "Bez denného cieľa neuvidíš denný krúžok ani plnenie makier. Cieľ môžeš kedykoľvek nastaviť ťuknutím na krúžok cieľa na hlavnej obrazovke."
+  },
+  "onboarding_goalAlert_title": {
+    "cs": "Přeskočit denní cíl?",
+    "en": "Skip the daily goal?",
+    "sk": "Preskočiť denný cieľ?"
+  },
+  "onboarding_stepIndicator": {
+    "cs": "Krok %lld z %lld",
+    "en": "Step %lld of %lld",
+    "sk": "Krok %lld z %lld"
+  },
+  "onboarding_finished_greeting": {
+    "cs": "Vítej",
+    "en": "Welcome",
+    "sk": "Vitaj"
+  },
+  "onboarding_welcome_footnote": {
+    "cs": "Zabere to asi minutu. Každý krok můžeš přeskočit a vše později změnit na hlavní obrazovce.",
+    "en": "Takes about a minute. You can skip any step and change everything later on the main screen.",
+    "sk": "Zaberie to asi minútu. Každý krok môžeš preskočiť a všetko neskôr zmeniť na hlavnej obrazovke."
+  },
+  "onboarding_welcome_greeting": {
+    "cs": "Ahoj, jsem Kalorie",
+    "en": "Hi, I'm Kalorie",
+    "sk": "Ahoj, som Kalorie"
+  },
+  "onboarding_welcome_introGoal": {
+    "cs": "Pomůžu ti hlídat, co jíš. Teď si spolu nastavíme tvůj denní cíl.",
+    "en": "I'll help you keep track of what you eat. Now let's set your daily goal together.",
+    "sk": "Pomôžem ti sledovať, čo ješ. Teraz si spolu nastavíme tvoj denný cieľ."
+  },
+  "onboarding_welcome_button": {
+    "cs": "Jdeme na to",
+    "en": "Let's go",
+    "sk": "Poďme na to"
+  },
   "settings_button_create": {
     "cs": "Vytvořit",
     "en": "Create",
