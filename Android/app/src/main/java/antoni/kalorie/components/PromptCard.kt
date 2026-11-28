@@ -8,14 +8,18 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
@@ -24,13 +28,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -43,8 +52,36 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
+
+private const val INPUT_MIN_LINES = 5
+private const val INPUT_MAX_LINES = 8
+private val BADGE_SIZE = 36.dp
+private val MIN_TARGET = 48.dp
+private val RING_SIZE = 28.dp
+
+data class PromptCardAction(
+    val title: String,
+    val isDestructive: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+data class PromptCardInput(
+    val placeholder: String,
+    val text: String,
+    val onTextChange: (String) -> Unit,
+    val maxLength: Int? = null,
+) {
+    // Counted as the use cases and the rules count it: trimmed, in UTF-16 code units.
+    val length: Int
+        get() = text.trim().length
+    val isOverLimit: Boolean
+        get() = maxLength != null && length > maxLength
+    val isSubmittable: Boolean
+        get() = text.isNotBlank() && !isOverLimit
+}
 
 data class PromptCardClose(
     val contentDescription: String,
@@ -57,14 +94,21 @@ data class PromptCardClose(
 fun PromptCard(
     icon: ImageVector,
     title: String,
-    message: String,
+    message: String?,
     actionTitle: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    isActionDestructive: Boolean = false,
     actionDelayMillis: Long? = null,
+    secondaryAction: PromptCardAction? = null,
     close: PromptCardClose? = null,
     textFocusRequester: FocusRequester? = null,
+    input: PromptCardInput? = null,
+    inputFocusRequester: FocusRequester? = null,
 ) {
+    val isDelayed = actionDelayMillis != null
+    val actionsAlignment = if (secondaryAction == null && input == null) Alignment.End else Alignment.CenterHorizontally
+
     SectionCard(
         modifier = modifier,
         color = tintedSurfaceColor(),
@@ -84,26 +128,75 @@ fun PromptCard(
                     },
                 )
                 if (close != null) {
-                    IconButton(onClick = close.onClick, modifier = Modifier.size(MIN_TARGET).align(Alignment.TopEnd)) {
+                    IconButton(
+                        onClick = close.onClick,
+                        enabled = !isDelayed,
+                        modifier = Modifier.size(MIN_TARGET).align(Alignment.TopEnd).hiddenIf(isDelayed),
+                    ) {
                         Icon(
                             Icons.Filled.Close,
                             contentDescription = close.contentDescription,
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = AppColors.accent,
                         )
                     }
                 }
             }
-            Box(modifier = Modifier.align(Alignment.End).heightIn(min = MIN_TARGET), contentAlignment = Alignment.Center) {
-                if (actionDelayMillis != null) {
-                    CountdownRing(actionDelayMillis, actionTitle)
-                } else {
-                    Button(
-                        onClick = onAction,
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.accent, contentColor = Color.White),
-                        modifier = Modifier.defaultMinSize(minHeight = MIN_TARGET),
-                    ) {
-                        Text(actionTitle, fontWeight = FontWeight.Bold)
+            if (input != null) {
+                PromptInputField(input, inputFocusRequester)
+            }
+            // The counter is laid over the button row, so it adds no height between the field and the button.
+            Box {
+                // Labels too long to sit side by side wrap onto the next line, the main button last.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().hiddenIf(isDelayed),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, actionsAlignment),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (secondaryAction != null) {
+                        OutlinedButton(
+                            onClick = secondaryAction.onClick,
+                            enabled = !isDelayed,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (secondaryAction.isDestructive) AppColors.error else MaterialTheme.colorScheme.onSurface,
+                            ),
+                            modifier = Modifier.defaultMinSize(minHeight = MIN_TARGET),
+                        ) {
+                            Text(secondaryAction.title, fontWeight = FontWeight.Bold)
+                        }
                     }
+                    Box(modifier = Modifier.heightIn(min = MIN_TARGET), contentAlignment = Alignment.Center) {
+                        Button(
+                            onClick = onAction,
+                            enabled = !isDelayed && input?.isSubmittable ?: true,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isActionDestructive) AppColors.error else AppColors.accent,
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier.defaultMinSize(minHeight = MIN_TARGET),
+                        ) {
+                            Text(actionTitle, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                if (actionDelayMillis != null) {
+                    Box(
+                        modifier = Modifier.matchParentSize(),
+                        contentAlignment = BiasAlignment(
+                            horizontalBias = if (actionsAlignment == Alignment.End) 1f else 0f,
+                            verticalBias = 0f,
+                        ),
+                    ) {
+                        CountdownRing(actionDelayMillis, actionTitle)
+                    }
+                }
+                if (input?.maxLength != null) {
+                    Text(
+                        text = "${input.length} / ${input.maxLength}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (input.isOverLimit) AppColors.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Pulled up into the 12 dp gap, which leaves 8 dp under the field.
+                        modifier = Modifier.align(Alignment.TopStart).offset(y = (-4).dp),
+                    )
                 }
             }
         }
@@ -116,7 +209,7 @@ fun PromptCard(
 private fun PromptText(
     icon: ImageVector,
     title: String,
-    message: String,
+    message: String?,
     hasCloseButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -132,18 +225,43 @@ private fun PromptText(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             if (hasCloseButton) {
                 Spacer(modifier = Modifier.size(MIN_TARGET))
             }
         }
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
+}
+
+@Composable
+private fun PromptInputField(input: PromptCardInput, focusRequester: FocusRequester?) {
+    TextField(
+        value = input.text,
+        onValueChange = input.onTextChange,
+        placeholder = { Text(input.placeholder) },
+        minLines = INPUT_MIN_LINES,
+        maxLines = INPUT_MAX_LINES,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        shape = RoundedCornerShape(16.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = AppColors.secondaryGroupedBackground,
+            unfocusedContainerColor = AppColors.secondaryGroupedBackground,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester)),
+    )
 }
 
 @Composable
@@ -174,10 +292,9 @@ private fun CountdownRing(durationMillis: Long, description: String) {
     )
 }
 
+// Keeps the element's place in the layout, so the card does not reflow when it appears.
+private fun Modifier.hiddenIf(isHidden: Boolean): Modifier = if (isHidden) alpha(0f).clearAndSetSemantics {} else this
+
 private object UnscaledMotion : MotionDurationScale {
     override val scaleFactor = 1f
 }
-
-private val BADGE_SIZE = 36.dp
-private val MIN_TARGET = 48.dp
-private val RING_SIZE = 28.dp

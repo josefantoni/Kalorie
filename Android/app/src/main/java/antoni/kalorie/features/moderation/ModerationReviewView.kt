@@ -10,16 +10,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,13 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import antoni.kalorie.R
-import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.FoodItemFormBarcodeRow
 import antoni.kalorie.components.FoodItemFormNameFields
 import antoni.kalorie.components.FoodItemFormSections
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
+import antoni.kalorie.components.PromptCardInput
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
@@ -168,32 +167,21 @@ fun ModerationReviewView(viewModel: ModerationReviewViewModel, onDismiss: () -> 
     }
 
     if (isRejectSheetVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isRejectSheetVisible.value = false },
-            title = { Text(stringResource(R.string.moderation_button_reject)) },
-            text = {
-                TextField(
-                    value = rejectReason,
-                    onValueChange = { viewModel.rejectReason.value = it },
-                    placeholder = { Text(stringResource(R.string.moderation_reject_reasonPlaceholder)) },
-                )
+        PromptAlert(
+            icon = Icons.Filled.Block,
+            title = stringResource(R.string.moderation_button_reject),
+            primary = PromptCardAction(stringResource(R.string.moderation_button_reject), isDestructive = true) {
+                viewModel.isRejectSheetVisible.value = false
+                scope.launch { viewModel.onRejectConfirmed() }
             },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isRejectSheetVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+            onCancel = {
+                viewModel.isRejectSheetVisible.value = false
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isRejectSheetVisible.value = false
-                        scope.launch { viewModel.onRejectConfirmed() }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.error),
-                ) {
-                    Text(stringResource(R.string.moderation_button_reject))
-                }
-            },
+            input = PromptCardInput(
+                placeholder = stringResource(R.string.moderation_reject_reasonPlaceholder),
+                text = rejectReason,
+                onTextChange = { viewModel.rejectReason.value = it },
+            ),
         )
     }
 
@@ -211,15 +199,6 @@ fun ModerationReviewView(viewModel: ModerationReviewViewModel, onDismiss: () -> 
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }

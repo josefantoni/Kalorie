@@ -11,14 +11,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +36,7 @@ import antoni.kalorie.R
 import antoni.kalorie.components.AccentPullToRefreshBox
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.PromptAlert
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.bottomOnly
@@ -194,15 +193,6 @@ private fun ModerationQueueContent(
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }

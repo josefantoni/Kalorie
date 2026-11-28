@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,10 +17,17 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import antoni.kalorie.R
-import antoni.kalorie.components.DelayedActionPrompt
-import antoni.kalorie.components.DelayedActionPromptAction
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
+import antoni.kalorie.components.popTransitionSpec
+import antoni.kalorie.components.predictivePopTransitionSpec
+import antoni.kalorie.components.pushTransitionSpec
 import antoni.kalorie.features.dailygoals.DailyGoalsPresentation
 import antoni.kalorie.features.dailygoals.DailyGoalsView
 import kotlinx.coroutines.launch
@@ -33,7 +37,6 @@ fun OnboardingView(viewModel: OnboardingViewModel) {
     // MARK: - Properties
 
     val screens by viewModel.screens.collectAsState()
-    val screen = screens.lastOrNull() ?: OnboardingScreen.WELCOME
     val isSkipPromptVisible by viewModel.isSkipPromptVisible.collectAsState()
     val isSaving by viewModel.isSaving.collectAsState()
     val alertItem by viewModel.alertItem.collectAsState()
@@ -43,29 +46,43 @@ fun OnboardingView(viewModel: OnboardingViewModel) {
     // MARK: - Body
 
     Box(modifier = Modifier.fillMaxSize()) {
-        BackHandler(enabled = screens.isNotEmpty(), onBack = viewModel::onBackTapped)
-        when (screen) {
-            OnboardingScreen.WELCOME -> OnboardingWelcomeView(
-                isDrawn = isWelcomeDrawn,
-                onDrawn = { isWelcomeDrawn = true },
-                onContinue = viewModel::onWelcomeContinueTapped,
-            )
-            OnboardingScreen.BODY_DATA -> DailyGoalsView(
-                viewModel = viewModel.goalsViewModel,
-                presentation = DailyGoalsPresentation.OnboardingBodyData(
-                    onContinue = viewModel::onBodyDataContinueTapped,
-                    onSkip = viewModel::onGoalSkipTapped,
-                    onBack = viewModel::onBackTapped,
-                ),
-            )
-            OnboardingScreen.GOAL -> DailyGoalsView(
-                viewModel = viewModel.goalsViewModel,
-                presentation = DailyGoalsPresentation.OnboardingGoal(
-                    onSkip = viewModel::onGoalSkipTapped,
-                    onBack = viewModel::onBackTapped,
-                ),
-            )
-        }
+        NavDisplay(
+            backStack = listOf(OnboardingScreen.WELCOME) + screens,
+            onBack = viewModel::onBackTapped,
+            transitionSpec = pushTransitionSpec<OnboardingScreen>(),
+            popTransitionSpec = popTransitionSpec<OnboardingScreen>(),
+            predictivePopTransitionSpec = predictivePopTransitionSpec<OnboardingScreen>(),
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            entryProvider = { screen ->
+                NavEntry(screen) {
+                    when (screen) {
+                        OnboardingScreen.WELCOME -> OnboardingWelcomeView(
+                            isDrawn = isWelcomeDrawn,
+                            onDrawn = { isWelcomeDrawn = true },
+                            onContinue = viewModel::onWelcomeContinueTapped,
+                        )
+                        OnboardingScreen.BODY_DATA -> DailyGoalsView(
+                            viewModel = viewModel.goalsViewModel,
+                            presentation = DailyGoalsPresentation.OnboardingBodyData(
+                                onContinue = viewModel::onBodyDataContinueTapped,
+                                onSkip = viewModel::onGoalSkipTapped,
+                                onBack = viewModel::onBackTapped,
+                            ),
+                        )
+                        OnboardingScreen.GOAL -> DailyGoalsView(
+                            viewModel = viewModel.goalsViewModel,
+                            presentation = DailyGoalsPresentation.OnboardingGoal(
+                                onSkip = viewModel::onGoalSkipTapped,
+                                onBack = viewModel::onBackTapped,
+                            ),
+                        )
+                    }
+                }
+            },
+        )
         if (isSaving) {
             BackHandler {}
             Box(
@@ -88,14 +105,7 @@ fun OnboardingView(viewModel: OnboardingViewModel) {
     if (isSkipPromptVisible) SkipPrompt(viewModel)
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { message -> { Text(stringResource(message)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) { Text(stringResource(R.string.common_ok)) }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }
 
@@ -103,13 +113,15 @@ fun OnboardingView(viewModel: OnboardingViewModel) {
 
 @Composable
 private fun SkipPrompt(viewModel: OnboardingViewModel) {
-    DelayedActionPrompt(
+    PromptAlert(
         icon = Icons.Filled.TrackChanges,
         title = stringResource(R.string.onboarding_goalAlert_title),
         message = stringResource(R.string.onboarding_goalAlert_message),
-        action = DelayedActionPromptAction(stringResource(R.string.common_ok)) {
-            viewModel.viewModelScope.launch { viewModel.onSkipConfirmed() }
-        },
-        onDismiss = viewModel::onSkipDismissed,
+        primary = PromptCardAction(
+            stringResource(R.string.onboarding_button_confirmSkip),
+            onClick = { viewModel.viewModelScope.launch { viewModel.onSkipConfirmed() } },
+        ),
+        onCancel = viewModel::onSkipDismissed,
+        isPrimaryDelayed = true,
     )
 }

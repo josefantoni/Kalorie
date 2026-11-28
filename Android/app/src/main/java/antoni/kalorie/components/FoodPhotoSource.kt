@@ -10,12 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import antoni.kalorie.R
 import antoni.kalorie.core.foodphoto.FoodPhotoProcessing
+import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -134,32 +135,24 @@ fun FoodPhotoSource(
         }
     }
     if (isCameraDeniedVisible) {
-        AlertDialog(
-            onDismissRequest = { isCameraDeniedVisible = false },
-            text = { Text(stringResource(R.string.addFood_camera_permissionAlert)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isCameraDeniedVisible = false
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                        )
-                    },
-                ) { Text(stringResource(R.string.addFood_button_openSettings)) }
+        PromptAlert(
+            icon = Icons.Filled.Warning,
+            title = stringResource(R.string.addFood_camera_permissionAlert),
+            primary = PromptCardAction(stringResource(R.string.addFood_button_openSettings)) {
+                isCameraDeniedVisible = false
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { isCameraDeniedVisible = false }) { Text(stringResource(R.string.common_button_cancel)) }
+            onCancel = {
+                isCameraDeniedVisible = false
             },
         )
     }
     if (isProcessingFailedVisible) {
-        AlertDialog(
-            onDismissRequest = { isProcessingFailedVisible = false },
-            title = { Text(stringResource(R.string.common_error_unknown)) },
-            confirmButton = {
-                TextButton(onClick = { isProcessingFailedVisible = false }) { Text(stringResource(R.string.common_ok)) }
-            },
-        )
+        PromptAlert(item = AlertItem(titleRes = R.string.common_error_unknown)) {
+            isProcessingFailedVisible = false
+        }
     }
 }
 

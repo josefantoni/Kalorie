@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -14,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import antoni.kalorie.R
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
+import antoni.kalorie.components.PromptAlert
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionStack
 import antoni.kalorie.components.bottomOnly
@@ -35,6 +34,7 @@ import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.sheetBottomBar
 import antoni.kalorie.components.sheetContentWindowInsets
 import antoni.kalorie.components.sheetScrollGuard
+import antoni.kalorie.core.utils.AlertItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,14 +103,6 @@ fun ModerationResponseSheet(
     }
 
     draft.errorTitleRes?.let { errorTitleRes ->
-        AlertDialog(
-            onDismissRequest = onErrorDismissed,
-            title = { Text(stringResource(errorTitleRes)) },
-            confirmButton = {
-                TextButton(onClick = onErrorDismissed) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = AlertItem(titleRes = errorTitleRes), onDismiss = onErrorDismissed)
     }
 }

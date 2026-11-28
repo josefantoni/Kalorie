@@ -44,12 +44,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -64,7 +64,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -125,6 +124,8 @@ import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.CopyIcon
 import antoni.kalorie.components.FoodConsumedView
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
@@ -605,36 +606,19 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 
     if (isDeleteConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isDeleteConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.dashboard_confirm_deleteFood)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isDeleteConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_no))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.dashboard_confirm_deleteFood),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes), isDestructive = true) {
+                viewModel.isDeleteConfirmationVisible.value = false
+                scope.launch { viewModel.onDeleteConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isDeleteConfirmationVisible.value = false
-                        scope.launch { viewModel.onDeleteConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.common_button_yes), color = AppColors.error)
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isDeleteConfirmationVisible.value = false
             },
         )
     }

@@ -20,8 +20,7 @@ Swift code has no icon there. Check iOS for `NavigationLink`, not just for `chev
 
 **Exception: tinted surfaces.** iOS draws the Dashboard's day strip as Liquid Glass, which Android does not
 have. Android's day strip and the contribution hint card use `tintedSurfaceColor()`
-(`components/TintedSurfaceColor.kt`) instead: Material's tonal surface in dark mode and the primary colour at
-12 % over white in light mode, so they read as faintly green. This is a deliberate difference, not a bug
+(`components/TintedSurfaceColor.kt`) instead, which is `accentSecondary`, so they read as faintly green. This is a deliberate difference, not a bug
 ([design 0029](../docs/design/0029-catalogue-contribution-hint.md)).
 
 Before porting behaviour, read the `Cross-platform` and `Backend` records for that area. The
@@ -40,7 +39,7 @@ failing case means the port is wrong — iOS is the reference
 | Build | AGP 9.x, `compileSdk` 37, `minSdk` 26 — both forced by ExportKit ([ADR 0037](../docs/adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md)) |
 | Shared logic | MacroKit, MealKit, TextKit, ExportKit via `includeBuild`, as ADR 0037 shows |
 | State | `androidx.lifecycle.ViewModel` + `StateFlow` |
-| Navigation | Navigation 3 for pushed screens; `ModalBottomSheet` / `AlertDialog` for sheets and alerts |
+| Navigation | Navigation 3 for pushed screens; `ModalBottomSheet` for sheets, `PromptAlert` for alerts |
 | Backend | Official Firebase Android SDK (BoM), `kotlinx-coroutines-play-services` for `.await()` |
 | Serialization | kotlinx.serialization for DTOs — never `DocumentSnapshot.toObject()` |
 | Tests | JUnit 4, `kotlinx-coroutines-test`, hand-written fakes |
@@ -136,7 +135,24 @@ It mirrors the iOS component of the same name. Never call `FilledIconButton` or
 A card that asks the user for one thing (an accent badge with an icon, a title, a message and a single button) is
 `PromptCard` (`components/PromptCard.kt`), with an optional close button. It mirrors the iOS component of the same
 name. Never rebuild it at the call site. Inline in a screen it is used as is (`ReviewPromptCard`). As a dialog
-whose button unlocks only after a delay, it is `DelayedActionPrompt` (`components/DelayedActionPrompt.kt`).
+it is an alert. The card has `tintedSurfaceColor()`, the colour of the hint card, inline and in an alert alike. An
+alert's text field has the iOS colour, and an alert dims the screen by 40 % as on iOS.
+
+**Alert** — every alert is `PromptAlert` (`components/PromptAlert.kt`), never Material's `AlertDialog`:
+`PromptAlert(item) { … }` for an error, `PromptAlert(icon, title, primary, …)` for a confirmation. It has one
+button or two side by side (centred). There is never a *Cancel* button: pass `onCancel`, which draws an X in the top
+right corner and is what the system back runs. Without `onCancel`, back runs `secondary` (on the left), else
+`primary`, so that one must be the harmless one. A tap outside does nothing. `isDestructive` turns a button red.
+`isPrimaryDelayed` shows only a ring in place of both buttons for 3 s and is used only by the onboarding skip. It mirrors iOS. A
+dialog that takes text passes `input = PromptCardInput(…)`: a field five lines tall that grows to eight and takes the
+focus, and the button is centred. The primary button is disabled while the text is blank or over `maxLength`; a counter shows only with a limit.
+Such an alert has the keyboard's Done button above the keyboard, as on iOS.
+
+## Push navigation
+
+Every iOS push (`NavigationStack`, `navigationDestination`) is a `NavDisplay` on Android with all three
+transition specs from `components/PushTransitions.kt`, the steps of a full-screen flow included. Screens are
+never swapped with a bare `when`: Compose animates nothing by itself, so the swap is instant.
 
 ## Wheel picker row
 
