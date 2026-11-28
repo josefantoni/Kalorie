@@ -123,7 +123,7 @@
     <string name="common_error_offline">Nepodařilo se připojit k serveru.</string>
     <string name="common_error_offline_message">Zkontroluj připojení k internetu a zkus to znovu.</string>
     <string name="common_error_unknown">Nastala neznámá chyba</string>
-    <string name="common_error_unknown_message">Zkus to prosím za chvíli znovu.</string>
+    <string name="common_error_unknown_message">Pokud chyba přetrvává, kontaktuj nás.</string>
     <string name="common_ok">Dobrá</string>
     <string name="common_privacyPolicy">Zásady ochrany osobních údajů</string>
     <string name="common_unit_grams">g</string>

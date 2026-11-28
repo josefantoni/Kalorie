@@ -123,7 +123,7 @@
     <string name="common_error_offline">Couldn\'t reach the server.</string>
     <string name="common_error_offline_message">Check your connection and try again.</string>
     <string name="common_error_unknown">An unknown error occurred</string>
-    <string name="common_error_unknown_message">Please try again in a moment.</string>
+    <string name="common_error_unknown_message">If the error persists, contact us.</string>
     <string name="common_ok">OK</string>
     <string name="common_privacyPolicy">Privacy policy</string>
     <string name="common_unit_grams">g</string>
