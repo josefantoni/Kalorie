@@ -30,8 +30,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -48,7 +48,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +88,8 @@ import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.NumericRowTextField
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
@@ -193,7 +194,7 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
         kcalBringIntoView.bringIntoView()
     }
 
-    val pinnedButtonModifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)
+    val pinnedButtonModifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)
 
     // MARK: - Body
 
@@ -235,7 +236,6 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
         },
     ) { padding ->
         val isPushed = presentation is DailyGoalsPresentation.Pushed
-        // The onboarding bottom bar already carries the IME inset, so those steps pad the container instead.
         val containerPadding = if (isPushed) padding.excludingBottom() else padding
         KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(containerPadding).consumeWindowInsets(containerPadding).imePadding()) {
             LazySectionStack(contentPadding = if (isPushed) padding.bottomOnly() else PaddingValues()) {
@@ -274,58 +274,35 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { message -> { Text(stringResource(message)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) { Text(stringResource(R.string.common_ok)) }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 
     if (isSaveConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isSaveConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.goals_save_title)) },
-            text = { Text(stringResource(R.string.goals_save_message)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isSaveConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.TrackChanges,
+            title = stringResource(R.string.goals_save_title),
+            message = stringResource(R.string.goals_save_message),
+            primary = PromptCardAction(stringResource(R.string.goals_button_save)) {
+                viewModel.isSaveConfirmationVisible.value = false
+                scope.launch { viewModel.onSaveTapped() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isSaveConfirmationVisible.value = false
-                        scope.launch { viewModel.onSaveTapped() }
-                    },
-                ) {
-                    Text(stringResource(R.string.goals_button_save))
-                }
+            onCancel = {
+                viewModel.isSaveConfirmationVisible.value = false
             },
         )
     }
 
     if (isEndConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isEndConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.goals_end_title)) },
-            text = { Text(stringResource(R.string.goals_end_message)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isEndConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.TrackChanges,
+            title = stringResource(R.string.goals_end_title),
+            message = stringResource(R.string.goals_end_message),
+            primary = PromptCardAction(stringResource(R.string.goals_button_end), isDestructive = true) {
+                viewModel.isEndConfirmationVisible.value = false
+                scope.launch { viewModel.onEndConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isEndConfirmationVisible.value = false
-                        scope.launch { viewModel.onEndConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.goals_button_end), color = AppColors.error)
-                }
+            onCancel = {
+                viewModel.isEndConfirmationVisible.value = false
             },
         )
     }

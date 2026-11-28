@@ -3,7 +3,6 @@ package antoni.kalorie.application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,8 +29,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import antoni.kalorie.BuildConfig
 import antoni.kalorie.R
-import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.kalorieColorScheme
 import antoni.kalorie.core.auth.AuthCommandProvider
 import antoni.kalorie.core.auth.AuthProvider
 import antoni.kalorie.core.auth.AuthStateObserver
@@ -80,8 +77,7 @@ fun KalorieApp() {
 
     // MARK: - Body
 
-    val primary = AppColors.accent
-    val colorScheme = if (isSystemInDarkTheme()) darkColorScheme(primary = primary, onPrimary = Color.White) else lightColorScheme(primary = primary, onPrimary = Color.White)
+    val colorScheme = kalorieColorScheme()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         scope.launch { versionGate.check() }

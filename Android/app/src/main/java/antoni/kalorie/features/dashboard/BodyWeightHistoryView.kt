@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,9 +45,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import antoni.kalorie.R
-import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
@@ -128,38 +129,21 @@ fun BodyWeightHistoryView(viewModel: BodyWeightHistoryViewModel, onBack: () -> U
     }
 
     if (isDeleteConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isDeleteConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.weightHistory_confirm_delete)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isDeleteConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_no))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.weightHistory_confirm_delete),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes), isDestructive = true) {
+                viewModel.isDeleteConfirmationVisible.value = false
+                scope.launch { viewModel.onDeleteConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isDeleteConfirmationVisible.value = false
-                        scope.launch { viewModel.onDeleteConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.common_button_yes), color = AppColors.error)
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isDeleteConfirmationVisible.value = false
             },
         )
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }
 

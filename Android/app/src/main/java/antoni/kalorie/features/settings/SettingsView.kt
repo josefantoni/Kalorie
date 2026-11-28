@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -33,7 +32,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,6 +86,8 @@ import antoni.kalorie.components.FloatingLabelTextField
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
@@ -223,43 +224,22 @@ fun SettingsView(viewModel: SettingsViewModel, router: SettingsRouter, onDismiss
         )
     }
     if (isFeedbackMailUnavailableAlertPresented) {
-        AlertDialog(
-            onDismissRequest = { isFeedbackMailUnavailableAlertPresented = false },
-            title = { Text(stringResource(R.string.settings_feedback_noMail_title)) },
-            text = {
-                SelectionContainer {
-                    Text(stringResource(R.string.settings_feedback_noMail_message, Constants.Support.EMAIL))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Warning,
+            title = stringResource(R.string.settings_feedback_noMail_title),
+            message = stringResource(R.string.settings_feedback_noMail_message, Constants.Support.EMAIL),
+            primary = PromptCardAction(stringResource(R.string.settings_feedback_noMail_copy)) {
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", Constants.Support.EMAIL))) }
+                isFeedbackMailUnavailableAlertPresented = false
             },
-            confirmButton = {
-                TextButton(onClick = { isFeedbackMailUnavailableAlertPresented = false }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", Constants.Support.EMAIL))) }
-                        isFeedbackMailUnavailableAlertPresented = false
-                    },
-                ) {
-                    Text(stringResource(R.string.settings_feedback_noMail_copy))
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_ok)) {
+                isFeedbackMailUnavailableAlertPresented = false
             },
         )
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }
 

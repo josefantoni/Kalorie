@@ -10,6 +10,11 @@ object AppColors {
     // MARK: - Brand
 
     val accent: Color @Composable get() = colorResource(R.color.accent)
+    val accentSecondary: Color @Composable get() = colorResource(R.color.accent_secondary)
+
+    // MARK: - Backgrounds
+
+    val secondaryGroupedBackground: Color @Composable get() = colorResource(R.color.secondary_grouped_background)
 
     // MARK: - Macros
 

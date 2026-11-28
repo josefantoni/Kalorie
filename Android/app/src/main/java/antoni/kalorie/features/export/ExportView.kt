@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +43,7 @@ import androidx.core.content.FileProvider
 import antoni.kalorie.R
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
+import antoni.kalorie.components.PromptAlert
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionRowMinHeight
@@ -187,16 +187,7 @@ fun ExportView(viewModel: ExportViewModel, onBack: () -> Unit) {
     }
 
     alertItem?.let { alert ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(alert.titleRes)) },
-            text = alert.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = alert) { viewModel.alertItem.value = null }
     }
 }
 

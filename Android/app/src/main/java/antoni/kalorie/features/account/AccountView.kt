@@ -23,10 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.QuestionMark
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -36,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -61,6 +61,8 @@ import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionRowMinHeight
@@ -238,84 +240,49 @@ fun AccountView(viewModel: AccountViewModel, onDismiss: () -> Unit) {
     }
 
     alertItem?.let { alert ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(alert.titleRes)) },
-            text = alert.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = alert) { viewModel.alertItem.value = null }
     }
 
     if (showSignOutConfirmation) {
-        AlertDialog(
-            onDismissRequest = { viewModel.showSignOutConfirmation.value = false },
-            title = { Text(stringResource(R.string.account_alert_signOutConfirmTitle)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.showSignOutConfirmation.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.QuestionMark,
+            title = stringResource(R.string.account_alert_signOutConfirmTitle),
+            primary = PromptCardAction(stringResource(R.string.account_button_signOut), isDestructive = true) {
+                viewModel.showSignOutConfirmation.value = false
+                scope.launch { viewModel.onSignOutTapped() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.showSignOutConfirmation.value = false
-                        scope.launch { viewModel.onSignOutTapped() }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.error),
-                ) {
-                    Text(stringResource(R.string.account_button_signOut))
-                }
+            onCancel = {
+                viewModel.showSignOutConfirmation.value = false
             },
         )
     }
 
     if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { viewModel.showDeleteConfirmation.value = false },
-            title = { Text(stringResource(R.string.account_alert_deleteConfirmTitle)) },
-            text = { Text(stringResource(R.string.account_alert_deleteConfirmMessage)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.showDeleteConfirmation.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.account_alert_deleteConfirmTitle),
+            message = stringResource(R.string.account_alert_deleteConfirmMessage),
+            primary = PromptCardAction(stringResource(R.string.account_button_deleteAccount), isDestructive = true) {
+                viewModel.showDeleteConfirmation.value = false
+                scope.launch { viewModel.onDeleteAccountConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.showDeleteConfirmation.value = false
-                        scope.launch { viewModel.onDeleteAccountConfirmed() }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.error),
-                ) {
-                    Text(stringResource(R.string.account_button_deleteAccount))
-                }
+            onCancel = {
+                viewModel.showDeleteConfirmation.value = false
             },
         )
     }
 
     if (isReauthenticateAlertVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isReauthenticateAlertVisible.value = false },
-            title = { Text(stringResource(R.string.account_alert_reauthenticateTitle)) },
-            text = { Text(stringResource(R.string.account_error_deleteRequiresRecentLogin)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isReauthenticateAlertVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Warning,
+            title = stringResource(R.string.account_alert_reauthenticateTitle),
+            message = stringResource(R.string.account_error_deleteRequiresRecentLogin),
+            primary = PromptCardAction(stringResource(R.string.account_button_reauthenticate)) {
+                viewModel.isReauthenticateAlertVisible.value = false
+                scope.launch { viewModel.onReauthenticateConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isReauthenticateAlertVisible.value = false
-                        scope.launch { viewModel.onReauthenticateConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.account_button_reauthenticate))
-                }
+            onCancel = {
+                viewModel.isReauthenticateAlertVisible.value = false
             },
         )
     }

@@ -14,9 +14,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,7 +46,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import antoni.kalorie.R
 import antoni.kalorie.components.AlcoholicDrinkHintView
-import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.DropdownRowButton
 import antoni.kalorie.components.FavouriteButton
 import antoni.kalorie.components.FoodPhotoTransitionHost
@@ -55,6 +53,8 @@ import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.NumericRowTextField
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.ReportIncorrectDataMenu
 import antoni.kalorie.components.ReportReasonDialog
 import antoni.kalorie.components.SectionCard
@@ -140,16 +140,7 @@ fun FoodQuantityView(viewModel: FoodQuantityViewModel, onBack: () -> Unit, mealA
     }
 
     alertItem?.let { alert ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(alert.titleRes)) },
-            text = alert.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = alert) { viewModel.alertItem.value = null }
     }
 }
 
@@ -364,24 +355,15 @@ private fun FoodQuantityContent(
     }
 
     if (isDeleteConfirmationVisible && mealActions != null) {
-        AlertDialog(
-            onDismissRequest = { isDeleteConfirmationVisible = false },
-            title = { Text(stringResource(R.string.myCreatedMeal_confirm_delete)) },
-            dismissButton = {
-                TextButton(onClick = { isDeleteConfirmationVisible = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.myCreatedMeal_confirm_delete),
+            primary = PromptCardAction(stringResource(R.string.myCreatedMeal_button_delete), isDestructive = true) {
+                isDeleteConfirmationVisible = false
+                mealActions.onDelete()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isDeleteConfirmationVisible = false
-                        mealActions.onDelete()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = AppColors.error),
-                ) {
-                    Text(stringResource(R.string.myCreatedMeal_button_delete))
-                }
+            onCancel = {
+                isDeleteConfirmationVisible = false
             },
         )
     }

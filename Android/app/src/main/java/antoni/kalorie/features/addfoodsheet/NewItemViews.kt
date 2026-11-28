@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +47,8 @@ import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.BarcodeScannerOverlay
 import antoni.kalorie.components.FoodItemFormBarcodeRow
 import antoni.kalorie.components.FoodItemFormSections
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.rememberScannerAccess
 import antoni.kalorie.core.extensions.KeyboardDoneContainer
@@ -223,31 +226,23 @@ fun NewItemReviewContent(viewModel: AddFoodSheetViewModel, onBack: () -> Unit) {
     }
 
     if (isSubmissionConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = viewModel::onSubmissionConfirmationDismissed,
-            title = { Text(stringResource(R.string.addFood_submission_submitted)) },
-            text = { Text(stringResource(R.string.addFood_submission_submittedMessage)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::onSubmissionConfirmationDismissed) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
+        PromptAlert(
+            icon = Icons.Filled.Check,
+            title = stringResource(R.string.addFood_submission_submitted),
+            message = stringResource(R.string.addFood_submission_submittedMessage),
+            primary = PromptCardAction(stringResource(R.string.common_ok), onClick = viewModel::onSubmissionConfirmationDismissed),
         )
     }
 
     if (isMissingBarcodeConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isMissingBarcodeConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.addFood_confirm_missingBarcode)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isMissingBarcodeConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_no))
-                }
+        PromptAlert(
+            icon = Icons.Filled.QuestionMark,
+            title = stringResource(R.string.addFood_confirm_missingBarcode),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes)) {
+                scope.launch { viewModel.onMissingBarcodeConfirmed() }
             },
-            confirmButton = {
-                TextButton(onClick = { scope.launch { viewModel.onMissingBarcodeConfirmed() } }) {
-                    Text(stringResource(R.string.common_button_yes))
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isMissingBarcodeConfirmationVisible.value = false
             },
         )
     }

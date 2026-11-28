@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +48,8 @@ import antoni.kalorie.components.HintCard
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.NumericRowTextField
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
@@ -267,36 +270,19 @@ fun MyCreatedMealEditorView(
     }
 
     alertItem?.let { alert ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(alert.titleRes)) },
-            text = alert.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = alert) { viewModel.alertItem.value = null }
     }
 
     if (isSaveConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isSaveConfirmationVisible.value = false },
-            title = { Text(stringResource(viewModel.confirmationTitleRes)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isSaveConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_no))
-                }
+        PromptAlert(
+            icon = Icons.Filled.QuestionMark,
+            title = stringResource(viewModel.confirmationTitleRes),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes)) {
+                viewModel.isSaveConfirmationVisible.value = false
+                scope.launch { viewModel.onSaveConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isSaveConfirmationVisible.value = false
-                        scope.launch { viewModel.onSaveConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.common_button_yes))
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isSaveConfirmationVisible.value = false
             },
         )
     }

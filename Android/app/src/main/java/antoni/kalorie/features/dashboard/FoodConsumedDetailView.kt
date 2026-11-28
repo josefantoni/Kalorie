@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,6 +45,8 @@ import antoni.kalorie.components.FavouriteButton
 import antoni.kalorie.components.FoodPhotoTransitionHost
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.NumericRowTextField
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.ReportReasonDialog
 import antoni.kalorie.components.SaveToolbarButton
 import antoni.kalorie.components.SectionCard
@@ -274,38 +275,21 @@ fun FoodConsumedDetailView(viewModel: FoodConsumedDetailViewModel, onBack: () ->
     }
 
     if (isDeleteConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.isDeleteConfirmationVisible.value = false },
-            title = { Text(stringResource(R.string.dashboard_confirm_deleteFood)) },
-            dismissButton = {
-                TextButton(onClick = { viewModel.isDeleteConfirmationVisible.value = false }) {
-                    Text(stringResource(R.string.common_button_no))
-                }
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.dashboard_confirm_deleteFood),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes), isDestructive = true) {
+                viewModel.isDeleteConfirmationVisible.value = false
+                scope.launch { viewModel.onDeleteConfirmed() }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.isDeleteConfirmationVisible.value = false
-                        scope.launch { viewModel.onDeleteConfirmed() }
-                    },
-                ) {
-                    Text(stringResource(R.string.common_button_yes), color = AppColors.error)
-                }
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isDeleteConfirmationVisible.value = false
             },
         )
     }
 
     alertItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { viewModel.alertItem.value = null },
-            title = { Text(stringResource(item.titleRes)) },
-            text = item.messageRes?.let { messageRes -> { Text(stringResource(messageRes)) } },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alertItem.value = null }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = item) { viewModel.alertItem.value = null }
     }
 }
 

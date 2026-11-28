@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="accent_secondary">#1C302D</color>
+    <color name="secondary_grouped_background">#1C1C1E</color>
     <color name="protein">#0A84FF</color>
     <color name="carbs">#FF9F0A</color>
     <color name="fat">#FF375F</color>

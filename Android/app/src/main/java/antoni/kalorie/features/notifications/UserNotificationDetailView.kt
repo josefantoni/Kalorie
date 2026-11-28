@@ -9,14 +9,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +33,8 @@ import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.FoodPhotoRemoteContent
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
+import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
@@ -43,6 +44,7 @@ import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.sheetBottomBar
 import antoni.kalorie.core.models.TicketStatus
 import antoni.kalorie.core.models.UserNotificationDomain
+import antoni.kalorie.core.utils.AlertItem
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -173,47 +175,33 @@ fun UserNotificationDetailView(
     }
 
     if (isWithdrawConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { isWithdrawConfirmationVisible = false },
-            title = { Text(stringResource(R.string.notifications_user_withdraw_confirm_title)) },
-            dismissButton = {
-                TextButton(onClick = { isWithdrawConfirmationVisible = false }) {
-                    Text(stringResource(R.string.common_button_cancel))
+        PromptAlert(
+            icon = Icons.Filled.QuestionMark,
+            title = stringResource(R.string.notifications_user_withdraw_confirm_title),
+            primary = PromptCardAction(stringResource(R.string.notifications_user_withdraw_button), isDestructive = true) {
+                isWithdrawConfirmationVisible = false
+                scope.launch {
+                    isWithdrawing = true
+                    try {
+                        when (onWithdraw()) {
+                            WithdrawResult.WITHDRAWN, WithdrawResult.ALREADY_RESOLVED -> onBack()
+                            WithdrawResult.FAILED -> isWithdrawErrorVisible = true
+                        }
+                    } finally {
+                        isWithdrawing = false
+                    }
                 }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isWithdrawConfirmationVisible = false
-                        scope.launch {
-                            isWithdrawing = true
-                            try {
-                                when (onWithdraw()) {
-                                    WithdrawResult.WITHDRAWN, WithdrawResult.ALREADY_RESOLVED -> onBack()
-                                    WithdrawResult.FAILED -> isWithdrawErrorVisible = true
-                                }
-                            } finally {
-                                isWithdrawing = false
-                            }
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.notifications_user_withdraw_button))
-                }
+            onCancel = {
+                isWithdrawConfirmationVisible = false
             },
         )
     }
 
     if (isWithdrawErrorVisible) {
-        AlertDialog(
-            onDismissRequest = { isWithdrawErrorVisible = false },
-            title = { Text(stringResource(R.string.common_error_unknown)) },
-            confirmButton = {
-                TextButton(onClick = { isWithdrawErrorVisible = false }) {
-                    Text(stringResource(R.string.common_ok))
-                }
-            },
-        )
+        PromptAlert(item = AlertItem(titleRes = R.string.common_error_unknown)) {
+            isWithdrawErrorVisible = false
+        }
     }
 }
 
