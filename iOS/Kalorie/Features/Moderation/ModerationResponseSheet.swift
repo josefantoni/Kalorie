@@ -47,15 +47,11 @@ struct ModerationResponseSheet: View {
                 DismissToolbarItem()
             }
             .loader(isSending)
-            .alert(
-                draft.errorTitle ?? "",
-                isPresented: Binding(
-                    get: { draft.errorTitle != nil },
-                    set: { if !$0 { draft.errorTitle = nil } }
-                )
-            ) {
-                Button(L10n.Common.ok, role: .cancel) {}
-            }
+            .promptAlert(
+                draft.errorTitle.map { title in
+                    .error(AlertItem(title: title)) { draft.errorTitle = nil }
+                }
+            )
         }
         .dynamicTypeLimit()
         .interactiveDismissDisabled(isSending)

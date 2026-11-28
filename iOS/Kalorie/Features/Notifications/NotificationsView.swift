@@ -75,12 +75,7 @@ struct NotificationsView: View {
             .toolbar {
                 DismissToolbarItem()
             }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(
-                    title: Text(item.title),
-                    dismissButton: .default(Text(L10n.Common.ok))
-                )
-            }
+            .promptAlert(item: $viewModel.alertItem)
             .task { await viewModel.onAppear() }
             .refreshable { await viewModel.onRefresh() }
         }

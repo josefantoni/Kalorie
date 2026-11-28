@@ -76,14 +76,18 @@ struct UserNotificationDetailView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await onShown() }
-        .alert(L10n.Notifications.userWithdrawConfirmTitle, isPresented: $isWithdrawConfirmationVisible) {
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-            Button(L10n.Notifications.userWithdrawButton, role: .destructive) {
-                Task { await withdraw() }
-            }
+        .promptAlert(isPresented: $isWithdrawConfirmationVisible) {
+            PromptAlert(
+                iconName: .question,
+                title: L10n.Notifications.userWithdrawConfirmTitle,
+                primary: PromptAlert.Action(title: L10n.Notifications.userWithdrawButton, isDestructive: true) {
+                    Task { await withdraw() }
+                },
+                cancel: PromptAlert.Cancel()
+            )
         }
-        .alert(L10n.Common.errorUnknown, isPresented: $isWithdrawErrorVisible) {
-            Button(L10n.Common.ok, role: .cancel) {}
+        .promptAlert(isPresented: $isWithdrawErrorVisible) {
+            PromptAlert.error(AlertItem(title: L10n.Common.errorUnknown)) {}
         }
     }
 

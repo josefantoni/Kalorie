@@ -40,5 +40,9 @@ enum BaseImageName: String {
     case foodPlaceholder = "fork.knife"
     case bodyData = "figure.walk"
     case dailyGoal = "target"
+    case warning = "exclamationmark.triangle.fill"
+    case question = "questionmark"
     case enlarge = "arrow.up.left.and.arrow.down.right"
+    case report = "exclamationmark.bubble"
+    case reject = "nosign"
 }

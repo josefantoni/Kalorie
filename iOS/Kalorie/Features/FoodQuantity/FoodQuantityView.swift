@@ -85,21 +85,19 @@ struct FoodQuantityView: View {
             }
         }
         .appSectionSpacing()
-        .alert(L10n.MyCreatedMeal.confirmDelete, isPresented: $isDeleteConfirmationVisible) {
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-            Button(L10n.MyCreatedMeal.buttonDelete, role: .destructive) {
-                onDeleteMealConfirmed?()
-            }
+        .promptAlert(isPresented: $isDeleteConfirmationVisible) {
+            PromptAlert(
+                iconName: .trash,
+                title: L10n.MyCreatedMeal.confirmDelete,
+                primary: PromptAlert.Action(title: L10n.MyCreatedMeal.buttonDelete, isDestructive: true) {
+                    onDeleteMealConfirmed?()
+                },
+                cancel: PromptAlert.Cancel()
+            )
         }
         .foodPhotoPill(state: viewModel.photoPillState) { data in await viewModel.onPhotoSent(data) }
         .loader(viewModel.state.isLoading)
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                message: item.message.map(Text.init),
-                dismissButton: .default(Text(L10n.Common.ok))
-            )
-        }
+        .promptAlert(item: $viewModel.alertItem)
         .keyboardDoneToolbar()
         .toolbar {
             if makeMealEditorView != nil {
@@ -142,10 +140,8 @@ struct FoodQuantityView: View {
                 makeMealEditorView()
             }
         }
-        .alert(L10n.FoodItemReport.alertTitle, isPresented: $viewModel.isReportReasonAlertVisible) {
-            TextField(L10n.FoodItemReport.alertPlaceholder, text: $viewModel.reportReasonText)
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-            Button(L10n.FoodItemReport.buttonSend) {
+        .promptAlert(isPresented: $viewModel.isReportReasonAlertVisible) {
+            PromptAlert.reportReason(text: $viewModel.reportReasonText) {
                 Task { await viewModel.onReportSubmitted() }
             }
         }

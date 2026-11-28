@@ -244,18 +244,15 @@ struct DashboardView: View {
                 )
                 .dynamicTypeLimit()
             }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(
-                    title: Text(item.title),
-                    message: item.message.map(Text.init),
-                    dismissButton: .default(Text(L10n.Common.ok))
+            .promptAlert(isPresented: $viewModel.isDeleteConfirmationVisible) {
+                PromptAlert(
+                    iconName: .trash,
+                    title: L10n.Dashboard.confirmDeleteFood,
+                    primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                        Task { await viewModel.onDeleteConfirmed() }
+                    },
+                    secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
                 )
-            }
-            .alert(L10n.Dashboard.confirmDeleteFood, isPresented: $viewModel.isDeleteConfirmationVisible) {
-                Button(L10n.Common.buttonNo, role: .cancel) {}
-                Button(L10n.Common.buttonYes, role: .destructive) {
-                    Task { await viewModel.onDeleteConfirmed() }
-                }
             }
             .task(id: isAddFoodSequenceActive) {
                 await runAddFoodSequence()
@@ -275,6 +272,7 @@ struct DashboardView: View {
                 }
             }
         }
+        .promptAlert(item: $viewModel.alertItem)
         .overlay {
             if viewModel.isSignInSpotlightVisible {
                 SignInSpotlightView(

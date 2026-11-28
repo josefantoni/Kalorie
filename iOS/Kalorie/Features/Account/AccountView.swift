@@ -120,43 +120,38 @@ struct AccountView: View {
             .toolbar {
                 DismissToolbarItem()
             }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(
-                    title: Text(item.title),
-                    message: item.message.map(Text.init),
-                    dismissButton: .default(Text(L10n.Common.ok))
+            .promptAlert(item: $viewModel.alertItem)
+            .promptAlert(isPresented: $viewModel.showSignOutConfirmation) {
+                PromptAlert(
+                    iconName: .question,
+                    title: L10n.Account.alertSignOutConfirmTitle,
+                    primary: PromptAlert.Action(title: L10n.Account.buttonSignOut, isDestructive: true) {
+                        viewModel.onSignOutTapped()
+                    },
+                    cancel: PromptAlert.Cancel()
                 )
             }
-            .alert(
-                L10n.Account.alertSignOutConfirmTitle,
-                isPresented: $viewModel.showSignOutConfirmation
-            ) {
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
-                Button(L10n.Account.buttonSignOut, role: .destructive) {
-                    viewModel.onSignOutTapped()
-                }
+            .promptAlert(isPresented: $viewModel.showDeleteConfirmation) {
+                PromptAlert(
+                    iconName: .trash,
+                    title: L10n.Account.alertDeleteConfirmTitle,
+                    message: L10n.Account.alertDeleteConfirmMessage,
+                    primary: PromptAlert.Action(title: L10n.Account.buttonDeleteAccount, isDestructive: true) {
+                        Task { await viewModel.onDeleteAccountConfirmed() }
+                    },
+                    cancel: PromptAlert.Cancel()
+                )
             }
-            .alert(
-                L10n.Account.alertDeleteConfirmTitle,
-                isPresented: $viewModel.showDeleteConfirmation
-            ) {
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
-                Button(L10n.Account.buttonDeleteAccount, role: .destructive) {
-                    Task { await viewModel.onDeleteAccountConfirmed() }
-                }
-            } message: {
-                Text(L10n.Account.alertDeleteConfirmMessage)
-            }
-            .alert(
-                L10n.Account.alertReauthenticateTitle,
-                isPresented: $viewModel.isReauthenticateAlertVisible
-            ) {
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
-                Button(L10n.Account.buttonReauthenticate) {
-                    Task { await viewModel.onReauthenticateConfirmed() }
-                }
-            } message: {
-                Text(L10n.Account.errorDeleteRequiresRecentLogin)
+            .promptAlert(isPresented: $viewModel.isReauthenticateAlertVisible) {
+                PromptAlert(
+                    iconName: .warning,
+                    title: L10n.Account.alertReauthenticateTitle,
+                    message: L10n.Account.errorDeleteRequiresRecentLogin,
+                    primary: PromptAlert.Action(title: L10n.Account.buttonReauthenticate) {
+                        Task { await viewModel.onReauthenticateConfirmed() }
+                    },
+                    cancel: PromptAlert.Cancel()
+                )
             }
         }
     }

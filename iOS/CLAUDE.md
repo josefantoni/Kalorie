@@ -166,7 +166,7 @@ enum State {
 }
 ```
 
-Navigation primitives used: `NavigationStack`, `navigationDestination`, `.sheet`, `.alert`.
+Navigation primitives used: `NavigationStack`, `navigationDestination`, `.sheet`, `.promptAlert`.
 
 Text size is capped at `xLarge` (`dynamicTypeLimit()`, `Core/Extensions/View+DynamicTypeLimit.swift`). The app root has it, but a `.sheet` or `.popover` is a separate hosting controller and does not inherit it — apply `.dynamicTypeLimit()` to the content of every new one, or its text grows to the full accessibility sizes.
 Menus, `Picker(.menu)`, alerts, confirmation dialogs, date picker popups and the share sheet are rendered by UIKit and ignore it; `UIKitDynamicTypeLimit` (same file) caps them through the window scene's content size category, so they need nothing per call site.
@@ -291,7 +291,9 @@ The deployment target is iOS 26 — use Liquid Glass without `@available` condit
 - **Add a row** (new portion, new meal in the settings layout) is `BadgeButton(imageName: .plus)`.
 - **A button inside a text field** (barcode scan next to search, the barcode field) is passed as `FloatingLabelTextField(..., trailingButton: BadgeButton(imageName:) { … })`. The field overlays it centred on the title + text block and reserves trailing space for it, so it never adds height — the row stays at the 52 pt of a plain field. Never put the field and a button side by side in an `HStack`.
 
-**Prompt card** — a card that asks the user for one thing (an accent badge with an icon, a title, a message and a single button) is `PromptCard` (`Components/PromptCard.swift`), with an optional close button. Never rebuild it at the call site. Inline in a screen it is used as is (`ReviewPromptCard`). As a modal over a dimmed screen whose button unlocks only after a delay, it is `.delayedActionPrompt(_:)` (`Components/DelayedActionPrompt.swift`).
+**Prompt card** — a card that asks the user for one thing (an accent badge with an icon, a title, a message and a single button) is `PromptCard` (`Components/PromptCard.swift`), with an optional close button. Never rebuild it at the call site. Inline in a screen it is used as is (`ReviewPromptCard`). As a modal over a dimmed screen it is an alert, see below.
+
+**Alert** — every alert is `PromptAlert` (`Components/PromptAlert.swift`), never SwiftUI's `.alert`: `.promptAlert(item: $viewModel.alertItem)` for an error, `.promptAlert(isPresented:) { PromptAlert(…) }` for a confirmation. It has one button or two side by side (centred). There is never a *Cancel* button: pass `cancel: PromptAlert.Cancel()`, which draws an X in the top right corner and is what VoiceOver's escape gesture runs. Without `cancel`, escape runs `secondary` (on the left), else `primary`, so that one must be the harmless one. `isDestructive` turns a button red. `isPrimaryDelayed` shows only a ring in place of both buttons for 3 s and is used only by the onboarding skip. It is shown in a window of its own, which caps the text size itself. An alert that takes text passes `input: PromptCard.Input(placeholder:text:maxLength:)`: a field five lines tall that grows to eight and takes the focus, and the button is centred. The primary button is disabled while the trimmed text is blank or over `maxLength`; a counter shows only with a limit. Such an alert has the keyboard's Done button above the keyboard, and the screen under it does not show its own.
 
 **Picker value** — a value in a row that opens a picker (a menu or a wheel popover) shows the value and its up/down chevron both in the accent colour, so it reads as tappable; a row title next to it stays `Color.primary`. An unset value is "—" in the same colour. Android does the same for its wheel picker rows ([Android/CLAUDE.md](../Android/CLAUDE.md)).
 

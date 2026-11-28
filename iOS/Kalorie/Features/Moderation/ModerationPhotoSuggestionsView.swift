@@ -47,12 +47,7 @@ struct ModerationPhotoSuggestionsView: View {
         .navigationTitle(L10n.Moderation.photosTitle)
         .navigationBarTitleDisplayMode(.inline)
         .loader(viewModel.state.isLoading)
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                dismissButton: .default(Text(L10n.Common.ok))
-            )
-        }
+        .promptAlert(item: $viewModel.alertItem)
         .task { await viewModel.onAppear() }
         .refreshable { await viewModel.onRefresh() }
     }

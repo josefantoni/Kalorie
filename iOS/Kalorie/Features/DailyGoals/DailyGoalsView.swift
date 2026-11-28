@@ -74,13 +74,16 @@ struct DailyGoalsView: View {
                 }
             }
             .navigationTitle(L10n.Goals.navigationTitle)
-            .alert(L10n.Goals.saveTitle, isPresented: $viewModel.isSaveConfirmationVisible) {
-                Button(L10n.Goals.buttonSave) {
-                    Task { await viewModel.onSaveTapped() }
-                }
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
-            } message: {
-                Text(L10n.Goals.saveMessage)
+            .promptAlert(isPresented: $viewModel.isSaveConfirmationVisible) {
+                PromptAlert(
+                    iconName: .dailyGoal,
+                    title: L10n.Goals.saveTitle,
+                    message: L10n.Goals.saveMessage,
+                    primary: PromptAlert.Action(title: L10n.Goals.buttonSave) {
+                        Task { await viewModel.onSaveTapped() }
+                    },
+                    cancel: PromptAlert.Cancel()
+                )
             }
             .task { await viewModel.onAppear() }
         case .onboardingBodyData(let onContinue, let onSkip):
@@ -97,13 +100,14 @@ struct DailyGoalsView: View {
             .toolbar {
                 OnboardingSkipToolbarItem(isDisabled: viewModel.isSaving, action: onSkip)
             }
+            .promptAlert(item: $viewModel.alertItem)
             .task { await viewModel.onAppear() }
         case .onboardingGoal(let onSkip):
             savingList {
                 currentGoalSection
                 kcalOutsideRangeSection
             }
-            .bottomPinnedButtons {
+            .bottomPinnedButtons(staysBehindKeyboard: true) {
                 saveGoalButton
             }
             .navigationTitle(L10n.Goals.navigationTitle)
@@ -127,16 +131,17 @@ struct DailyGoalsView: View {
                     dismiss()
                 }
             }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(title: Text(item.title), message: item.message.map(Text.init), dismissButton: .default(Text(L10n.Common.ok)))
-            }
-            .alert(L10n.Goals.endTitle, isPresented: $viewModel.isEndConfirmationVisible) {
-                Button(L10n.Goals.buttonEnd, role: .destructive) {
-                    Task { await viewModel.onEndConfirmed() }
-                }
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
-            } message: {
-                Text(L10n.Goals.endMessage)
+            .promptAlert(item: $viewModel.alertItem)
+            .promptAlert(isPresented: $viewModel.isEndConfirmationVisible) {
+                PromptAlert(
+                    iconName: .dailyGoal,
+                    title: L10n.Goals.endTitle,
+                    message: L10n.Goals.endMessage,
+                    primary: PromptAlert.Action(title: L10n.Goals.buttonEnd, isDestructive: true) {
+                        Task { await viewModel.onEndConfirmed() }
+                    },
+                    cancel: PromptAlert.Cancel()
+                )
             }
     }
 
@@ -687,6 +692,36 @@ extension GoalVariant {
 #Preview("First goal") {
     NavigationStack {
         DailyGoalsView(
+            viewModel: DailyGoalsViewModel(
+                history: .empty,
+                unit: .kg,
+                fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
+                saveDailyGoal: SaveDailyGoalUseCaseFake(),
+                saveBodyWeight: SaveBodyWeightUseCaseFake()
+            ) { _ in }
+        )
+    }
+}
+
+#Preview("Onboarding body data") {
+    NavigationStack {
+        DailyGoalsView(
+            presentation: .onboardingBodyData(onContinue: {}, onSkip: {}),
+            viewModel: DailyGoalsViewModel(
+                history: .empty,
+                unit: .kg,
+                fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
+                saveDailyGoal: SaveDailyGoalUseCaseFake(),
+                saveBodyWeight: SaveBodyWeightUseCaseFake()
+            ) { _ in }
+        )
+    }
+}
+
+#Preview("Onboarding goal") {
+    NavigationStack {
+        DailyGoalsView(
+            presentation: .onboardingGoal {},
             viewModel: DailyGoalsViewModel(
                 history: .empty,
                 unit: .kg,

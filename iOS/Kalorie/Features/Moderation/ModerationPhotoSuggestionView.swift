@@ -50,12 +50,7 @@ struct ModerationPhotoSuggestionView: View {
         .navigationTitle(L10n.Moderation.photoSuggestionTitle)
         .navigationBarTitleDisplayMode(.inline)
         .loader(viewModel.state.isLoading)
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                dismissButton: .default(Text(L10n.Common.ok))
-            )
-        }
+        .promptAlert(item: $viewModel.alertItem)
         .task { await viewModel.onAppear() }
         .moderationResponseSheet(draft: $viewModel.responseDraft, isSending: viewModel.isSendingResponse) {
             Task { await viewModel.onResponseSendTapped() }
