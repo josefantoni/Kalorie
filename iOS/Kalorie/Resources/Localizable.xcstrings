@@ -2842,19 +2842,19 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zkus to prosím za chvíli znovu."
+            "value" : "Pokud chyba přetrvává, kontaktuj nás."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please try again in a moment."
+            "value" : "If the error persists, contact us."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skús to, prosím, o chvíľu znova."
+            "value" : "Ak chyba pretrváva, kontaktuj nás."
           }
         }
       }

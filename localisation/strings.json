@@ -615,9 +615,9 @@
     "sk": "Nastala neznáma chyba"
   },
   "common_error_unknown_message": {
-    "cs": "Zkus to prosím za chvíli znovu.",
-    "en": "Please try again in a moment.",
-    "sk": "Skús to, prosím, o chvíľu znova."
+    "cs": "Pokud chyba přetrvává, kontaktuj nás.",
+    "en": "If the error persists, contact us.",
+    "sk": "Ak chyba pretrváva, kontaktuj nás."
   },
   "common_ok": {
     "cs": "Dobrá",
