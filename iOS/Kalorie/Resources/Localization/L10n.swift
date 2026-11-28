@@ -399,6 +399,7 @@ enum L10n {
     enum Onboarding {
         static var loadingAccessibility: String { String(localized: "onboarding_a11y_loading") }
         static var buttonSkip: String { String(localized: "onboarding_button_skip") }
+        static var buttonConfirmSkip: String { String(localized: "onboarding_button_confirmSkip") }
         static var goalAlertTitle: String { String(localized: "onboarding_goalAlert_title") }
         static var goalAlertMessage: String { String(localized: "onboarding_goalAlert_message") }
         static var finishedGreeting: String { String(localized: "onboarding_finished_greeting") }

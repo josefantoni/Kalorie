@@ -65,18 +65,20 @@ struct ModerationReviewView: View {
                 onClose: { viewModel.isNutritionLabelCameraVisible = false }
             )
         }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                dismissButton: .default(Text(L10n.Common.ok))
+        .promptAlert(item: $viewModel.alertItem)
+        .promptAlert(isPresented: $viewModel.isRejectSheetVisible) {
+            PromptAlert(
+                iconName: .reject,
+                title: L10n.Moderation.buttonReject,
+                input: PromptCard.Input(
+                    placeholder: L10n.Moderation.rejectReasonPlaceholder,
+                    text: $viewModel.rejectReason
+                ),
+                primary: PromptAlert.Action(title: L10n.Moderation.buttonReject, isDestructive: true) {
+                    Task { await viewModel.onRejectConfirmed() }
+                },
+                cancel: PromptAlert.Cancel()
             )
-        }
-        .alert(L10n.Moderation.buttonReject, isPresented: $viewModel.isRejectSheetVisible) {
-            TextField(L10n.Moderation.rejectReasonPlaceholder, text: $viewModel.rejectReason)
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-            Button(L10n.Moderation.buttonReject, role: .destructive) {
-                Task { await viewModel.onRejectConfirmed() }
-            }
         }
         .onChange(of: viewModel.shouldDismiss) {
             if viewModel.shouldDismiss { dismiss() }

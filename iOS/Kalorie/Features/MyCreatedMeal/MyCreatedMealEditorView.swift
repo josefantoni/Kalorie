@@ -139,18 +139,16 @@ struct MyCreatedMealEditorView: View {
         .onChange(of: viewModel.shouldDismiss) {
             if viewModel.shouldDismiss { dismiss() }
         }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                message: item.message.map(Text.init),
-                dismissButton: .default(Text(L10n.Common.ok))
+        .promptAlert(item: $viewModel.alertItem)
+        .promptAlert(isPresented: $viewModel.isSaveConfirmationVisible) {
+            PromptAlert(
+                iconName: .question,
+                title: viewModel.confirmationTitle,
+                primary: PromptAlert.Action(title: L10n.Common.buttonYes) {
+                    Task { await viewModel.onSaveConfirmed() }
+                },
+                secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
             )
-        }
-        .alert(viewModel.confirmationTitle, isPresented: $viewModel.isSaveConfirmationVisible) {
-            Button(L10n.Common.buttonNo, role: .cancel) {}
-            Button(L10n.Common.buttonYes) {
-                Task { await viewModel.onSaveConfirmed() }
-            }
         }
     }
 

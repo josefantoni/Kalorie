@@ -14,6 +14,6 @@ struct AlertItem: Identifiable {
 
     init(title: String, message: String? = nil) {
         self.title = title
-        self.message = message
+        self.message = message ?? (title == L10n.Common.errorUnknown ? L10n.Common.errorUnknownMessage : nil)
     }
 }

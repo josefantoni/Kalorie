@@ -53,12 +53,18 @@ private struct FoodPhotoSourceModifier: ViewModifier {
                 )
                 .ignoresSafeArea()
             }
-            .alert(L10n.AddFood.cameraPermissionAlert, isPresented: $isCameraDeniedAlertVisible) {
-                Button(L10n.AddFood.buttonOpenSettings) { openSettings() }
-                Button(L10n.Common.buttonCancel, role: .cancel) {}
+            .promptAlert(isPresented: $isCameraDeniedAlertVisible) {
+                PromptAlert(
+                    iconName: .warning,
+                    title: L10n.AddFood.cameraPermissionAlert,
+                    primary: PromptAlert.Action(title: L10n.AddFood.buttonOpenSettings) {
+                        openSettings()
+                    },
+                    cancel: PromptAlert.Cancel()
+                )
             }
-            .alert(L10n.Common.errorUnknown, isPresented: $isProcessingFailedAlertVisible) {
-                Button(L10n.Common.ok) {}
+            .promptAlert(isPresented: $isProcessingFailedAlertVisible) {
+                PromptAlert.error(AlertItem(title: L10n.Common.errorUnknown)) {}
             }
     }
 

@@ -26,11 +26,9 @@ struct OnboardingView: View {
             view(for: .welcome)
                 .navigationDestination(for: OnboardingScreen.self, destination: view)
         }
-        .delayedActionPrompt(viewModel.isSkipPromptVisible ? skipPrompt : nil)
+        .promptAlert(viewModel.isSkipPromptVisible ? skipPrompt : nil)
         .loader(viewModel.isSaving)
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(title: Text(item.title), message: item.message.map(Text.init), dismissButton: .default(Text(L10n.Common.ok)))
-        }
+        .promptAlert(item: $viewModel.alertItem)
     }
 
     // MARK: - Functions
@@ -56,15 +54,16 @@ struct OnboardingView: View {
         }
     }
 
-    private var skipPrompt: DelayedActionPrompt {
-        DelayedActionPrompt(
+    private var skipPrompt: PromptAlert {
+        PromptAlert(
             iconName: .dailyGoal,
             title: L10n.Onboarding.goalAlertTitle,
             message: L10n.Onboarding.goalAlertMessage,
-            action: DelayedActionPrompt.Action(title: L10n.Common.ok) {
+            primary: PromptAlert.Action(title: L10n.Onboarding.buttonConfirmSkip) {
                 Task { await viewModel.onSkipConfirmed() }
             },
-            onDismiss: viewModel.onSkipDismissed
+            cancel: PromptAlert.Cancel(handler: viewModel.onSkipDismissed),
+            isPrimaryDelayed: true
         )
     }
 }

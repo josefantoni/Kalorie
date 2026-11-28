@@ -13,12 +13,24 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var isInPromptAlert = false
+}
+
 private struct KeyboardDoneBar: ViewModifier {
     // MARK: - Properties
 
     let isEnabled: Bool
 
     @State private var isKeyboardVisible = false
+    @Environment(\.isInPromptAlert) private var isInPromptAlert
+
+    // Keyboard notifications reach every window, so a screen under an alert must not answer the alert's keyboard.
+    private var isCoveredByAlert: Bool {
+        !isInPromptAlert && UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .contains { $0.windowLevel == .alert }
+    }
 
     func body(content: Content) -> some View {
         content
@@ -49,7 +61,7 @@ private struct KeyboardDoneBar: ViewModifier {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                isKeyboardVisible = true
+                isKeyboardVisible = !isCoveredByAlert
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 isKeyboardVisible = false

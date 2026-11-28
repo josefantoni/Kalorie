@@ -91,12 +91,7 @@ struct ModerationCatalogueEditorView: View {
                 onClose: { viewModel.isNutritionLabelCameraVisible = false }
             )
         }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                dismissButton: .default(Text(L10n.Common.ok))
-            )
-        }
+        .promptAlert(item: $viewModel.alertItem)
         .moderationResponseSheet(draft: $viewModel.responseDraft, isSending: viewModel.isSendingResponse) {
             Task { await viewModel.onResponseSendTapped() }
         }

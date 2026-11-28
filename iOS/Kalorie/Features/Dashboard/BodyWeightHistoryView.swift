@@ -42,15 +42,17 @@ struct BodyWeightHistoryView: View {
         .task { await viewModel.onAppear() }
         .onDisappear { viewModel.onDisappear() }
         .simultaneousGesture(TapGesture().onEnded { openSwipeRowId = nil })
-        .alert(L10n.WeightHistory.confirmDelete, isPresented: $viewModel.isDeleteConfirmationVisible) {
-            Button(L10n.Common.buttonNo, role: .cancel) {}
-            Button(L10n.Common.buttonYes, role: .destructive) {
-                Task { await viewModel.onDeleteConfirmed() }
-            }
+        .promptAlert(isPresented: $viewModel.isDeleteConfirmationVisible) {
+            PromptAlert(
+                iconName: .trash,
+                title: L10n.WeightHistory.confirmDelete,
+                primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                    Task { await viewModel.onDeleteConfirmed() }
+                },
+                secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
+            )
         }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(title: Text(item.title), message: item.message.map(Text.init), dismissButton: .default(Text(L10n.Common.ok)))
-        }
+        .promptAlert(item: $viewModel.alertItem)
     }
 
     private var content: some View {

@@ -272,25 +272,19 @@ struct SettingsView: View {
             }
             .loader(viewModel.state.isLoading)
             .interactiveDismissDisabled(editMode == .active)
-            .alert(
-                L10n.Settings.feedbackNoMailTitle,
-                isPresented: $viewModel.isFeedbackMailUnavailableAlertPresented
-            ) {
-                Button(L10n.Settings.feedbackNoMailCopy) {
-                    UIPasteboard.general.string = Constants.Support.email
-                }
-                Button(L10n.Common.ok, role: .cancel) {}
-            } message: {
-                Text(L10n.Settings.feedbackNoMailMessage(Constants.Support.email))
-            }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(
-                    title: Text(item.title),
-                    message: item.message.map(Text.init),
-                    dismissButton: Alert.Button.default(Text(L10n.Common.ok))
+            .promptAlert(isPresented: $viewModel.isFeedbackMailUnavailableAlertPresented) {
+                PromptAlert(
+                    iconName: .warning,
+                    title: L10n.Settings.feedbackNoMailTitle,
+                    message: L10n.Settings.feedbackNoMailMessage(Constants.Support.email),
+                    primary: PromptAlert.Action(title: L10n.Settings.feedbackNoMailCopy) {
+                        UIPasteboard.general.string = Constants.Support.email
+                    },
+                    secondary: PromptAlert.Action(title: L10n.Common.ok)
                 )
             }
         }
+        .promptAlert(item: $viewModel.alertItem)
     }
 
     // MARK: - Functions

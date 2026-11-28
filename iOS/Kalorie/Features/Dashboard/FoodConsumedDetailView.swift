@@ -159,26 +159,22 @@ struct FoodConsumedDetailView: View {
                 }
             }
         }
-        .alert(item: $viewModel.alertItem) { item in
-            Alert(
-                title: Text(item.title),
-                message: item.message.map(Text.init),
-                dismissButton: .default(Text(L10n.Common.ok))
+        .promptAlert(item: $viewModel.alertItem)
+        .promptAlert(isPresented: $viewModel.isDeleteConfirmationVisible) {
+            PromptAlert(
+                iconName: .trash,
+                title: L10n.Dashboard.confirmDeleteFood,
+                primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                    Task { await viewModel.onDeleteConfirmed() }
+                },
+                secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
             )
-        }
-        .alert(L10n.Dashboard.confirmDeleteFood, isPresented: $viewModel.isDeleteConfirmationVisible) {
-            Button(L10n.Common.buttonNo, role: .cancel) {}
-            Button(L10n.Common.buttonYes, role: .destructive) {
-                Task { await viewModel.onDeleteConfirmed() }
-            }
         }
         .onChange(of: viewModel.isDeleted) { _, isDeleted in
             if isDeleted { dismiss() }
         }
-        .alert(L10n.FoodItemReport.alertTitle, isPresented: $viewModel.isReportReasonAlertVisible) {
-            TextField(L10n.FoodItemReport.alertPlaceholder, text: $viewModel.reportReasonText)
-            Button(L10n.Common.buttonCancel, role: .cancel) {}
-            Button(L10n.FoodItemReport.buttonSend) {
+        .promptAlert(isPresented: $viewModel.isReportReasonAlertVisible) {
+            PromptAlert.reportReason(text: $viewModel.reportReasonText) {
                 Task { await viewModel.onReportSubmitted() }
             }
         }

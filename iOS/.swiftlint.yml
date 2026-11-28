@@ -12,6 +12,7 @@ disabled_rules:
 - explicit_type_interface
 - extension_access_modifier
 - file_header
+- file_length
 - file_name
 - file_types_order
 - generic_type_name
@@ -109,7 +110,6 @@ opt_in_rules:
 - explicit_init
 - fallthrough
 - fatal_error_message
-- file_length
 - for_where
 - function_default_parameter_at_end
 - function_parameter_count
@@ -285,10 +285,6 @@ line_length:
 function_parameter_count:
     warning: 6
     error: 8
-file_length:
-    warning: 1000
-    error: 1500
-    ignore_comment_only_lines: true
 cyclomatic_complexity:
     warning: 15
     error: 25

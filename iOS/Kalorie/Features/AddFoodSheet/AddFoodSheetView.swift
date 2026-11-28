@@ -100,18 +100,15 @@ struct AddFoodSheetView: View {
             .onChange(of: viewModel.rescannedBarcode) {
                 viewModel.onBarcodeRescanned()
             }
-            .alert(item: $viewModel.alertItem) { item in
-                Alert(
-                    title: Text(item.title),
-                    message: item.message.map(Text.init),
-                    dismissButton: Alert.Button.default(Text(L10n.Common.ok))
+            .promptAlert(isPresented: $viewModel.isSubmissionDeleteConfirmationVisible) {
+                PromptAlert(
+                    iconName: .trash,
+                    title: L10n.AddFood.confirmWithdrawSubmission,
+                    primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                        Task { await viewModel.onDeleteSubmissionConfirmed() }
+                    },
+                    secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
                 )
-            }
-            .alert(L10n.AddFood.confirmWithdrawSubmission, isPresented: $viewModel.isSubmissionDeleteConfirmationVisible) {
-                Button(L10n.Common.buttonNo, role: .cancel) {}
-                Button(L10n.Common.buttonYes, role: .destructive) {
-                    Task { await viewModel.onDeleteSubmissionConfirmed() }
-                }
             }
             .task { await viewModel.onAppear() }
             .task(id: viewModel.searchText) { await viewModel.onSearchTextChanged() }
@@ -153,11 +150,15 @@ struct AddFoodSheetView: View {
             .navigationDestination(isPresented: $viewModel.isReviewPushed) {
                 newItemReviewView
             }
-            .alert(L10n.MyCreatedMeal.confirmDelete, isPresented: $viewModel.isMealDeleteConfirmationVisible) {
-                Button(L10n.Common.buttonNo, role: .cancel) {}
-                Button(L10n.Common.buttonYes, role: .destructive) {
-                    Task { await viewModel.onDeleteMealConfirmed() }
-                }
+            .promptAlert(isPresented: $viewModel.isMealDeleteConfirmationVisible) {
+                PromptAlert(
+                    iconName: .trash,
+                    title: L10n.MyCreatedMeal.confirmDelete,
+                    primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                        Task { await viewModel.onDeleteMealConfirmed() }
+                    },
+                    secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
+                )
             }
             .toolbar {
                 DismissToolbarItem()
@@ -165,6 +166,7 @@ struct AddFoodSheetView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .background(Color(.systemGroupedBackground))
         }
+        .promptAlert(item: $viewModel.alertItem)
     }
 
     // MARK: - Functions
@@ -423,16 +425,25 @@ struct AddFoodSheetView: View {
         .loader(viewModel.state.isLoading)
         .navigationTitle(L10n.AddFood.navigationTitleNewItem)
         .navigationBarTitleDisplayMode(.inline)
-        .alert(L10n.AddFood.submissionSubmitted, isPresented: $viewModel.isSubmissionConfirmationVisible) {
-            Button(L10n.Common.ok) { viewModel.onSubmissionConfirmationDismissed() }
-        } message: {
-            Text(L10n.AddFood.submissionSubmittedMessage)
+        .promptAlert(isPresented: $viewModel.isSubmissionConfirmationVisible) {
+            PromptAlert(
+                iconName: .checkmark,
+                title: L10n.AddFood.submissionSubmitted,
+                message: L10n.AddFood.submissionSubmittedMessage,
+                primary: PromptAlert.Action(title: L10n.Common.ok) {
+                    viewModel.onSubmissionConfirmationDismissed()
+                }
+            )
         }
-        .alert(L10n.AddFood.confirmMissingBarcode, isPresented: $viewModel.isMissingBarcodeConfirmationVisible) {
-            Button(L10n.Common.buttonNo, role: .cancel) {}
-            Button(L10n.Common.buttonYes) {
-                Task { await viewModel.onMissingBarcodeConfirmed() }
-            }
+        .promptAlert(isPresented: $viewModel.isMissingBarcodeConfirmationVisible) {
+            PromptAlert(
+                iconName: .question,
+                title: L10n.AddFood.confirmMissingBarcode,
+                primary: PromptAlert.Action(title: L10n.Common.buttonYes) {
+                    Task { await viewModel.onMissingBarcodeConfirmed() }
+                },
+                secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
+            )
         }
     }
 }
