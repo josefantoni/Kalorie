@@ -123,6 +123,7 @@ class FoodQuantityViewModel(
     )
     private var hasLookedUpPhoto = false
     private var hasUserSelectedUnit = false
+    private var hasResolvedPersonalPortions = false
     private var hasUserSelectedMealType = false
 
     val grams: Double
@@ -183,10 +184,11 @@ class FoodQuantityViewModel(
         try {
             _personalPortions.value = fetchFoodItemPersonalPortions(item.id)
             val firstPersonalPortion = _personalPortions.value.firstOrNull()
-            if (!hasUserSelectedUnit && firstPersonalPortion != null) {
+            if (!hasResolvedPersonalPortions && !hasUserSelectedUnit && firstPersonalPortion != null) {
                 quantity.value = 1.0
                 unit.value = FoodQuantityUnit.Portion(firstPersonalPortion)
             }
+            hasResolvedPersonalPortions = true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

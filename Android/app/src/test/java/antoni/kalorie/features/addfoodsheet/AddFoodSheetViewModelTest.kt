@@ -548,6 +548,7 @@ class AddFoodSheetViewModelTest {
 
         assertFalse(sut.isSubmissionConfirmationVisible.value)
         assertTrue(sut.shouldDismiss.value)
+        assertFalse("a catalogue submission must not count as a logged day for the review prompt", sut.hasSavedFood)
     }
 
     @Test
@@ -1197,30 +1198,13 @@ class AddFoodSheetViewModelTest {
     }
 
     @Test
-    fun onFoodConsumedSaved_notifiesTheDashboardAndRequestsDismissal() {
-        var onFoodSavedCalled = false
-        val sut = AddFoodSheetViewModel(
-            searchFoodItems = SearchFoodItemsUseCaseFake(),
-            submitFoodItem = SubmitFoodItemUseCaseFake(),
-            fetchMySubmissions = FetchMySubmissionsUseCaseFake(),
-            updateMySubmission = UpdateMySubmissionUseCaseFake(),
-            deleteMySubmission = DeleteMySubmissionUseCaseFake(),
-            searchFoodExternally = SearchFoodExternallyUseCaseFake(),
-            fetchFoodItemByBarcode = FetchFoodItemByBarcodeUseCaseFake(),
-            fetchFoodByBarcodeExternally = FetchFoodByBarcodeExternallyUseCaseFake(),
-            fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(),
-            refreshFavouriteFood = RefreshFavouriteFoodUseCaseFake(),
-            fetchFoodFrequency = FetchFoodFrequencyUseCaseFake(),
-            fetchMyCreatedMeals = FetchMyCreatedMealsUseCaseFake(),
-            deleteMyCreatedMeal = DeleteMyCreatedMealUseCaseFake(),
-            contributionHintStore = HintVisibilityStoreFake(),
-            onFoodSaved = { onFoodSavedCalled = true },
-        )
+    fun onFoodConsumedSaved_requestsDismissalAndReportsASavedFood() {
+        val sut = makeSUT()
 
         sut.onFoodConsumedSaved()
 
-        assertTrue(onFoodSavedCalled)
         assertTrue(sut.shouldDismiss.value)
+        assertTrue("the dashboard reloads the day only when the sheet reports a saved food", sut.hasSavedFood)
     }
 
     @Test

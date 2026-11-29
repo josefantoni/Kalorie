@@ -819,6 +819,32 @@ class FoodQuantityViewModelTest {
     }
 
     @Test
+    fun onAppear_runningAgainAfterTheQuantityWasEdited_keepsTheEditedQuantity() = runTest {
+        val personalPortion = FoodPortionDomain(name = "krajíc", grams = 40.0)
+        val sut = makeSUT(fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions = listOf(personalPortion)))
+        sut.onAppear()
+        sut.quantity.value = 2.5
+
+        sut.onAppear()
+
+        assertEquals("a configuration change runs onAppear again and must not replace what the user typed", 100.0, sut.grams, 0.0)
+    }
+
+    @Test
+    fun onAppear_runningAgainAfterTheSelectedPortionWasDeleted_staysOnGrams() = runTest {
+        val deleted = FoodPortionDomain(name = "krajíc", grams = 40.0)
+        val remaining = FoodPortionDomain(name = "bochník", grams = 500.0)
+        val sut = makeSUT(fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions = listOf(deleted, remaining)))
+        sut.onAppear()
+        sut.onDeletePersonalPortion(deleted)
+
+        sut.onAppear()
+
+        assertEquals("the default portion is chosen only once, another one must not be selected behind the user's back", FoodQuantityUnit.Grams, sut.unit.value)
+        assertEquals(40.0, sut.grams, 0.0)
+    }
+
+    @Test
     fun onPortionsManagerOpened_seedsOneBlankDraftRegardlessOfCurrentGrams() {
         val sut = makeSUT(quantity = 1000.0, unit = FoodQuantityUnit.Grams)
 

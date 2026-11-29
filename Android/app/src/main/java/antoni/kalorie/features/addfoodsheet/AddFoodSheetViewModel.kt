@@ -65,7 +65,6 @@ class AddFoodSheetViewModel(
     private val deleteMyCreatedMeal: DeleteMyCreatedMealUseCaseProtocol,
     private val contributionHintStore: HintVisibilityStoreProtocol,
     private val now: () -> Instant = { Instant.now() },
-    private val onFoodSaved: () -> Unit = {},
     isScannerVisible: Boolean = false,
 ) : ViewModel(),
     NutritionLabelPrefilling {
@@ -118,6 +117,8 @@ class AddFoodSheetViewModel(
     val selectedFoodItem: StateFlow<FoodItemDomain?> = _selectedFoodItem
     private val _shouldDismiss = MutableStateFlow(false)
     val shouldDismiss: StateFlow<Boolean> = _shouldDismiss
+    var hasSavedFood = false
+        private set
 
     @StringRes val searchExampleRes: Int = searchExamples.random()
 
@@ -581,7 +582,7 @@ class AddFoodSheetViewModel(
     }
 
     fun onFoodConsumedSaved() {
-        onFoodSaved()
+        hasSavedFood = true
         _shouldDismiss.value = true
     }
 

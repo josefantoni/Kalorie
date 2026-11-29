@@ -3,6 +3,7 @@ package antoni.kalorie.features.addfoodsheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import antoni.kalorie.KalorieApplication
 import antoni.kalorie.core.auth.AuthProviderProtocol
@@ -38,7 +39,6 @@ import antoni.kalorie.core.usecases.UpdateMySubmissionUseCase
 import antoni.kalorie.core.usecases.UploadFoodPhotoUseCase
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.ContextStringProvider
-import antoni.kalorie.core.utils.rememberDialogViewModelStoreOwner
 import antoni.kalorie.features.foodquantity.FoodQuantityUnit
 import antoni.kalorie.features.foodquantity.FoodQuantityView
 import antoni.kalorie.features.foodquantity.FoodQuantityViewModel
@@ -68,7 +68,7 @@ class AddFoodSheetConfigurator(
                 hideCountKey = Constants.AddFood.CONTRIBUTION_HINT_HIDE_COUNT_KEY,
             )
         }
-        val viewModel = viewModel(viewModelStoreOwner = rememberDialogViewModelStoreOwner()) {
+        val viewModel = viewModel(viewModelStoreOwner = rememberViewModelStoreOwner()) {
             val storageProvider = StorageDataProvider()
             val uploadFoodPhoto = UploadFoodPhotoUseCase(storageProvider)
             val deleteFoodPhoto = DeleteFoodPhotoUseCase(storageProvider)
@@ -87,12 +87,12 @@ class AddFoodSheetConfigurator(
                 fetchMyCreatedMeals = FetchMyCreatedMealsUseCase(dataProvider, authProvider),
                 deleteMyCreatedMeal = DeleteMyCreatedMealUseCase(dataProvider, authProvider),
                 contributionHintStore = contributionHintStore,
-                onFoodSaved = onFoodSaved,
             )
         }
         AddFoodSheetView(
             viewModel = viewModel,
             onDismiss = onDismiss,
+            onFoodSaved = onFoodSaved,
             makeFoodQuantityView = { item, isFavourite, meal, onSaved, onFavouriteChanged, onMealUpdated, mealActions, onBack ->
                 val quantityViewModel = viewModel {
                     FoodQuantityViewModel(

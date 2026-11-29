@@ -97,6 +97,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -567,15 +568,17 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
     }
 
     if (showAddFoodSheet) {
-        router.makeAddFoodSheetView(
-            date = selectedDay,
-            mealTypes = mealTypes,
-            onDismiss = {
-                viewModel.onAddFoodSheetDismissed()
-                scope.launch { notificationBell.onDotRefreshNeeded() }
-            },
-            onFoodSaved = { scope.launch { viewModel.onFoodAdded() } },
-        )
+        key(LocalConfiguration.current.locales[0].toLanguageTag()) {
+            router.makeAddFoodSheetView(
+                date = selectedDay,
+                mealTypes = mealTypes,
+                onDismiss = {
+                    viewModel.onAddFoodSheetDismissed()
+                    scope.launch { notificationBell.onDotRefreshNeeded() }
+                },
+                onFoodSaved = { scope.launch { viewModel.onFoodAdded() } },
+            )
+        }
     }
 
     if (showAccountSheet) {

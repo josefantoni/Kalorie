@@ -91,6 +91,7 @@ import kotlinx.coroutines.launch
 fun AddFoodSheetView(
     viewModel: AddFoodSheetViewModel,
     onDismiss: () -> Unit,
+    onFoodSaved: () -> Unit,
     makeFoodQuantityView: @Composable (
         item: FoodItemDomain,
         isFavourite: Boolean,
@@ -133,7 +134,11 @@ fun AddFoodSheetView(
         }
     }
 
-    LaunchedEffect(shouldDismiss) { if (shouldDismiss) onDismiss() }
+    LaunchedEffect(shouldDismiss) {
+        if (!shouldDismiss) return@LaunchedEffect
+        if (viewModel.hasSavedFood) onFoodSaved()
+        onDismiss()
+    }
 
     LaunchedEffect(isNutritionLabelCameraVisible) { if (!isNutritionLabelCameraVisible) viewModel.onNutritionLabelCameraDismissed() }
 
