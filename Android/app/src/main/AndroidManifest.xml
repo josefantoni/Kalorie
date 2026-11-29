@@ -12,7 +12,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Kalorie"
         android:localeConfig="@xml/locales_config"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.Kalorie">
 
         <activity
             android:name="antoni.kalorie.MainActivity"
