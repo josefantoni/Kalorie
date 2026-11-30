@@ -770,6 +770,65 @@ final class FoodQuantityViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func test_onSavePersonalPortions_whenTheEarlierLoadFailed_keepsTheStoredPortions() async {
+        let stored = FoodPortionDomain(name: "kus", grams: 40)
+        let save = SaveFoodItemPersonalPortionsSpy()
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                { throw URLError(.unknown) },
+                { [stored] }
+            ]),
+            saveFoodItemPersonalPortions: save
+        )
+        await sut.onAppear()
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        await sut.onSavePersonalPortions()
+        XCTAssertEqual(
+            save.savedPortions,
+            [[stored, FoodPortionDomain(name: "balení", grams: 250)]],
+            "saving overwrites the whole list, so the stored portions must be part of it"
+        )
+    }
+
+    @MainActor
+    func test_onSavePersonalPortions_whenPortionsCannotBeLoaded_savesNothing() async {
+        let save = SaveFoodItemPersonalPortionsSpy()
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsUseCaseFake(shouldThrow: true),
+            saveFoodItemPersonalPortions: save
+        )
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        await sut.onSavePersonalPortions()
+        XCTAssertTrue(save.savedPortions.isEmpty)
+        XCTAssertEqual(sut.alertItem?.title, L10n.MyPortions.errorSaveFailed)
+        XCTAssertEqual(sut.portionDrafts.map(\.name), ["balení"], "the typed portion must stay for another try")
+    }
+
+    @MainActor
+    func test_onAppear_resolvingAfterAPortionWasSaved_doesNotDropIt() async {
+        let stored = FoodPortionDomain(name: "kus", grams: 40)
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                {
+                    startedContinuation.finish()
+                    for await _ in gate {}
+                    return [stored]
+                },
+                { [stored] }
+            ])
+        )
+        let appear = Task { await sut.onAppear() }
+        for await _ in started {}
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        await sut.onSavePersonalPortions()
+        gateContinuation.finish()
+        await appear.value
+        XCTAssertEqual(sut.personalPortions, [stored, FoodPortionDomain(name: "balení", grams: 250)])
+    }
+
+    @MainActor
     func test_onSavePersonalPortions_whenGramsFieldIsBlank_showsAlertAndDoesNotSave() async {
         let sut = makeSUT()
         sut.portionDrafts = [FoodPortionDraft(name: "1 balení", gramsText: "")]
@@ -879,6 +938,244 @@ final class FoodQuantityViewModelTests: XCTestCase {
         await sut.onDeletePersonalPortion(portion)
         XCTAssertTrue(sut.personalPortions.isEmpty)
         XCTAssertEqual(notifiedMeal?.portions, [])
+    }
+
+    @MainActor
+    func test_onAppear_afterTheQuantityWasTyped_keepsTheTypedGrams() async {
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsUseCaseFake(
+                stubbedPortions: [FoodPortionDomain(name: "1 hrnek", grams: 40)]
+            ),
+            quantity: 100,
+            unit: .grams
+        )
+        sut.onQuantityEdited(250)
+
+        await sut.onAppear()
+
+        XCTAssertEqual(sut.grams, 250, "a late default portion must not replace the typed amount")
+    }
+
+    @MainActor
+    func test_onAppear_runningAgainAfterTheQuantityChanged_keepsIt() async {
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsUseCaseFake(
+                stubbedPortions: [FoodPortionDomain(name: "1 hrnek", grams: 40)]
+            )
+        )
+        await sut.onAppear()
+        sut.quantity = 2.5
+
+        await sut.onAppear()
+
+        XCTAssertEqual(sut.grams, 100, "returning from a pushed screen runs onAppear again and must not reset the amount")
+    }
+
+    @MainActor
+    func test_onAppear_runningAgainAfterTheSelectedPortionWasDeleted_staysOnGrams() async {
+        let first = FoodPortionDomain(name: "1 hrnek", grams: 40)
+        let second = FoodPortionDomain(name: "1 balení", grams: 500)
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions: [first, second])
+        )
+        await sut.onAppear()
+        await sut.onDeletePersonalPortion(first)
+
+        await sut.onAppear()
+
+        XCTAssertEqual(sut.unit, .grams, "the default is chosen once, not again after the user removed it")
+        XCTAssertEqual(sut.grams, 40)
+    }
+
+    @MainActor
+    func test_onConfirm_whenPersonalPortionsArriveWhileConfirming_keepsTheShownAmount() async {
+        let (portionsStarted, portionsStartedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (portionsGate, portionsGateContinuation) = AsyncStream.makeStream(of: Void.self)
+        let fetchMealTypes = GatedFetchMealTypesFake()
+        let sut = makeSUT(
+            saveFoodConsumed: SaveFoodConsumedUseCaseFake(shouldThrow: true),
+            fetchMealTypes: fetchMealTypes,
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                {
+                    portionsStartedContinuation.finish()
+                    for await _ in portionsGate {}
+                    return [FoodPortionDomain(name: "krajíc", grams: 40)]
+                }
+            ])
+        )
+        let appear = Task { await sut.onAppear() }
+        for await _ in portionsStarted {}
+        let confirm = Task { await sut.onConfirm() }
+        for await _ in fetchMealTypes.started {}
+        portionsGateContinuation.finish()
+        await appear.value
+        fetchMealTypes.open()
+        await confirm.value
+
+        XCTAssertEqual(sut.grams, 100, "after a failed save the next Add must log what the user confirmed")
+        XCTAssertEqual(sut.personalPortions.map(\.name), ["krajíc"])
+    }
+
+    @MainActor
+    func test_onConfirm_whenTheQuantityChangesWhileConfirming_savesTheConfirmedAmount() async {
+        let save = SaveFoodConsumedUseCaseSpy()
+        let fetchMealTypes = GatedFetchMealTypesFake()
+        let sut = makeSUT(saveFoodConsumed: save, fetchMealTypes: fetchMealTypes, quantity: 100, unit: .grams)
+        let confirm = Task { await sut.onConfirm() }
+        for await _ in fetchMealTypes.started {}
+        sut.onQuantityEdited(40)
+        fetchMealTypes.open()
+        await confirm.value
+
+        XCTAssertEqual(save.capturedGrams, 100)
+    }
+
+    @MainActor
+    func test_onSavePersonalPortions_keepsADraftAddedWhileSaving() async {
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                {
+                    startedContinuation.finish()
+                    for await _ in gate {}
+                    return []
+                }
+            ])
+        )
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        let save = Task { await sut.onSavePersonalPortions() }
+        for await _ in started {}
+        XCTAssertTrue(sut.isSavingPortions)
+        sut.portionDrafts.append(FoodPortionDraft(name: "kus", gramsText: "40"))
+        gateContinuation.finish()
+        await save.value
+
+        XCTAssertEqual(sut.portionDrafts.map(\.name), ["kus"], "a row that was not saved must not be thrown away")
+        XCTAssertFalse(sut.isSavingPortions)
+    }
+
+    @MainActor
+    func test_onSavePersonalPortions_whileSaving_ignoresASecondSave() async {
+        let spy = SaveFoodItemPersonalPortionsSpy()
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                {
+                    startedContinuation.finish()
+                    for await _ in gate {}
+                    return []
+                },
+                { [] }
+            ]),
+            saveFoodItemPersonalPortions: spy
+        )
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        let first = Task { await sut.onSavePersonalPortions() }
+        for await _ in started {}
+        await sut.onSavePersonalPortions()
+        gateContinuation.finish()
+        await first.value
+
+        XCTAssertEqual(spy.savedPortions, [[FoodPortionDomain(name: "balení", grams: 250)]])
+    }
+
+    @MainActor
+    func test_onSavePersonalPortions_afterAFailedSave_canBeRetried() async {
+        let sut = makeSUT(saveFoodItemPersonalPortions: SaveFoodItemPersonalPortionsUseCaseFake(shouldThrow: true))
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        await sut.onSavePersonalPortions()
+
+        XCTAssertFalse(sut.isSavingPortions)
+        XCTAssertEqual(sut.portionDrafts.map(\.name), ["balení"])
+    }
+
+    @MainActor
+    func test_onAppear_runningAgain_resolvingAfterAPortionWasSaved_doesNotDropIt() async {
+        let stored = FoodPortionDomain(name: "kus", grams: 40)
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([
+                { [stored] },
+                {
+                    startedContinuation.finish()
+                    for await _ in gate {}
+                    return [stored]
+                }
+            ])
+        )
+        await sut.onAppear()
+        let appear = Task { await sut.onAppear() }
+        for await _ in started {}
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        await sut.onSavePersonalPortions()
+        gateContinuation.finish()
+        await appear.value
+
+        XCTAssertEqual(
+            sut.personalPortions,
+            [stored, FoodPortionDomain(name: "balení", grams: 250)],
+            "the next save writes the whole list, so a stale read would delete the portion from storage"
+        )
+    }
+
+    @MainActor
+    func test_onAppear_resolvingWhileAPortionIsBeingWritten_keepsTheShownList() async {
+        let stored = FoodPortionDomain(name: "kus", grams: 40)
+        let save = GatedSaveFoodItemPersonalPortionsFake()
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsSequenceFake([{ [stored] }, { [stored] }]),
+            saveFoodItemPersonalPortions: save
+        )
+        await sut.onAppear()
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        let saving = Task { await sut.onSavePersonalPortions() }
+        for await _ in save.started {}
+        await sut.onAppear()
+        save.open()
+        await saving.value
+
+        XCTAssertEqual(sut.personalPortions, [stored, FoodPortionDomain(name: "balení", grams: 250)])
+    }
+
+    @MainActor
+    func test_onDeletePersonalPortion_whileSaving_isIgnored() async {
+        let stored = FoodPortionDomain(name: "kus", grams: 40)
+        let save = GatedSaveFoodItemPersonalPortionsFake()
+        let sut = makeSUT(
+            fetchFoodItemPersonalPortions: FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions: [stored]),
+            saveFoodItemPersonalPortions: save
+        )
+        await sut.onAppear()
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        let saving = Task { await sut.onSavePersonalPortions() }
+        for await _ in save.started {}
+        await sut.onDeletePersonalPortion(stored)
+        save.open()
+        await saving.value
+
+        XCTAssertEqual(
+            save.savedPortions,
+            [[stored, FoodPortionDomain(name: "balení", grams: 250)]],
+            "two writes of the whole list at once can roll back to a list storage no longer holds"
+        )
+        XCTAssertEqual(sut.personalPortions, [stored, FoodPortionDomain(name: "balení", grams: 250)])
+    }
+
+    @MainActor
+    func test_onPortionsManagerOpened_whileSaving_keepsTheRowsForARetry() async {
+        let save = GatedSaveFoodItemPersonalPortionsFake(shouldThrow: true)
+        let sut = makeSUT(saveFoodItemPersonalPortions: save)
+        sut.portionDrafts = [FoodPortionDraft(name: "balení", gramsText: "250")]
+        let saving = Task { await sut.onSavePersonalPortions() }
+        for await _ in save.started {}
+        sut.onPortionsManagerOpened()
+        save.open()
+        await saving.value
+
+        XCTAssertEqual(sut.portionDrafts.map(\.name), ["balení"])
     }
 
     // MARK: - Helpers
@@ -1016,11 +1313,13 @@ private final class SaveFoodConsumedUseCaseSpy: SaveFoodConsumedUseCaseProtocol 
     private(set) var wasCalled = false
     private(set) var capturedMealTypeId: String?
     private(set) var capturedDate: Date?
+    private(set) var capturedGrams: Double?
 
     // MARK: - Functions
 
     func callAsFunction(_ item: FoodItemDomain, grams: Double, date: Date, mealTypeId: String?) async throws {
         wasCalled = true
+        capturedGrams = grams
         capturedMealTypeId = mealTypeId
         capturedDate = date
     }
@@ -1070,5 +1369,100 @@ private final class CountingFetchFoodItemByBarcodeFake: FetchFoodItemByBarcodeUs
         callCount += 1
         if let error { throw error }
         return item
+    }
+}
+
+private final class FetchFoodItemPersonalPortionsSequenceFake: FetchFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private var remaining: [() async throws -> [FoodPortionDomain]]
+
+    // MARK: - Init
+
+    init(_ results: [() async throws -> [FoodPortionDomain]]) {
+        remaining = results
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction(barcode: String) async throws -> [FoodPortionDomain] {
+        try await remaining.removeFirst()()
+    }
+}
+
+private final class SaveFoodItemPersonalPortionsSpy: SaveFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private(set) var savedPortions: [[FoodPortionDomain]] = []
+
+    // MARK: - Functions
+
+    func callAsFunction(barcode: String, portions: [FoodPortionDomain]) async throws {
+        savedPortions.append(portions)
+    }
+}
+
+private final class GatedSaveFoodItemPersonalPortionsFake: SaveFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    let started: AsyncStream<Void>
+    private(set) var savedPortions: [[FoodPortionDomain]] = []
+    private let startedContinuation: AsyncStream<Void>.Continuation
+    private let gate: AsyncStream<Void>
+    private let gateContinuation: AsyncStream<Void>.Continuation
+    private let shouldThrow: Bool
+
+    // MARK: - Init
+
+    init(shouldThrow: Bool = false) {
+        (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+        self.shouldThrow = shouldThrow
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction(barcode: String, portions: [FoodPortionDomain]) async throws {
+        savedPortions.append(portions)
+        guard savedPortions.count == 1 else { return }
+        startedContinuation.finish()
+        for await _ in gate {}
+        if shouldThrow { throw URLError(.unknown) }
+    }
+
+    func open() {
+        gateContinuation.finish()
+    }
+}
+
+private final class GatedFetchMealTypesFake: FetchMealTypesUseCaseProtocol {
+
+    // MARK: - Properties
+
+    let started: AsyncStream<Void>
+    private let startedContinuation: AsyncStream<Void>.Continuation
+    private let gate: AsyncStream<Void>
+    private let gateContinuation: AsyncStream<Void>.Continuation
+
+    // MARK: - Init
+
+    init() {
+        (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        (gate, gateContinuation) = AsyncStream.makeStream(of: Void.self)
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction() async throws -> [MealTypeDomain] {
+        startedContinuation.finish()
+        for await _ in gate {}
+        return []
+    }
+
+    func open() {
+        gateContinuation.finish()
     }
 }

@@ -35,6 +35,8 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
     @Published private(set) var personalPortions: [FoodPortionDomain] = []
     @Published var isPersonalPortionsManagerPushed = false
     @Published var portionDrafts = [FoodPortionDraft.blank]
+    @Published private(set) var isSavingPortions = false
+    @Published private(set) var isDeletingPortion = false
     @Published private(set) var showPortionCheckmark = false
     @Published private(set) var mealTypes: [MealTypeDomain]
     @Published var selectedMealTypeId: String?
@@ -67,6 +69,10 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
     private let onFavouriteChanged: (String, Bool) -> Void
     private let onMealUpdated: (MyCreatedMealDomain) -> Void
     private var hasUserSelectedUnit = false
+    private var hasUserEditedQuantity = false
+    private var hasResolvedPersonalPortions = false
+    private var isPersistingPortions = false
+    private var personalPortionsRevision = 0
     private var hasUserSelectedMealType = false
 
     var grams: Double { quantity * unit.gramsPerUnit }
@@ -89,6 +95,8 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
     var canSavePortionDrafts: Bool {
         portionDrafts.contains(where: \.isComplete)
     }
+
+    var isWritingPortions: Bool { isSavingPortions || isDeletingPortion }
 
     var isPersonalPortionsAvailable: Bool { item.kind == .catalogue || meal != nil }
     var canReportIncorrectData: Bool { item.kind == .catalogue }
@@ -193,14 +201,25 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
         }
         guard item.kind == .catalogue else { return }
         do {
-            personalPortions = try await fetchFoodItemPersonalPortions(barcode: item.id)
+            let revision = personalPortionsRevision
+            let loaded = try await fetchFoodItemPersonalPortions(barcode: item.id)
+            // A read that overlaps a write may hold the list from before it.
+            guard
+                revision == personalPortionsRevision,
+                !isPersistingPortions
+            else { return }
+            personalPortions = loaded
             if
+                !hasResolvedPersonalPortions,
+                !state.isLoading,
                 !hasUserSelectedUnit,
+                !hasUserEditedQuantity,
                 let firstPersonalPortion = personalPortions.first
             {
                 quantity = 1
                 unit = .portion(firstPersonalPortion)
             }
+            hasResolvedPersonalPortions = true
         } catch {
             Log.warning(error, category: Constants.LogCategory.foodQuantity)
         }
@@ -251,12 +270,18 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
         }
     }
 
+    func onQuantityEdited(_ newQuantity: Double) {
+        hasUserEditedQuantity = true
+        quantity = newQuantity
+    }
+
     func onMealTypeSelected(_ mealTypeId: String) {
         hasUserSelectedMealType = true
         selectedMealTypeId = mealTypeId
     }
 
     func onPortionsManagerOpened() {
+        guard !isSavingPortions else { return }
         portionDrafts = [FoodPortionDraft.blank]
     }
 
@@ -273,9 +298,8 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
 
     @MainActor
     func onSavePersonalPortions() async {
-        let filledDrafts = portionDrafts.filter { draft in
-            !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !draft.gramsText.isEmpty
-        }
+        guard !isWritingPortions else { return }
+        let filledDrafts = portionDrafts.filter(isFilled)
         guard !filledDrafts.isEmpty else { return }
         var newPortions: [FoodPortionDomain] = []
         for draft in filledDrafts {
@@ -286,14 +310,24 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
             }
             newPortions.append(FoodPortionDomain(name: draft.name, grams: grams))
         }
+        isSavingPortions = true
+        let isSaved = await save(newPortions)
+        isSavingPortions = false
+        guard isSaved else { return }
+        removeDrafts(filledDrafts)
+        showPortionCheckmark = true
+        try? await Task.sleep(for: .seconds(2))
+        showPortionCheckmark = false
+    }
+
+    @MainActor
+    private func save(_ newPortions: [FoodPortionDomain]) async -> Bool {
+        guard await loadPersonalPortionsBeforeSaving() else { return false }
         let original = personalPortions
         personalPortions = original + newPortions
         do {
             try await persistPersonalPortions()
-            portionDrafts = [FoodPortionDraft.blank]
-            showPortionCheckmark = true
-            try? await Task.sleep(for: .seconds(2))
-            showPortionCheckmark = false
+            return true
         } catch let error as FoodPortionError {
             Log.error(error, category: Constants.LogCategory.foodQuantity)
             personalPortions = original
@@ -303,10 +337,40 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
             personalPortions = original
             alertItem = AlertItem(title: L10n.MyPortions.errorSaveFailed)
         }
+        return false
+    }
+
+    private func isFilled(_ draft: FoodPortionDraft) -> Bool {
+        !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !draft.gramsText.isEmpty
+    }
+
+    private func removeDrafts(_ savedDrafts: [FoodPortionDraft]) {
+        portionDrafts.removeAll { savedDrafts.contains($0) || !isFilled($0) }
+        if portionDrafts.isEmpty {
+            portionDrafts = [FoodPortionDraft.blank]
+        }
+    }
+
+    // Saving overwrites the whole stored list, so it must never start from a list that was not loaded.
+    @MainActor
+    private func loadPersonalPortionsBeforeSaving() async -> Bool {
+        guard item.kind == .catalogue, !hasResolvedPersonalPortions else { return true }
+        do {
+            personalPortions = try await fetchFoodItemPersonalPortions(barcode: item.id)
+            hasResolvedPersonalPortions = true
+            return true
+        } catch {
+            Log.error(error, category: Constants.LogCategory.foodQuantity)
+            alertItem = AlertItem(title: L10n.MyPortions.errorSaveFailed)
+            return false
+        }
     }
 
     @MainActor
     func onDeletePersonalPortion(_ portion: FoodPortionDomain) async {
+        guard !isWritingPortions else { return }
+        isDeletingPortion = true
+        defer { isDeletingPortion = false }
         let original = personalPortions
         let originalUnit = unit
         let originalQuantity = quantity
@@ -328,6 +392,12 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
 
     @MainActor
     private func persistPersonalPortions() async throws {
+        isPersistingPortions = true
+        personalPortionsRevision += 1
+        defer {
+            isPersistingPortions = false
+            personalPortionsRevision += 1
+        }
         guard let meal else {
             try await saveFoodItemPersonalPortions(barcode: item.id, portions: personalPortions)
             return
@@ -361,7 +431,8 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
     @MainActor
     func onConfirm() async {
         guard !state.isLoading else { return }
-        guard grams > 0 else {
+        let confirmedGrams = grams
+        guard confirmedGrams > 0 else {
             alertItem = AlertItem(title: L10n.FoodQuantity.errorInvalidQuantity)
             return
         }
@@ -386,7 +457,7 @@ final class FoodQuantityViewModel: ObservableObject, FavouriteToggling, FoodItem
             } else {
                 mealTypeId = mealTypes.mealType(at: selectedDate)?.id
             }
-            try await saveFoodConsumed(item, grams: grams, date: selectedDate, mealTypeId: mealTypeId)
+            try await saveFoodConsumed(item, grams: confirmedGrams, date: selectedDate, mealTypeId: mealTypeId)
             Task { [recordFoodFrequency, item] in
                 do {
                     try await recordFoodFrequency(item, date: .now)
