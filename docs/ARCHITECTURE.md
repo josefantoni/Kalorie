@@ -1381,7 +1381,8 @@ the favourite button is hidden rather than disabled), [design 0008](design/0008-
 which reversed that document's own order and default),
 [ADR 0030](adr/0030-first-quantity-picker-option-is-the-preselected-unit.md) (why the picker's
 order and its preselected unit are one decision, and the two ways reselecting a unit
-programmatically goes wrong), [design 0011](design/0011-food-measure-grams-or-millilitres.md)
+programmatically goes wrong), [ADR 0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md)
+(when that preselection must not happen), [design 0011](design/0011-food-measure-grams-or-millilitres.md)
 (why every amount of the food itself, but not a nutrient amount, follows the item's measure),
 [ADR 0031](adr/0031-meal-type-pin-resolved-by-the-caller-not-the-save-use-case.md) (the meal-type
 picker on this screen, and why resolving its default moved out of `SaveFoodConsumedUseCase`),
@@ -1420,7 +1421,7 @@ Firestore array order, which is the order the portions were authored in. This or
 that the first option is always the preselected unit, is
 [ADR 0030](adr/0030-first-quantity-picker-option-is-the-preselected-unit.md)'s decision.
 
-`personalPortions` is fetched once in `onAppear()` and only when `item.kind == .catalogue`. For a
+`personalPortions` is fetched in `onAppear()`, every time it runs, and only when `item.kind == .catalogue`. For a
 created meal it is instead seeded from `meal.portions` in `init`, `unitOptions` omits `item.portions`
 (they are the same list), and add/delete write the meal through `UpdateMyCreatedMealUseCase`
 ([ADR 0033](adr/0033-created-meal-portions-editable-from-the-quantity-screen.md)). When
@@ -1445,8 +1446,10 @@ row's `listRowInsets` widens at the edges for a visual separation.
 `FoodPortionsManagerView` deliberately mirrors the portions editor of *Build your own meal*
 (`FoodPortionsSection`). Saved personal portions are listed read-only, followed by
 `FoodQuantityViewModel.portionDrafts` — a list that **always holds at least one row**: opening the
-screen seeds one draft (`onPortionsManagerOpened`, always blank),
-deleting the last draft re-seeds an empty one, and a successful save resets to one empty row. The
+screen seeds one draft (`onPortionsManagerOpened`, blank, except that reopening the screen while a save is
+running keeps the rows),
+deleting the last draft re-seeds an empty one, and a successful save removes the saved and the empty rows,
+keeping any row typed or changed while it ran and re-seeding an empty one if none is left. The
 `+` button appends an empty draft and is disabled until *every* draft has a name and grams
 (`arePortionDraftsComplete`); the navigation-bar Save is enabled as soon as *at least one* draft is
 complete (`canSavePortionDrafts`), so a filled row stays savable after `+` has added an empty one
@@ -1469,11 +1472,22 @@ so a portion-less item opens at `100 × 1 g` rather than `1 × 100 g`
 of this synchronous step: they resolve in `onAppear()`, after the picker's initial selection has
 already been made (design 0008's `Update — 2026-09-16`). Once they resolve,
 [ADR 0030](adr/0030-first-quantity-picker-option-is-the-preselected-unit.md)'s step 2 moves the
-selection to `personalPortions.first` — unless the user has already picked a unit through
+selection to `personalPortions.first`, only on the first successful load, not while the quantity is being
+confirmed, and only if the user has neither
+edited the quantity (`FoodQuantityView.quantityTextBinding` → `onQuantityEdited(_:)`) nor picked a unit
+([ADR 0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md)). A pick goes through
 `FoodQuantityView.unitBinding`, which routes every user-driven pick through
 `FoodQuantityViewModel.onUnitSelected(_:)` and marks the picker as touched. `onAppear`'s own write
 goes straight to the `unit` property instead, so it neither rescales `quantity` nor counts as a
 touch.
+
+Saving personal portions overwrites the whole stored list. If no load has succeeded on the screen yet,
+`onSavePersonalPortions` loads the list first and appends to it, and saves nothing when that load fails.
+A load that overlaps a write of the list is discarded, since it may hold the list from before the write.
+That includes a load already in flight when the load made for the save succeeds. If that one fails, the
+earlier load is applied as usual, preselection included. Only one write runs at a time: while a save or a
+delete is running (`isWritingPortions`) Save and swipe-to-delete are disabled and a call is ignored. On
+Android both run in the application scope, so leaving the portions screen does not cancel them.
 
 The macro preview shown under the input is computed by `scaledMacros` / `scaledCalories` on the
 view model, which recompute on every keystroke and are never persisted. Both the preview and
@@ -1613,14 +1627,19 @@ incidental: `FavouriteButton` exists as a component precisely because the button
 ## 5. Cross-cutting concerns
 
 **Scope:** `iOS`, except the display-name rule in § 5.3, the palette in § 5.6 and the version gate
-in § 5.1, which are `Cross-platform`.
+in § 5.1, which are `Cross-platform`, and the configuration changes and sheet locking in § 5.1 and the release build
+in § 5.2, which are `Android`.
 
 **Read first:** [design 0026](design/0026-minimum-supported-version.md) (the version gate in § 5.1),
 [ADR 0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md)
 (which of a food's two names is shown), [ADR 0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md)
 (how a portion's name is shown), [ADR 0048](adr/0048-portion-names-have-slovak-forms.md)
 (the Slovak portion names and the language passed in), [ADR 0050](adr/0050-the-tinted-card-colour-is-opaque.md)
-(the tinted card colour in § 5.6). Otherwise nothing: no design doc covers error presentation, localization or `Components/` —
+(the tinted card colour in § 5.6),
+[ADR 0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) (which Android
+configuration changes keep the activity, § 5.1),
+[ADR 0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) (R8 in the Android
+release build and Crashlytics mapping files, § 5.2). Otherwise nothing: no design doc covers error presentation, localization or `Components/` —
 this area has never been designed up front, which is itself worth knowing.
 [design 0004](design/0004-shared-macro-calculation-module.md) and
 [design 0005](design/0005-meal-window-and-html-entity-decoding.md) cover only the KMP modules the
@@ -1637,6 +1656,31 @@ The Dashboard carries `.id(authState.userId)`. That is what guarantees a clean s
 signed-in user changes — every view model below is rebuilt rather than re-pointed at another
 user's data. This is deliberate; the accepted cost is that any auth transition also discards the
 Dashboard's transient state, including the selected day.
+
+On Android, rotation, a window size change and a theme switch do not recreate `MainActivity`
+(`android:configChanges`), and `onConfigurationChanged` applies the system bars and the window
+background again ([ADR 0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md)).
+A change of font size, display size or language still recreates it.
+
+The window background that shows before the first frame is resolved from the XML theme before any
+composition, so it cannot follow the Compose colour scheme. `window_background` is therefore defined per
+night mode (`values/colors.xml`, `values-night/colors.xml`), each equal to the Material 3 background that
+Compose paints, so that a cold launch does not flash a different colour. `LaunchWindowThemeTest` compares
+both values with the Material 3 defaults. It does not read `kalorieColorScheme()`, so a `background`
+overridden there has to be copied into both files and into the test by hand.
+`MainActivity.onConfigurationChanged` sets the same background again after a theme switch.
+
+On Android a bottom sheet closes by dragging, by a tap on the scrim and by system back.
+`LockableModalBottomSheet` blocks all three while it is locked: Settings while the meal layout is edited,
+the account sheet while a sign-in, link or account deletion runs, and the moderator response while it is
+sent. A close button, where one is shown, is disabled by its screen. Back needs its own `BackHandler`,
+because Material3 1.4.0 calls `onDismissRequest` even when `confirmValueChange` vetoes `hide()`; check this
+again after a Material3 upgrade. The account sheet is locked because its operations run in the sheet's
+composition scope, so closing it would cancel them. The price is that a sign-in which never returns keeps
+the sheet open until the app is closed. The add food and notifications sheets are not locked, so text typed
+there is lost on close, and operations launched from their composables are not guarded against closing or
+going back. What was tested on a device is in the commit message of the change that added
+`LockableModalBottomSheet`.
 
 Firebase App Check is installed before any Firebase service is used: `AppDelegate` calls
 `AppCheck.setAppCheckProviderFactory` ahead of `FirebaseApp.configure()` (App Attest in Release, the
@@ -1704,6 +1748,10 @@ A small inline spinner uses `AccentProgressView` directly, never a SwiftUI `Prog
 categorised via `Constants.LogCategory`. Most `catch` blocks that don't present an alert still
 log through it, so a caught error in a release build reaches Crashlytics even when nothing is
 shown on screen.
+
+The Android release build is shrunk and obfuscated by R8, and the Crashlytics plugin uploads the
+mapping file that deobfuscates its stack traces
+([ADR 0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md)).
 
 ### 5.3 Localization
 
@@ -1938,6 +1986,12 @@ whenever the auth-state listener reports no user. This is the identity model
 [ADR 0001](adr/0001-anonymous-firebase-auth-as-device-identity.md) chose over a client-generated
 identifier: only a Firebase UID is verifiable by `request.auth.uid` in the security rules (§ 1.6),
 so it is what makes owner-only rules possible at all.
+
+On Android the anonymous identity does not survive an uninstall or a move to a new phone, unlike the
+Keychain on iOS. Auto Backup does not bring it back either: `firebase-auth` stores the user encrypted
+with an Android Keystore key, and Keystore keys are neither backed up nor transferred. After a restore
+the stored user cannot be decrypted, so `AuthStateObserver` starts a new anonymous account. An
+Android user's data stays reachable only if they signed in before losing the old install. The backup rules are therefore left at the platform default.
 
 Signing in goes through `LinkOrMergeCredentialUseCase`, which is provider-agnostic — it takes a
 bare `AuthCredential`, never an `ASAuthorization` or a Google type — and tries `link()` first. Three

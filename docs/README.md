@@ -280,3 +280,6 @@ understanding why.
 | [0048](adr/0048-portion-names-have-slovak-forms.md) | Portion names have Slovak forms and follow the app's resolved language | Accepted | Cross-platform |
 | [0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) | Catalogue names and photos propagate into users' copies | Accepted | Backend |
 | [0050](adr/0050-the-tinted-card-colour-is-opaque.md) | The tinted card colour is opaque and the same on both platforms | Accepted | Cross-platform |
+| [0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md) | The default personal portion never replaces a typed amount | Accepted | Cross-platform |
+| [0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) | The Android activity is not recreated on rotation or a theme change | Accepted | Android |
+| [0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) | The Android release build is shrunk and obfuscated by R8 | Accepted | Android |

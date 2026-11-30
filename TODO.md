@@ -10,7 +10,8 @@
   `tip_large`), accept the App Store Connect *Paid Apps* agreement and create the same products (neutral
   names, Czech + English descriptions), switch the App Store Connect DSA status from *not a trader* to *trader* (an address, phone and email are then published on the product page) and make the Play listing consistent, then set `Constants.Tips.isEnabled` / `IS_ENABLED` to `true` on both platforms and restore the tips paragraph in
   `backend/hosting/privacy.html` (Apple / Google process the payment, the app receives no card or purchase
-  data) and test a real purchase from Internal testing with a license tester.
+  data) and test a real purchase from Internal testing with a license tester. On Android, also kill the process
+  while the payment dialog is open.
 - **Dashboard read cost** — not urgent. Firestore bills per document read, and the dominant cost is the
   whole-month `foodConsumed` load on cold launch and pull to refresh
   ([ADR 0015](docs/adr/0015-dashboard-caches-a-month-and-derives-the-day.md)): ~300 documents per load at
