@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -38,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +56,7 @@ import antoni.kalorie.components.PromptAlert
 import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
+import antoni.kalorie.components.SheetSystemBarsAppearance
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.popTransitionSpec
@@ -68,6 +69,8 @@ import antoni.kalorie.core.models.FoodItemSubmissionDomain
 import antoni.kalorie.core.models.PhotoSuggestionDomain
 import antoni.kalorie.core.utils.isLoading
 import kotlinx.coroutines.launch
+
+private const val EMPTY_STATE_VERTICAL_BIAS = -1f / 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +95,7 @@ fun NotificationsView(
         contentWindowInsets = { sheetContentWindowInsets() },
         sheetGesturesEnabled = viewModel.backStack.size <= 1,
     ) {
+        SheetSystemBarsAppearance()
         NavDisplay(
             modifier = Modifier.sheetScrollGuard(),
             backStack = viewModel.backStack,
@@ -198,9 +202,9 @@ private fun NotificationsContent(
                     if (!state.isLoading) {
                         item {
                             Column(
-                                modifier = Modifier.fillParentMaxSize().offset(y = (-100).dp),
+                                modifier = Modifier.fillParentMaxSize(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                                verticalArrangement = Arrangement.spacedBy(12.dp, BiasAlignment.Vertical(EMPTY_STATE_VERTICAL_BIAS)),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Notifications,

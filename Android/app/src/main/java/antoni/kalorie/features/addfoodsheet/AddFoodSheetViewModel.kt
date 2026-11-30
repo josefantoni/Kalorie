@@ -2,10 +2,13 @@ package antoni.kalorie.features.addfoodsheet
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.components.FoodItemFormField
+import antoni.kalorie.core.foodphoto.PendingPhotoRequest
 import antoni.kalorie.core.models.FoodFrequencyEntry
 import antoni.kalorie.core.models.FoodItemDomain
+import antoni.kalorie.core.models.FoodItemFormPhoto
 import antoni.kalorie.core.models.FoodItemKind
 import antoni.kalorie.core.models.FoodItemSubmissionDomain
 import antoni.kalorie.core.models.FoodItemSubmissionError
@@ -41,8 +44,15 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import java.io.IOException
 import java.time.Instant
+import java.util.UUID
 
+@Serializable
 enum class AddFoodSheetMode(@StringRes val titleRes: Int) {
     SEARCH(R.string.addFood_mode_search),
     NEW_ITEM(R.string.addFood_mode_newItem),
@@ -64,6 +74,7 @@ class AddFoodSheetViewModel(
     private val fetchMyCreatedMeals: FetchMyCreatedMealsUseCaseProtocol,
     private val deleteMyCreatedMeal: DeleteMyCreatedMealUseCaseProtocol,
     private val contributionHintStore: HintVisibilityStoreProtocol,
+    private val draftStore: AddFoodDraftStore,
     private val now: () -> Instant = { Instant.now() },
     private val onFoodSaved: () -> Unit = {},
     isScannerVisible: Boolean = false,
@@ -105,7 +116,13 @@ class AddFoodSheetViewModel(
     val isContributionHintVisible: StateFlow<Boolean> = _isContributionHintVisible
     val isBarcodeRescanVisible = MutableStateFlow(false)
     val rescannedBarcode = MutableStateFlow("")
-    private var editingSubmissionId: String? = null
+    private val editingSubmissionIdState = MutableStateFlow<String?>(null)
+    private val previousPhotoUrlState = MutableStateFlow<String?>(null)
+    val pendingPhotoRequest = MutableStateFlow<PendingPhotoRequest?>(null)
+    private var draftPhotoPath: String? = null
+    private var draftPhotoBytes: ByteArray? = null
+    private var pendingSubmission: PendingSubmission? = null
+    private var isDraftClosed = false
     private var submissionPendingDeletion: FoodItemSubmissionDomain? = null
     private var mealPendingDeletion: MyCreatedMealDomain? = null
     val isScannerVisible = MutableStateFlow(isScannerVisible)
@@ -122,7 +139,7 @@ class AddFoodSheetViewModel(
     @StringRes val searchExampleRes: Int = searchExamples.random()
 
     val isEditingSubmission: Boolean
-        get() = editingSubmissionId != null
+        get() = editingSubmissionIdState.value != null
 
     val displayedResults: List<FoodItemDomain>
         get() {
@@ -148,12 +165,105 @@ class AddFoodSheetViewModel(
             return rankedByFrequency(matchingFavourites, usesRecency = false) + rankedByFrequency(rest, usesRecency = true)
         }
 
+    init {
+        draftStore.load()?.let { restore(it) }
+        viewModelScope.launch {
+            merge(
+                formInput.map { Unit },
+                _mode.map { Unit },
+                isReviewPushed.map { Unit },
+                recognizedFields.map { Unit },
+                _rejectionReasonBeingEdited.map { Unit },
+                editingSubmissionIdState.map { Unit },
+                previousPhotoUrlState.map { Unit },
+                pendingPhotoRequest.map { Unit },
+            ).collect { persistDraft() }
+        }
+    }
+
     // MARK: - Functions
 
     fun onContributionHintHidden() {
         contributionHintStore.hiddenAt = now()
         contributionHintStore.hideCount += 1
         _isContributionHintVisible.value = false
+    }
+
+    private fun restore(draft: AddFoodDraft) {
+        _mode.value = draft.mode
+        isReviewPushed.value = draft.isReviewPushed
+        recognizedFields.value = draft.recognizedFields
+        _rejectionReasonBeingEdited.value = draft.rejectionReasonBeingEdited
+        editingSubmissionIdState.value = draft.editingSubmissionId
+        previousPhotoUrlState.value = draft.previousPhotoUrl
+        pendingPhotoRequest.value = draft.pendingPhotoRequest
+        pendingSubmission = draft.pendingSubmission
+        val photo = when (val photo = draft.photo) {
+            DraftPhoto.None -> FoodItemFormPhoto.None
+            is DraftPhoto.Remote -> FoodItemFormPhoto.Remote(photo.url)
+            is DraftPhoto.Local -> restoredLocalPhoto(photo.path)
+        }
+        formInput.value = draft.form.toInput(photo)
+    }
+
+    private fun restoredLocalPhoto(path: String): FoodItemFormPhoto {
+        val data = draftStore.readPhoto(path) ?: return FoodItemFormPhoto.None
+        draftPhotoPath = path
+        draftPhotoBytes = data
+        return FoodItemFormPhoto.Local(data)
+    }
+
+    private fun persistDraft() {
+        if (isDraftClosed) return
+        val input = formInput.value
+        val photo = when (val photo = input.photo) {
+            FoodItemFormPhoto.None -> draftPhotoRemoved()
+            is FoodItemFormPhoto.Remote -> {
+                draftPhotoRemoved()
+                DraftPhoto.Remote(photo.url)
+            }
+            is FoodItemFormPhoto.Local -> localDraftPhoto(photo.data)
+        }
+        draftStore.save(
+            AddFoodDraft(
+                mode = _mode.value,
+                isReviewPushed = isReviewPushed.value,
+                recognizedFields = recognizedFields.value,
+                rejectionReasonBeingEdited = _rejectionReasonBeingEdited.value,
+                editingSubmissionId = editingSubmissionIdState.value,
+                previousPhotoUrl = previousPhotoUrlState.value,
+                form = FoodFormDraft.from(input),
+                photo = photo,
+                pendingPhotoRequest = pendingPhotoRequest.value,
+                pendingSubmission = pendingSubmission,
+            ),
+        )
+    }
+
+    private fun localDraftPhoto(data: ByteArray): DraftPhoto {
+        if (data !== draftPhotoBytes) {
+            draftPhotoPath = writeDraftPhoto(data)
+            draftPhotoBytes = data
+        }
+        return draftPhotoPath?.let { DraftPhoto.Local(it) } ?: DraftPhoto.None
+    }
+
+    private fun writeDraftPhoto(data: ByteArray): String? = try {
+        draftStore.writePhoto(data, replacing = draftPhotoPath)
+    } catch (error: IOException) {
+        Log.error(error, Constants.LogCategory.ADD_FOOD_SHEET)
+        alertItem.value = AlertItem(
+            titleRes = R.string.addFood_error_photoDraftSaveFailed,
+            messageRes = R.string.addFood_error_photoDraftSaveFailed_message,
+        )
+        null
+    }
+
+    private fun draftPhotoRemoved(): DraftPhoto {
+        draftPhotoPath?.let { draftStore.deletePhoto(it) }
+        draftPhotoPath = null
+        draftPhotoBytes = null
+        return DraftPhoto.None
     }
 
     fun onContributionHintTapped() {
@@ -271,14 +381,19 @@ class AddFoodSheetViewModel(
         _state.value = LoadingState.Loading
         val item = formInput.value.asFoodItemDomain()
         try {
-            val submissionId = editingSubmissionId
+            val submissionId = editingSubmissionIdState.value
             if (submissionId != null) {
-                val previousPhotoUrl = mySubmissions.value.firstOrNull { it.id == submissionId }?.item?.photoUrl
-                updateMySubmission(submissionId, item, formInput.value.nameLanguage, formInput.value.photo, previousPhotoUrl)
+                updateMySubmission(submissionId, item, formInput.value.nameLanguage, formInput.value.photo, previousPhotoUrlState.value)
             } else {
-                submitFoodItem(item, formInput.value.nameLanguage, formInput.value.photo)
+                val nameLanguage = formInput.value.nameLanguage
+                submitFoodItem(item, nameLanguage, formInput.value.photo, pendingSubmissionId(item.barcode, nameLanguage))
             }
-            editingSubmissionId = null
+            // The photo file stays until the sheet is dismissed: a write that ends in the background leaves the system with
+            // the draft saved before it, and that draft may still be restored.
+            isDraftClosed = true
+            draftStore.forgetDraft()
+            editingSubmissionIdState.value = null
+            previousPhotoUrlState.value = null
             _rejectionReasonBeingEdited.value = null
             isSubmissionConfirmationVisible.value = true
         } catch (error: CancellationException) {
@@ -306,17 +421,31 @@ class AddFoodSheetViewModel(
         }
     }
 
+    // Saved before the write, so a retry after a process death overwrites the first attempt instead of adding a second
+    // submission. The rules refuse an update that changes the barcode or the name language, hence a new id then.
+    private fun pendingSubmissionId(barcode: String?, nameLanguage: String): String {
+        val pending = pendingSubmission?.takeIf { it.barcode == barcode.orEmpty() && it.nameLanguage == nameLanguage }
+            ?: PendingSubmission(UUID.randomUUID().toString().uppercase(), barcode.orEmpty(), nameLanguage)
+        pendingSubmission = pending
+        persistDraft()
+        return pending.id
+    }
+
     private fun startFreshNewItem() {
+        pendingSubmission = null
         formInput.value = FoodItemFormInput()
         recognizedFields.value = emptySet()
-        editingSubmissionId = null
+        editingSubmissionIdState.value = null
+        previousPhotoUrlState.value = null
         _rejectionReasonBeingEdited.value = null
     }
 
     private fun openEditingForm(submission: FoodItemSubmissionDomain) {
+        pendingSubmission = null
         formInput.value = FoodItemFormInput.from(submission)
         recognizedFields.value = emptySet()
-        editingSubmissionId = submission.id
+        editingSubmissionIdState.value = submission.id
+        previousPhotoUrlState.value = submission.item.photoUrl
         _rejectionReasonBeingEdited.value = submission.rejectReason
         _mode.value = AddFoodSheetMode.NEW_ITEM
         isReviewPushed.value = true

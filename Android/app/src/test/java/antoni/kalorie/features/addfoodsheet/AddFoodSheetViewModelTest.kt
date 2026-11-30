@@ -1,7 +1,9 @@
 package antoni.kalorie.features.addfoodsheet
 
+import androidx.lifecycle.SavedStateHandle
 import antoni.kalorie.R
 import antoni.kalorie.components.FoodItemFormField
+import antoni.kalorie.core.foodphoto.PendingPhotoRequest
 import antoni.kalorie.core.models.FoodFrequencyEntry
 import antoni.kalorie.core.models.FoodItemDomain
 import antoni.kalorie.core.models.FoodItemFormPhoto
@@ -41,21 +43,41 @@ import antoni.kalorie.core.usecases.SubmitFoodItemUseCaseProtocol
 import antoni.kalorie.core.usecases.UpdateMySubmissionUseCaseFake
 import antoni.kalorie.core.usecases.UpdateMySubmissionUseCaseProtocol
 import antoni.kalorie.core.utils.CameraAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.nio.file.Files
 import java.time.Instant
 
 private const val DAY = 24 * 60 * 60L
 
 class AddFoodSheetViewModelTest {
+
+    // MARK: - Setup
+
+    @Before
+    fun setUpMainDispatcher() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDownMainDispatcher() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun mode_startsInSearch() {
@@ -1214,6 +1236,7 @@ class AddFoodSheetViewModelTest {
             fetchMyCreatedMeals = FetchMyCreatedMealsUseCaseFake(),
             deleteMyCreatedMeal = DeleteMyCreatedMealUseCaseFake(),
             contributionHintStore = HintVisibilityStoreFake(),
+            draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null),
             onFoodSaved = { onFoodSavedCalled = true },
         )
 
@@ -1309,6 +1332,139 @@ class AddFoodSheetViewModelTest {
 
     // MARK: - Helpers
 
+    @Test
+    fun restoredSheet_reopensTheModeAndTheFormTypedBeforeTheProcessEnded() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val before = makeSUT(draftStore = draftStore)
+        before.onModeSelected(AddFoodSheetMode.NEW_ITEM)
+        before.formInput.value = before.formInput.value.copy(scannedCode = "8594001", nameLanguage = "cs", czName = "Tvaroh")
+
+        val after = makeSUT(draftStore = draftStore)
+
+        assertEquals(AddFoodSheetMode.NEW_ITEM, after.mode.value)
+        assertEquals("8594001", after.formInput.value.scannedCode)
+        assertEquals("Tvaroh", after.formInput.value.name)
+    }
+
+    @Test
+    fun restoredRejectedEdit_stillReplacesTheOldPhotoAfterRestart_becauseTheSubmissionListIsNotLoadedYet() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val rejected = makeSubmission(id = "sub-1", barcode = "87654321", status = FoodItemSubmissionStatus.REJECTED, rejectReason = "Wrong calories")
+            .let { it.copy(item = it.item.withPhotoUrl("https://storage.fake/old.jpg")) }
+        val before = makeSUT(draftStore = draftStore, fetchMySubmissions = FetchMySubmissionsUseCaseFake(stubbedSubmissions = listOf(rejected)))
+        before.onAppear()
+        before.onSelectRejectedSubmission(rejected.item)
+
+        val updateMySubmission = UpdateMySubmissionUseCaseSpy()
+        val after = makeSUT(draftStore = draftStore, updateMySubmission = updateMySubmission)
+        after.onCreateFoodItem()
+
+        assertEquals("sub-1", updateMySubmission.receivedId)
+        assertEquals("https://storage.fake/old.jpg", updateMySubmission.receivedPreviousPhotoUrl)
+    }
+
+    @Test
+    fun pendingPhotoRequest_isPartOfTheDraftSoARestoredFormCanAcceptItsOwnCameraResult() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val before = makeSUT(draftStore = draftStore)
+        before.pendingPhotoRequest.value = PendingPhotoRequest.Camera("/cache/photos/a.jpg")
+
+        val after = makeSUT(draftStore = draftStore)
+
+        assertEquals(PendingPhotoRequest.Camera("/cache/photos/a.jpg"), after.pendingPhotoRequest.value)
+    }
+
+    @Test
+    fun submissionId_isInTheDraftBeforeTheWriteStarts_soAKillDuringTheWriteKeepsIt() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val submitFoodItem = SubmitFoodItemUseCaseSpy()
+        var savedId: String? = null
+        submitFoodItem.onInvoke = { savedId = draftStore.load()?.pendingSubmission?.id }
+        val sut = makeSUT(submitFoodItem = submitFoodItem, draftStore = draftStore)
+        fillValidForm(sut, scannedCode = "8594001021010")
+
+        sut.onCreateFoodItem()
+
+        assertEquals(submitFoodItem.receivedIds.single(), savedId)
+    }
+
+    @Test
+    fun retryOnARestoredForm_reusesTheSubmissionId_soItCannotBeSubmittedTwice() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val submitFoodItem = SubmitFoodItemUseCaseSpy().apply { errorToThrow = IllegalStateException("interrupted") }
+        val before = makeSUT(submitFoodItem = submitFoodItem, draftStore = draftStore)
+        fillValidForm(before, scannedCode = "8594001021010")
+        before.onCreateFoodItem()
+        testScheduler.advanceUntilIdle()
+        submitFoodItem.errorToThrow = null
+
+        makeSUT(submitFoodItem = submitFoodItem, draftStore = draftStore).onCreateFoodItem()
+
+        assertEquals(2, submitFoodItem.receivedIds.size)
+        assertEquals(submitFoodItem.receivedIds.first(), submitFoodItem.receivedIds.last())
+    }
+
+    @Test
+    fun retryWithADifferentBarcode_usesANewSubmissionId_becauseTheRulesRefuseABarcodeChange() = runTest {
+        val submitFoodItem = SubmitFoodItemUseCaseSpy().apply { errorToThrow = IllegalStateException("interrupted") }
+        val sut = makeSUT(submitFoodItem = submitFoodItem)
+        fillValidForm(sut, scannedCode = "8594001021010")
+        sut.onCreateFoodItem()
+        fillValidForm(sut, scannedCode = "8594001021027")
+
+        sut.onCreateFoodItem()
+
+        assertNotEquals(submitFoodItem.receivedIds.first(), submitFoodItem.receivedIds.last())
+    }
+
+    @Test
+    fun successfulSubmit_dropsTheDraft_soAProcessDeathCannotBringTheSentFormBack() = runTest {
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null)
+        val sut = makeSUT(draftStore = draftStore)
+        fillValidForm(sut, scannedCode = "8594001021010")
+        testScheduler.advanceUntilIdle()
+
+        sut.onCreateFoodItem()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(sut.isSubmissionConfirmationVisible.value)
+        assertNull(draftStore.load())
+    }
+
+    @Test
+    fun successfulSubmit_keepsThePhotoFile_becauseADraftSavedBeforeItMayStillBeRestored() = runTest {
+        val photos = Files.createTempDirectory("foodFormDraft").toFile()
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = photos)
+        val sut = makeSUT(draftStore = draftStore)
+        fillValidForm(sut, scannedCode = "8594001021010")
+        sut.formInput.value = sut.formInput.value.copy(photo = FoodItemFormPhoto.Local(byteArrayOf(1)))
+        testScheduler.advanceUntilIdle()
+
+        sut.onCreateFoodItem()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, photos.listFiles()?.size)
+        photos.deleteRecursively()
+    }
+
+    @Test
+    fun pickedPhoto_thatCannotBeWritten_alertsOnceAndKeepsTheForm_soAFullDiskCannotCrashTheApp() = runTest {
+        val notADirectory = java.io.File.createTempFile("foodFormDraft", null)
+        val draftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = notADirectory)
+        val sut = makeSUT(draftStore = draftStore)
+
+        sut.formInput.value = sut.formInput.value.copy(photo = FoodItemFormPhoto.Local(byteArrayOf(1)))
+
+        assertEquals(R.string.addFood_error_photoDraftSaveFailed, sut.alertItem.value?.titleRes)
+        sut.alertItem.value = null
+
+        sut.formInput.value = sut.formInput.value.copy(czName = "Tvaroh")
+
+        assertNull("typing after the failure must not raise the alert again", sut.alertItem.value)
+        assertEquals("Tvaroh", draftStore.load()?.form?.czName)
+        notADirectory.delete()
+    }
+
     private fun makeSUT(
         searchFoodItems: SearchFoodItemsUseCaseProtocol = SearchFoodItemsUseCaseFake(),
         submitFoodItem: SubmitFoodItemUseCaseProtocol = SubmitFoodItemUseCaseFake(),
@@ -1324,6 +1480,7 @@ class AddFoodSheetViewModelTest {
         deleteMyCreatedMeal: DeleteMyCreatedMealUseCaseProtocol = DeleteMyCreatedMealUseCaseFake(),
         fetchFoodFrequency: FetchFoodFrequencyUseCaseProtocol = FetchFoodFrequencyUseCaseFake(),
         contributionHintStore: HintVisibilityStoreProtocol = HintVisibilityStoreFake(),
+        draftStore: AddFoodDraftStore = SavedStateAddFoodDraftStore(SavedStateHandle(), photoDirectory = null),
         now: Instant = Instant.ofEpochSecond(1_800_000_000),
         isScannerVisible: Boolean = false,
     ): AddFoodSheetViewModel = AddFoodSheetViewModel(
@@ -1341,6 +1498,7 @@ class AddFoodSheetViewModelTest {
         fetchMyCreatedMeals = fetchMyCreatedMeals,
         deleteMyCreatedMeal = deleteMyCreatedMeal,
         contributionHintStore = contributionHintStore,
+        draftStore = draftStore,
         now = { now },
         isScannerVisible = isScannerVisible,
     )
@@ -1385,8 +1543,14 @@ class AddFoodSheetViewModelTest {
         var receivedItem: FoodItemDomain? = null
         var receivedNameLanguage: String? = null
         var receivedPhoto: FoodItemFormPhoto? = null
+        val receivedIds = mutableListOf<String>()
+        var errorToThrow: Exception? = null
+        var onInvoke: (String) -> Unit = {}
 
-        override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto): FoodItemSubmissionDomain {
+        override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto, id: String): FoodItemSubmissionDomain {
+            receivedIds.add(id)
+            onInvoke(id)
+            errorToThrow?.let { throw it }
             receivedItem = item
             receivedNameLanguage = nameLanguage
             receivedPhoto = photo

@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "antoni.kalorie"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
         versionCode = 15
         versionName = "1.4"

@@ -2,7 +2,9 @@ package antoni.kalorie.core.models
 
 import androidx.annotation.StringRes
 import antoni.kalorie.R
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class FoodMeasure(val rawValue: String) {
     GRAMS("grams"),
     MILLILITRES("millilitres"),

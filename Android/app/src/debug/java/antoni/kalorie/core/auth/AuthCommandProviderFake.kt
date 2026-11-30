@@ -15,6 +15,7 @@ class AuthCommandProviderFake : AuthCommandProviderProtocol {
     var onRevoke: (() -> Unit)? = null
     val revokedAccessTokens = mutableListOf<String>()
     var onDelete: (() -> Unit)? = null
+    var onSignIn: (() -> Unit)? = null
     var linkCallCount = 0
         private set
     var signInCallCount = 0
@@ -37,6 +38,7 @@ class AuthCommandProviderFake : AuthCommandProviderProtocol {
 
     override suspend fun signIn(credential: AuthCredential) {
         signInCallCount += 1
+        onSignIn?.invoke()
         signInError?.let { throw it }
     }
 

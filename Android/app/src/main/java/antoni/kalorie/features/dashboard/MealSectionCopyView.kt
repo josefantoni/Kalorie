@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import antoni.kalorie.R
 import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.DropdownRowButton
+import antoni.kalorie.components.ScrollableDatePicker
 import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.models.MealTypeDomain
 import antoni.kalorie.core.utils.zoned
@@ -200,7 +200,7 @@ private fun CopyDayPickerDialog(initialDay: Instant, onDaySelected: (Instant) ->
             }
         },
     ) {
-        DatePicker(state = state)
+        ScrollableDatePicker(state = state)
     }
 }
 

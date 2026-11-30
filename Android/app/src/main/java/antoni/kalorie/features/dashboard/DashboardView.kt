@@ -31,12 +31,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -129,6 +131,7 @@ import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
+import antoni.kalorie.components.SheetSystemBarsAppearance
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.utils.Constants
@@ -556,7 +559,9 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
         ModalBottomSheet(
             onDismissRequest = viewModel::onCalendarDismissed,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            contentWindowInsets = { WindowInsets.safeDrawing },
         ) {
+            SheetSystemBarsAppearance()
             MonthCalendarView(
                 selectedDay = selectedDay,
                 activeDays = activeDays,
@@ -677,6 +682,7 @@ private fun SectionHeader(
 fun SwipeToDeleteRow(
     onDeleteRequested: () -> Unit,
     containerColor: Color = MaterialTheme.colorScheme.surface,
+    isEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val currentOnDeleteRequested by rememberUpdatedState(onDeleteRequested)
@@ -686,6 +692,7 @@ fun SwipeToDeleteRow(
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
+        gesturesEnabled = isEnabled,
         onDismiss = {
             currentOnDeleteRequested()
             scope.launch { dismissState.reset() }

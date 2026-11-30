@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import antoni.kalorie.R
 import antoni.kalorie.components.PrimaryButton
+import antoni.kalorie.components.bottomBarInsetsPadding
 import kotlinx.coroutines.delay
 
 private const val DRAWING_MILLIS = 2500
@@ -103,7 +103,7 @@ fun OnboardingIntroView(
                 text = buttonTitle,
                 onClick = onContinue,
                 enabled = isContentVisible,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).then(fadedIn),
+                modifier = Modifier.fillMaxWidth().bottomBarInsetsPadding().padding(16.dp).then(fadedIn),
             )
         },
     ) { padding ->

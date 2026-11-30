@@ -1,6 +1,7 @@
 package antoni.kalorie.features.dashboard
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import antoni.kalorie.BuildConfig
@@ -39,6 +40,8 @@ import antoni.kalorie.core.utils.formatCacheKey
 import antoni.kalorie.core.utils.isFirestoreUnreachable
 import antoni.kalorie.core.utils.isSameDay
 import antoni.kalorie.core.utils.zoned
+import antoni.kalorie.features.addfoodsheet.AddFoodDraftStore
+import antoni.kalorie.features.addfoodsheet.SavedStateAddFoodDraftStore
 import antoni.kalorie.features.onboarding.OnboardingContext
 import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreProtocol
 import antoni.kalorie.macrokit.Macros
@@ -53,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -63,6 +67,8 @@ private val SIGN_IN_SPOTLIGHT_INTERVAL = Duration.ofDays(7)
 private const val REVIEW_LOGGING_DAYS_REQUIRED = 3
 private val REVIEW_SNOOZE_DAYS = listOf(3L, 5L, 8L, 13L)
 private const val REVIEW_REPEAT_DAYS = 21L
+private const val SHOW_ADD_FOOD_SHEET_KEY = "showAddFoodSheet"
+private const val SELECTED_DAY_KEY = "selectedDay"
 
 data class DailyMacros(
     val calories: Int,
@@ -136,6 +142,8 @@ class DashboardViewModel(
     private val reviewPromptStore: ReviewPromptStoreProtocol,
     private val onboardingSuppressionStore: OnboardingSuppressionStoreProtocol,
     private val now: () -> Instant = { Instant.now() },
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    addFoodPhotoDirectory: File? = null,
 ) : ViewModel() {
 
     // MARK: - Properties
@@ -144,9 +152,10 @@ class DashboardViewModel(
     val state: StateFlow<LoadingState<Unit>> = _state
     val mealTypes = MutableStateFlow<List<MealTypeDomain>>(emptyList())
     val foodsConsumed = MutableStateFlow<List<FoodConsumedDomain>>(emptyList())
-    val selectedDay = MutableStateFlow(Instant.now())
+    val selectedDay = MutableStateFlow(restoredSelectedDay())
     val showSettings = MutableStateFlow(false)
-    val showAddFoodSheet = MutableStateFlow(false)
+    val showAddFoodSheet = savedStateHandle.getMutableStateFlow(SHOW_ADD_FOOD_SHEET_KEY, false)
+    val addFoodDraftStore: AddFoodDraftStore = SavedStateAddFoodDraftStore(savedStateHandle, addFoodPhotoDirectory)
     val showCalendarSheet = MutableStateFlow(false)
     val showAccountSheet = MutableStateFlow(false)
     val alertItem = MutableStateFlow<AlertItem?>(null)
@@ -311,12 +320,23 @@ class DashboardViewModel(
             return Duration.between(lastDismissedAt, currentInstant) >= Duration.ofDays(REVIEW_SNOOZE_DAYS.getOrElse(dismissCount - 1) { REVIEW_REPEAT_DAYS })
         }
 
+    init {
+        viewModelScope.launch {
+            selectedDay.collect { savedStateHandle[SELECTED_DAY_KEY] = it.epochSecond }
+        }
+    }
+
     // MARK: - Functions
+
+    private fun restoredSelectedDay(): Instant {
+        if (savedStateHandle.get<Boolean>(SHOW_ADD_FOOD_SHEET_KEY) != true) return Instant.now()
+        return savedStateHandle.get<Long>(SELECTED_DAY_KEY)?.let { Instant.ofEpochSecond(it) } ?: Instant.now()
+    }
 
     suspend fun onAppear() {
         if (hasCompletedInitialLoad) return
-        selectedDay.value = Instant.now()
-        isViewingToday = true
+        if (!showAddFoodSheet.value) selectedDay.value = Instant.now()
+        isViewingToday = selectedDay.value.isSameDay(Instant.now())
         _state.value = LoadingState.Loading
         coroutineScope {
             val launch = async { resolveLaunch(selectedDay.value) }
@@ -451,6 +471,7 @@ class DashboardViewModel(
 
     fun onAddFoodSheetDismissed() {
         showAddFoodSheet.value = false
+        addFoodDraftStore.clear()
         showSignInSpotlightIfNeeded()
         updateReviewCardVisibility()
     }

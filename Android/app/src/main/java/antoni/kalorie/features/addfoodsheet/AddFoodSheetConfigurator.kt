@@ -49,6 +49,7 @@ import java.time.Instant
 class AddFoodSheetConfigurator(
     private val dataProvider: FirestoreDataProviderProtocol,
     private val authProvider: AuthProviderProtocol,
+    private val draftStore: AddFoodDraftStore,
 ) {
 
     // MARK: - Functions
@@ -87,6 +88,7 @@ class AddFoodSheetConfigurator(
                 fetchMyCreatedMeals = FetchMyCreatedMealsUseCase(dataProvider, authProvider),
                 deleteMyCreatedMeal = DeleteMyCreatedMealUseCase(dataProvider, authProvider),
                 contributionHintStore = contributionHintStore,
+                draftStore = draftStore,
                 onFoodSaved = onFoodSaved,
             )
         }

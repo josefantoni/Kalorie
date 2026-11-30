@@ -264,6 +264,16 @@
     "en": "Failed to load results. Please try again.",
     "sk": "Nepodarilo sa načítať výsledky. Skús to, prosím, znova."
   },
+  "addFood_error_photoDraftSaveFailed": {
+    "cs": "Fotku se nepodařilo uložit",
+    "en": "The photo could not be saved",
+    "sk": "Fotku sa nepodarilo uložiť"
+  },
+  "addFood_error_photoDraftSaveFailed_message": {
+    "cs": "Zkontroluj volné místo v telefonu. Pokud aplikaci opustíš, fotka se může z formuláře ztratit.",
+    "en": "Check the free space on your phone. If you leave the app, the photo may disappear from the form.",
+    "sk": "Skontroluj voľné miesto v telefóne. Ak aplikáciu opustíš, fotka sa môže z formulára stratiť."
+  },
   "addFood_error_withdrawSubmissionFailed": {
     "cs": "Položku se nepodařilo zrušit",
     "en": "Could not withdraw the submission",

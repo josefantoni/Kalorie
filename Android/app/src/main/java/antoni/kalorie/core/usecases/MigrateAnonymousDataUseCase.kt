@@ -19,8 +19,10 @@ import antoni.kalorie.core.networking.loadAsync
 import antoni.kalorie.core.networking.setAsync
 import antoni.kalorie.core.utils.Constants
 import com.google.firebase.auth.AuthCredential
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 
 interface MigrateAnonymousDataUseCaseProtocol {
     suspend fun migrate(sourceUserId: String, credential: AuthCredential)
@@ -69,8 +71,11 @@ class MigrateAnonymousDataUseCase(
             )
         }
         snapshotStore.save(snapshot)
-        authCommandProvider.signIn(credential)
-        writeAndCleanup(snapshot)
+        // Signing in changes the user id, which disposes the screen whose scope runs this merge.
+        withContext(NonCancellable) {
+            authCommandProvider.signIn(credential)
+            writeAndCleanup(snapshot)
+        }
     }
 
     override suspend fun resumeIfNeeded() {

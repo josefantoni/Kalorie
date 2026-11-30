@@ -8,7 +8,12 @@ import antoni.kalorie.core.networking.FirestoreDataProviderProtocol
 import java.util.UUID
 
 interface SubmitFoodItemUseCaseProtocol {
-    suspend operator fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto): FoodItemSubmissionDomain
+    suspend operator fun invoke(
+        item: FoodItemDomain,
+        nameLanguage: String,
+        photo: FoodItemFormPhoto,
+        id: String = UUID.randomUUID().toString().uppercase(),
+    ): FoodItemSubmissionDomain
 }
 
 class SubmitFoodItemUseCase(
@@ -24,8 +29,8 @@ class SubmitFoodItemUseCase(
 
     // MARK: - Functions
 
-    override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto): FoodItemSubmissionDomain = writer.write(
-        id = UUID.randomUUID().toString().uppercase(),
+    override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto, id: String): FoodItemSubmissionDomain = writer.write(
+        id = id,
         item = item,
         nameLanguage = nameLanguage,
         photo = photo,

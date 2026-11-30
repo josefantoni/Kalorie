@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.MaterialTheme
@@ -32,4 +31,4 @@ fun PaddingValues.excludingBottom(): PaddingValues {
 fun PaddingValues.bottomOnly(): PaddingValues = PaddingValues(bottom = calculateBottomPadding())
 
 @Composable
-fun Modifier.sheetBottomBar(): Modifier = background(MaterialTheme.colorScheme.background).navigationBarsPadding()
+fun Modifier.sheetBottomBar(): Modifier = background(MaterialTheme.colorScheme.background).bottomBarInsetsPadding()

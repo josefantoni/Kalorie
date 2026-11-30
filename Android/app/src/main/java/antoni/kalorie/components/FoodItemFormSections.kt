@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import antoni.kalorie.R
+import antoni.kalorie.core.foodphoto.PendingPhotoRequest
 import antoni.kalorie.core.models.FoodMeasure
 import antoni.kalorie.features.addfoodsheet.FoodItemFormInput
 import antoni.kalorie.textkit.parseDecimalInput
@@ -56,6 +57,8 @@ fun FoodItemFormSections(
     nameFields: FoodItemFormNameFields = FoodItemFormNameFields.Single,
     onNutritionLabelScanTapped: (() -> Unit)? = null,
     onFieldEdited: (FoodItemFormField) -> Unit = {},
+    pendingPhotoRequest: PendingPhotoRequest? = null,
+    onPendingPhotoRequestChange: (PendingPhotoRequest?) -> Unit = {},
 ) {
     // MARK: - Body
 
@@ -149,6 +152,8 @@ fun FoodItemFormSections(
             onPhotoChange = { onFormInputChange(formInput.copy(photo = it)) },
             isMissing = FoodItemFormField.PHOTO in highlightedFields,
             onChanged = { onFieldEdited(FoodItemFormField.PHOTO) },
+            pendingPhotoRequest = pendingPhotoRequest,
+            onPendingPhotoRequestChange = onPendingPhotoRequestChange,
         )
         SectionCard {
             onNutritionLabelScanTapped?.let { onScanTapped ->

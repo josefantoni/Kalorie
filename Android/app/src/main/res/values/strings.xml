@@ -55,6 +55,8 @@
     <string name="addFood_error_invalidWeight">Weight must be greater than zero</string>
     <string name="addFood_error_itemAlreadyExists">A food item with this barcode already exists in the database</string>
     <string name="addFood_error_loadFailed">Failed to load results. Please try again.</string>
+    <string name="addFood_error_photoDraftSaveFailed">The photo could not be saved</string>
+    <string name="addFood_error_photoDraftSaveFailed_message">Check the free space on your phone. If you leave the app, the photo may disappear from the form.</string>
     <string name="addFood_error_withdrawSubmissionFailed">Could not withdraw the submission</string>
     <string name="addFood_field_alcoholByVolume">Alcohol</string>
     <string name="addFood_field_barcode_missingLabel">no barcode</string>

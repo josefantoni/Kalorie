@@ -5,8 +5,13 @@ import antoni.kalorie.core.auth.GoogleSignInProviderProtocol
 import antoni.kalorie.core.auth.GoogleSignInResult
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -67,6 +72,31 @@ class SignInWithGoogleUseCaseTest {
 
         assertEquals(1, linkOrMergeCredential.callCount)
         assertEquals("google.com", linkOrMergeCredential.receivedCredential?.provider)
+    }
+
+    @Test
+    fun invoke_whenTheCallerIsCancelledDuringTheMerge_stillFillsTheEmptyProfile() = runTest {
+        var isProfileFilled = false
+        lateinit var signIn: Job
+        val sut = SignInWithGoogleUseCase(
+            googleSignInProvider = GoogleSignInProviderFake(),
+            linkOrMergeCredential = object : LinkOrMergeCredentialUseCaseProtocol {
+                override suspend fun invoke(credential: AuthCredential) = signIn.cancel()
+
+                override suspend fun linkOrMerge(link: suspend () -> Unit) = link()
+            },
+            fillEmptyProfile = object : FillEmptyProfileUseCaseProtocol {
+                override suspend fun invoke(displayName: String?, email: String?) {
+                    yield()
+                    isProfileFilled = true
+                }
+            },
+        )
+
+        signIn = launch(start = CoroutineStart.LAZY) { sut() }
+        signIn.join()
+
+        assertTrue("the switch to the merged account must not leave its empty profile unfilled", isProfileFilled)
     }
 
     // MARK: - Helpers

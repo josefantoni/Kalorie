@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -49,6 +51,7 @@ import antoni.kalorie.components.FoodItemFormBarcodeRow
 import antoni.kalorie.components.FoodItemFormSections
 import antoni.kalorie.components.PromptAlert
 import antoni.kalorie.components.PromptCardAction
+import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.rememberScannerAccess
 import antoni.kalorie.core.extensions.KeyboardDoneContainer
@@ -91,10 +94,14 @@ fun NewItemPromptContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Unit
             )
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding.excludingBottom())) {
             modePicker()
             Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(innerPadding.bottomOnly())
+                    .padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -144,6 +151,7 @@ fun NewItemReviewContent(viewModel: AddFoodSheetViewModel, onBack: () -> Unit) {
 
     val formInput by viewModel.formInput.collectAsState()
     val recognizedFields by viewModel.recognizedFields.collectAsState()
+    val pendingPhotoRequest by viewModel.pendingPhotoRequest.collectAsState()
     val rejectionReason by viewModel.rejectionReasonBeingEdited.collectAsState()
     val isSubmissionConfirmationVisible by viewModel.isSubmissionConfirmationVisible.collectAsState()
     val isMissingBarcodeConfirmationVisible by viewModel.isMissingBarcodeConfirmationVisible.collectAsState()
@@ -200,6 +208,8 @@ fun NewItemReviewContent(viewModel: AddFoodSheetViewModel, onBack: () -> Unit) {
                         onFormInputChange = { viewModel.formInput.value = it },
                         highlightedFields = recognizedFields,
                         onFieldEdited = viewModel::onFormFieldEdited,
+                        pendingPhotoRequest = pendingPhotoRequest,
+                        onPendingPhotoRequestChange = { viewModel.pendingPhotoRequest.value = it },
                         barcodeRow = if (viewModel.isEditingSubmission) {
                             FoodItemFormBarcodeRow.Locked
                         } else {

@@ -245,7 +245,7 @@ private fun FoodQuantityContent(
                                     onValueChange = { text ->
                                         val sanitized = sanitizeDecimalInput(text)
                                         quantityText = sanitized
-                                        viewModel.quantity.value = parseDecimalInput(sanitized) ?: 0.0
+                                        viewModel.onQuantityEdited(parseDecimalInput(sanitized) ?: 0.0)
                                     },
                                     modifier = Modifier.widthIn(min = 30.dp, max = 96.dp).weight(1f),
                                 )

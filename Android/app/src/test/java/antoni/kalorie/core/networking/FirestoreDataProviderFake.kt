@@ -97,6 +97,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     val equalityQueries: MutableList<EqualityQuery> = java.util.Collections.synchronizedList(mutableListOf())
     val anonymisedTickets: MutableList<Triple<String, String, String>> = java.util.Collections.synchronizedList(mutableListOf())
     var stubbedAnonymiseError: Exception? = null
+    var onBatchSet: suspend () -> Unit = {}
 
     data class EqualityQuery(
         val from: String,
@@ -315,6 +316,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
         batchSavedItemsByCollection = batchSavedItemsByCollection + (inCollection to items)
         batchSavedCollection = inCollection
         batchSavedCount = items.size
+        onBatchSet()
     }
 
     override suspend fun deleteAsync(id: String, from: String) {

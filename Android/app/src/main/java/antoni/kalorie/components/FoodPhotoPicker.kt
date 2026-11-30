@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import antoni.kalorie.R
+import antoni.kalorie.core.foodphoto.PendingPhotoRequest
 import antoni.kalorie.core.models.FoodItemFormPhoto
 
 private val PHOTO_DIAMETER = 120.dp
@@ -50,6 +51,8 @@ fun FoodPhotoPicker(
     modifier: Modifier = Modifier,
     isMissing: Boolean = false,
     onChanged: () -> Unit = {},
+    pendingPhotoRequest: PendingPhotoRequest? = null,
+    onPendingPhotoRequestChange: (PendingPhotoRequest?) -> Unit = {},
 ) {
     // MARK: - Properties
 
@@ -122,6 +125,8 @@ fun FoodPhotoPicker(
         isPresented = isSheetVisible,
         onDismiss = { isSheetVisible = false },
         showAction = if (photo != FoodItemFormPhoto.None) ({ isViewerVisible = true }) else null,
+        pendingRequest = pendingPhotoRequest,
+        onPendingRequestChange = onPendingPhotoRequestChange,
     ) { processed ->
         currentOnPhotoChange.value(FoodItemFormPhoto.Local(processed))
         currentOnChanged.value()

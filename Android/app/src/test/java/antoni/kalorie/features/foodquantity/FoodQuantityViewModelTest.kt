@@ -41,6 +41,7 @@ import antoni.kalorie.core.usecases.SubmitPhotoSuggestionUseCaseProtocol
 import antoni.kalorie.core.usecases.UpdateMyCreatedMealUseCaseFake
 import antoni.kalorie.core.usecases.UpdateMyCreatedMealUseCaseProtocol
 import antoni.kalorie.core.utils.isLoading
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -48,6 +49,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -819,6 +821,306 @@ class FoodQuantityViewModelTest {
     }
 
     @Test
+    fun onAppear_afterTheQuantityWasTyped_keepsTheTypedGrams() = runTest {
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(
+                stubbedPortions = listOf(FoodPortionDomain(name = "1 hrnek", grams = 40.0)),
+            ),
+            quantity = 100.0,
+            unit = FoodQuantityUnit.Grams,
+        )
+        sut.onQuantityEdited(250.0)
+
+        sut.onAppear()
+
+        assertEquals("a late default portion must not replace the typed amount", 250.0, sut.grams, 0.0)
+    }
+
+    @Test
+    fun onAppear_resolvingAfterAPortionWasSaved_doesNotDropIt() = runTest {
+        val stored = FoodPortionDomain(name = "kus", grams = 40.0)
+        val gate = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                {
+                    gate.await()
+                    listOf(stored)
+                },
+                { listOf(stored) },
+            ),
+        )
+        val appear = launch { sut.onAppear() }
+        runCurrent()
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        sut.onSavePersonalPortions()
+
+        gate.complete(Unit)
+        appear.join()
+
+        assertEquals(listOf(stored, FoodPortionDomain(name = "balení", grams = 250.0)), sut.personalPortions.value)
+    }
+
+    @Test
+    fun onAppear_runningAgainAfterTheQuantityChanged_keepsIt() = runTest {
+        val personalPortion = FoodPortionDomain(name = "krajíc", grams = 40.0)
+        val sut = makeSUT(fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions = listOf(personalPortion)))
+        sut.onAppear()
+        sut.quantity.value = 2.5
+
+        sut.onAppear()
+
+        assertEquals("running onAppear again must not replace what the user typed", 100.0, sut.grams, 0.0)
+    }
+
+    @Test
+    fun onAppear_runningAgainAfterTheSelectedPortionWasDeleted_staysOnGrams() = runTest {
+        val deleted = FoodPortionDomain(name = "krajíc", grams = 40.0)
+        val remaining = FoodPortionDomain(name = "bochník", grams = 500.0)
+        val sut = makeSUT(fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions = listOf(deleted, remaining)))
+        sut.onAppear()
+        sut.onDeletePersonalPortion(deleted)
+
+        sut.onAppear()
+
+        assertEquals("the default portion is chosen only once, another one must not be selected behind the user's back", FoodQuantityUnit.Grams, sut.unit.value)
+        assertEquals(40.0, sut.grams, 0.0)
+    }
+
+    @Test
+    fun onConfirm_whenPersonalPortionsArriveWhileConfirming_keepsTheShownAmount() = runTest {
+        val portions = CompletableDeferred<Unit>()
+        val mealTypes = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            saveFoodConsumed = SaveFoodConsumedUseCaseFake(shouldThrow = true),
+            fetchMealTypes = GatedFetchMealTypes(mealTypes),
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                {
+                    portions.await()
+                    listOf(FoodPortionDomain(name = "krajíc", grams = 40.0))
+                },
+            ),
+        )
+        val appear = launch { sut.onAppear() }
+        runCurrent()
+        val confirm = launch { sut.onConfirm() }
+        runCurrent()
+        portions.complete(Unit)
+        appear.join()
+        mealTypes.complete(Unit)
+        confirm.join()
+
+        assertEquals("after a failed save the next Add must log what the user confirmed", 100.0, sut.grams, 0.0)
+        assertEquals(listOf("krajíc"), sut.personalPortions.value.map { it.name })
+    }
+
+    @Test
+    fun onConfirm_whenTheQuantityChangesWhileConfirming_savesTheConfirmedAmount() = runTest {
+        val save = SaveFoodConsumedUseCaseSpy()
+        val mealTypes = CompletableDeferred<Unit>()
+        val sut = makeSUT(saveFoodConsumed = save, fetchMealTypes = GatedFetchMealTypes(mealTypes), quantity = 100.0, unit = FoodQuantityUnit.Grams)
+        val confirm = launch { sut.onConfirm() }
+        runCurrent()
+        sut.onQuantityEdited(40.0)
+        mealTypes.complete(Unit)
+        confirm.join()
+
+        assertEquals(100.0, save.capturedGrams)
+    }
+
+    @Test
+    fun onSavePersonalPortions_keepsADraftAddedWhileSaving() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                {
+                    gate.await()
+                    emptyList()
+                },
+            ),
+        )
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val save = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        assertTrue(sut.isSavingPortions.value)
+        sut.portionDrafts.value = sut.portionDrafts.value + FoodPortionDraft(name = "kus", gramsText = "40")
+        gate.complete(Unit)
+        save.join()
+
+        assertEquals("a row that was not saved must not be thrown away", listOf("kus"), sut.portionDrafts.value.map { it.name })
+        assertFalse(sut.isSavingPortions.value)
+    }
+
+    @Test
+    fun onSavePersonalPortions_whileSaving_ignoresASecondSave() = runTest {
+        val spy = SaveFoodItemPersonalPortionsSpy()
+        val gate = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                {
+                    gate.await()
+                    emptyList()
+                },
+                { emptyList() },
+            ),
+            saveFoodItemPersonalPortions = spy,
+        )
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val first = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        val second = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        gate.complete(Unit)
+        first.join()
+        second.join()
+
+        assertEquals(listOf(listOf(FoodPortionDomain(name = "balení", grams = 250.0))), spy.savedPortions)
+    }
+
+    @Test
+    fun onSavePersonalPortions_whenTheCallerIsCancelledWhileLoading_stillSaves() = runTest {
+        val spy = SaveFoodItemPersonalPortionsSpy()
+        val gate = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                {
+                    gate.await()
+                    emptyList()
+                },
+            ),
+            saveFoodItemPersonalPortions = spy,
+        )
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val caller = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        caller.cancelAndJoin()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            "leaving the portions screen must not drop a save the user already asked for",
+            listOf(listOf(FoodPortionDomain(name = "balení", grams = 250.0))),
+            spy.savedPortions,
+        )
+        assertFalse(sut.isSavingPortions.value)
+    }
+
+    @Test
+    fun onSavePersonalPortions_afterAFailedSave_canBeRetried() = runTest {
+        val sut = makeSUT(saveFoodItemPersonalPortions = SaveFoodItemPersonalPortionsUseCaseFake(shouldThrow = true))
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+
+        sut.onSavePersonalPortions()
+
+        assertFalse(sut.isSavingPortions.value)
+        assertEquals(listOf("balení"), sut.portionDrafts.value.map { it.name })
+    }
+
+    @Test
+    fun onAppear_runningAgain_resolvingAfterAPortionWasSaved_doesNotDropIt() = runTest {
+        val stored = FoodPortionDomain(name = "kus", grams = 40.0)
+        val gate = CompletableDeferred<Unit>()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                { listOf(stored) },
+                {
+                    gate.await()
+                    listOf(stored)
+                },
+            ),
+        )
+        sut.onAppear()
+        val appear = launch { sut.onAppear() }
+        runCurrent()
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        sut.onSavePersonalPortions()
+
+        gate.complete(Unit)
+        appear.join()
+
+        assertEquals(
+            "the next save writes the whole list, so a stale read would delete the portion from storage",
+            listOf(stored, FoodPortionDomain(name = "balení", grams = 250.0)),
+            sut.personalPortions.value,
+        )
+    }
+
+    @Test
+    fun onAppear_resolvingWhileAPortionIsBeingWritten_keepsTheShownList() = runTest {
+        val stored = FoodPortionDomain(name = "kus", grams = 40.0)
+        val save = GatedSaveFoodItemPersonalPortions()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence({ listOf(stored) }, { listOf(stored) }),
+            saveFoodItemPersonalPortions = save,
+        )
+        sut.onAppear()
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val saving = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        sut.onAppear()
+        save.gate.complete(Unit)
+        saving.join()
+
+        assertEquals(listOf(stored, FoodPortionDomain(name = "balení", grams = 250.0)), sut.personalPortions.value)
+    }
+
+    @Test
+    fun onDeletePersonalPortion_whileSaving_isIgnored() = runTest {
+        val stored = FoodPortionDomain(name = "kus", grams = 40.0)
+        val save = GatedSaveFoodItemPersonalPortions()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(stubbedPortions = listOf(stored)),
+            saveFoodItemPersonalPortions = save,
+        )
+        sut.onAppear()
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val saving = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        val deleting = launch { sut.onDeletePersonalPortion(stored) }
+        runCurrent()
+        save.gate.complete(Unit)
+        saving.join()
+        deleting.join()
+
+        val expected = listOf(stored, FoodPortionDomain(name = "balení", grams = 250.0))
+        assertEquals("two writes of the whole list at once can roll back to a list storage no longer holds", listOf(expected), save.savedPortions)
+        assertEquals(expected, sut.personalPortions.value)
+    }
+
+    @Test
+    fun onDeletePersonalPortion_whenTheCallerIsCancelled_stillUpdatesTheMeal() = runTest {
+        val kept = FoodPortionDomain(name = "talíř", grams = 300.0)
+        val deleted = FoodPortionDomain(name = "miska", grams = 150.0)
+        val gate = CompletableDeferred<Unit>()
+        var updatedMeal: MyCreatedMealDomain? = null
+        val sut = makeSUT(
+            meal = makeMeal(portions = listOf(kept, deleted)),
+            updateMyCreatedMeal = GatedUpdateMyCreatedMeal(gate),
+            onMealUpdated = { updatedMeal = it },
+        )
+        val caller = launch { sut.onDeletePersonalPortion(deleted) }
+        runCurrent()
+        caller.cancelAndJoin()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("the list behind this screen must not bring the portion back", listOf(kept), updatedMeal?.portions)
+    }
+
+    @Test
+    fun onPortionsManagerOpened_whileSaving_keepsTheRowsForARetry() = runTest {
+        val save = GatedSaveFoodItemPersonalPortions(shouldThrow = true)
+        val sut = makeSUT(saveFoodItemPersonalPortions = save)
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+        val saving = launch { sut.onSavePersonalPortions() }
+        runCurrent()
+        sut.onPortionsManagerOpened()
+        save.gate.complete(Unit)
+        saving.join()
+
+        assertEquals(listOf("balení"), sut.portionDrafts.value.map { it.name })
+    }
+
+    @Test
     fun onPortionsManagerOpened_seedsOneBlankDraftRegardlessOfCurrentGrams() {
         val sut = makeSUT(quantity = 1000.0, unit = FoodQuantityUnit.Grams)
 
@@ -930,6 +1232,45 @@ class FoodQuantityViewModelTest {
             sut.personalPortions.value,
         )
         assertEquals(R.string.myPortions_error_saveFailed, sut.alertItem.value?.titleRes)
+    }
+
+    @Test
+    fun onSavePersonalPortions_whenTheEarlierLoadFailed_keepsTheStoredPortions() = runTest {
+        val stored = FoodPortionDomain(name = "kus", grams = 40.0)
+        val save = SaveFoodItemPersonalPortionsSpy()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsSequence(
+                { throw RuntimeException("unknown") },
+                { listOf(stored) },
+            ),
+            saveFoodItemPersonalPortions = save,
+        )
+        sut.onAppear()
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+
+        sut.onSavePersonalPortions()
+
+        assertEquals(
+            "saving overwrites the whole list, so the stored portions must be part of it",
+            listOf(listOf(stored, FoodPortionDomain(name = "balení", grams = 250.0))),
+            save.savedPortions,
+        )
+    }
+
+    @Test
+    fun onSavePersonalPortions_whenPortionsCannotBeLoaded_savesNothing() = runTest {
+        val save = SaveFoodItemPersonalPortionsSpy()
+        val sut = makeSUT(
+            fetchFoodItemPersonalPortions = FetchFoodItemPersonalPortionsUseCaseFake(shouldThrow = true),
+            saveFoodItemPersonalPortions = save,
+        )
+        sut.portionDrafts.value = listOf(FoodPortionDraft(name = "balení", gramsText = "250"))
+
+        sut.onSavePersonalPortions()
+
+        assertTrue(save.savedPortions.isEmpty())
+        assertEquals(R.string.myPortions_error_saveFailed, sut.alertItem.value?.titleRes)
+        assertEquals("the typed portion must stay for another try", listOf("balení"), sut.portionDrafts.value.map { it.name })
     }
 
     @Test
@@ -1314,11 +1655,14 @@ private class SaveFoodConsumedUseCaseSpy : SaveFoodConsumedUseCaseProtocol {
         private set
     var capturedDate: Instant? = null
         private set
+    var capturedGrams: Double? = null
+        private set
 
     // MARK: - Functions
 
     override suspend fun invoke(item: FoodItemDomain, grams: Double, date: Instant, mealTypeId: String?) {
         wasCalled = true
+        capturedGrams = grams
         capturedMealTypeId = mealTypeId
         capturedDate = date
     }
@@ -1366,5 +1710,66 @@ private class SlowSubmitPhotoSuggestionUseCase : SubmitPhotoSuggestionUseCasePro
     override suspend fun invoke(itemId: String, photo: ByteArray) {
         delay(1_000)
         completed = true
+    }
+}
+
+private class FetchFoodItemPersonalPortionsSequence(
+    vararg results: suspend () -> List<FoodPortionDomain>,
+) : FetchFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private val remaining = results.toMutableList()
+
+    // MARK: - Functions
+
+    override suspend fun invoke(barcode: String): List<FoodPortionDomain> = remaining.removeAt(0).invoke()
+}
+
+private class SaveFoodItemPersonalPortionsSpy : SaveFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    val savedPortions = mutableListOf<List<FoodPortionDomain>>()
+
+    // MARK: - Functions
+
+    override suspend fun invoke(barcode: String, portions: List<FoodPortionDomain>) {
+        savedPortions.add(portions)
+    }
+}
+
+private class GatedFetchMealTypes(private val gate: CompletableDeferred<Unit>) : FetchMealTypesUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(): List<MealTypeDomain> {
+        gate.await()
+        return emptyList()
+    }
+}
+
+private class GatedSaveFoodItemPersonalPortions(private val shouldThrow: Boolean = false) : SaveFoodItemPersonalPortionsUseCaseProtocol {
+
+    // MARK: - Properties
+
+    val gate = CompletableDeferred<Unit>()
+    val savedPortions = mutableListOf<List<FoodPortionDomain>>()
+
+    // MARK: - Functions
+
+    override suspend fun invoke(barcode: String, portions: List<FoodPortionDomain>) {
+        savedPortions.add(portions)
+        gate.await()
+        if (shouldThrow) throw RuntimeException("unknown")
+    }
+}
+
+private class GatedUpdateMyCreatedMeal(private val gate: CompletableDeferred<Unit>) : UpdateMyCreatedMealUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(meal: MyCreatedMealDomain) {
+        gate.await()
     }
 }
