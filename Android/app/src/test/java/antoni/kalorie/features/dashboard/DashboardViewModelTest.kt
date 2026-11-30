@@ -1,5 +1,6 @@
 package antoni.kalorie.features.dashboard
 
+import androidx.lifecycle.SavedStateHandle
 import antoni.kalorie.R
 import antoni.kalorie.application.VersionGateStatusFake
 import antoni.kalorie.core.auth.AuthProviderFake
@@ -34,12 +35,21 @@ import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.isLoading
 import antoni.kalorie.core.utils.isSameDay
 import antoni.kalorie.core.utils.minutesSinceMidnight
+import antoni.kalorie.features.addfoodsheet.AddFoodDraft
+import antoni.kalorie.features.addfoodsheet.AddFoodSheetMode
+import antoni.kalorie.features.addfoodsheet.DraftPhoto
+import antoni.kalorie.features.addfoodsheet.FoodFormDraft
+import antoni.kalorie.features.addfoodsheet.FoodItemFormInput
 import antoni.kalorie.features.onboarding.OnboardingSuppressionStoreFake
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -1134,6 +1144,7 @@ class DashboardViewModelTest {
     }
 
     private fun makeSUT(
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
         fetchMealTypes: FetchMealTypesUseCaseProtocol = FetchMealTypesUseCaseFake(),
         fetchFoodsConsumedForMonth: FetchFoodsConsumedForMonthUseCaseProtocol = FetchFoodsConsumedForMonthUseCaseFake(),
         fetchFoodsConsumedInRange: FetchFoodsConsumedInRangeUseCaseProtocol = FetchFoodsConsumedInRangeUseCaseFake(),
@@ -1167,7 +1178,52 @@ class DashboardViewModelTest {
         reviewPromptStore = reviewPromptStore,
         onboardingSuppressionStore = OnboardingSuppressionStoreFake(),
         now = { now },
+        savedStateHandle = savedStateHandle,
     )
+
+    @Test
+    fun restoredProcess_reopensTheAddFoodSheetOnTheDayItWasOpenedFor() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val savedState = SavedStateHandle()
+            val day = Instant.ofEpochSecond(1_800_000_000)
+            val before = makeSUT(savedStateHandle = savedState)
+            before.selectedDay.value = day
+            before.showAddFoodSheet.value = true
+
+            val after = makeSUT(savedStateHandle = savedState)
+
+            assertTrue(after.showAddFoodSheet.value)
+            assertEquals(day, after.selectedDay.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun onAddFoodSheetDismissed_discardsTheFoodDraft_soTheNextOpeningStartsEmpty() = runTest {
+        val savedState = SavedStateHandle()
+        val sut = makeSUT(savedStateHandle = savedState)
+        sut.showAddFoodSheet.value = true
+        sut.addFoodDraftStore.save(
+            AddFoodDraft(
+                mode = AddFoodSheetMode.NEW_ITEM,
+                isReviewPushed = false,
+                recognizedFields = emptySet(),
+                rejectionReasonBeingEdited = null,
+                editingSubmissionId = null,
+                previousPhotoUrl = null,
+                form = FoodFormDraft.from(FoodItemFormInput(czName = "Tvaroh")),
+                photo = DraftPhoto.None,
+                pendingPhotoRequest = null,
+            ),
+        )
+
+        sut.onAddFoodSheetDismissed()
+
+        assertNull(sut.addFoodDraftStore.load())
+        assertFalse(makeSUT(savedStateHandle = savedState).showAddFoodSheet.value)
+    }
 
     private fun makeSpotlightSUT(
         store: SignInSpotlightStoreFake = SignInSpotlightStoreFake(),

@@ -55,6 +55,8 @@
     <string name="addFood_error_invalidWeight">Hmotnost musí být větší než nula</string>
     <string name="addFood_error_itemAlreadyExists">Potravina s tímto čárovým kódem již v databázi existuje</string>
     <string name="addFood_error_loadFailed">Nepodařilo se načíst výsledky. Zkus to prosím znovu.</string>
+    <string name="addFood_error_photoDraftSaveFailed">Fotku se nepodařilo uložit</string>
+    <string name="addFood_error_photoDraftSaveFailed_message">Zkontroluj volné místo v telefonu. Pokud aplikaci opustíš, fotka se může z formuláře ztratit.</string>
     <string name="addFood_error_withdrawSubmissionFailed">Položku se nepodařilo zrušit</string>
     <string name="addFood_field_alcoholByVolume">Alkohol</string>
     <string name="addFood_field_barcode_missingLabel">bez čárového kódu</string>

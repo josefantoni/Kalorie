@@ -36,7 +36,7 @@ failing case means the port is wrong — iOS is the reference
 | Concern | Choice |
 |---|---|
 | Language / UI | Kotlin 2.4.10 ([ADR 0034](../docs/adr/0034-kotlin-toolchain-pinned-at-2.4.10-across-kmp-modules.md)), Jetpack Compose, Material 3 |
-| Build | AGP 9.x, `compileSdk` 37, `minSdk` 26 — both forced by ExportKit ([ADR 0037](../docs/adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md)) |
+| Build | AGP 9.x, `compileSdk` 37, forced by ExportKit ([ADR 0037](../docs/adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md)); `minSdk` 29, so only Android 10 and newer is supported |
 | Shared logic | MacroKit, MealKit, TextKit, ExportKit via `includeBuild`, as ADR 0037 shows |
 | State | `androidx.lifecycle.ViewModel` + `StateFlow` |
 | Navigation | Navigation 3 for pushed screens; `ModalBottomSheet` for sheets, `PromptAlert` for alerts |

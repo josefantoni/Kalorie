@@ -1272,6 +1272,52 @@
         }
       }
     },
+    "addFood_error_photoDraftSaveFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotku se nepodařilo uložit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo could not be saved"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotku sa nepodarilo uložiť"
+          }
+        }
+      }
+    },
+    "addFood_error_photoDraftSaveFailed_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkontroluj volné místo v telefonu. Pokud aplikaci opustíš, fotka se může z formuláře ztratit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the free space on your phone. If you leave the app, the photo may disappear from the form."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontroluj voľné miesto v telefóne. Ak aplikáciu opustíš, fotka sa môže z formulára stratiť."
+          }
+        }
+      }
+    },
     "addFood_error_withdrawSubmissionFailed" : {
       "extractionState" : "manual",
       "localizations" : {

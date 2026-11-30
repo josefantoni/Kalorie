@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -57,6 +58,9 @@ import antoni.kalorie.features.onboarding.OnboardingConfigurator
 import antoni.kalorie.features.onboarding.OnboardingSuppressionStore
 import antoni.kalorie.features.settings.SettingsConfigurator
 import kotlinx.coroutines.launch
+import java.io.File
+
+private const val ADD_FOOD_PHOTO_FOLDER = "foodFormDraft"
 
 @Composable
 private fun DashboardLaunchLoadingView() {
@@ -87,6 +91,7 @@ class DashboardConfigurator(private val maintainerClaimCache: MaintainerClaimCac
         val reviewPromptStore = remember { ReviewPromptStore(context) }
         val onboardingSuppressionStore = remember { OnboardingSuppressionStore(context) }
         val viewModel = viewModel(key = "$userId/$languageTag") {
+            val savedStateHandle = createSavedStateHandle()
             DashboardViewModel(
                 fetchMealTypes = FetchMealTypesUseCase(dataProvider, authProvider, stringProvider),
                 fetchFoodsConsumedForMonth = FetchFoodsConsumedForMonthUseCase(dataProvider, authProvider),
@@ -107,14 +112,16 @@ class DashboardConfigurator(private val maintainerClaimCache: MaintainerClaimCac
                 signInSpotlightStore = signInSpotlightStore,
                 reviewPromptStore = reviewPromptStore,
                 onboardingSuppressionStore = onboardingSuppressionStore,
+                savedStateHandle = savedStateHandle,
+                addFoodPhotoDirectory = File(context.noBackupFilesDir, ADD_FOOD_PHOTO_FOLDER),
             )
         }
-        val router = remember(dataProvider, authProvider, mergeStatusReporting, userId) {
+        val router = remember(dataProvider, authProvider, mergeStatusReporting, userId, viewModel) {
             DashboardRouter(
                 userId = userId,
                 accountConfigurator = AccountConfigurator(dataProvider, authProvider, mergeStatusReporting),
                 settingsConfigurator = SettingsConfigurator(dataProvider, authProvider, maintainerClaimCache),
-                addFoodSheetConfigurator = AddFoodSheetConfigurator(dataProvider, authProvider),
+                addFoodSheetConfigurator = AddFoodSheetConfigurator(dataProvider, authProvider, viewModel.addFoodDraftStore),
                 foodConsumedDetailConfigurator = FoodConsumedDetailConfigurator(dataProvider, authProvider),
                 bodyWeightHistoryConfigurator = BodyWeightHistoryConfigurator(dataProvider, authProvider),
                 notificationsConfigurator = NotificationsConfigurator(dataProvider, authProvider, maintainerClaimCache),

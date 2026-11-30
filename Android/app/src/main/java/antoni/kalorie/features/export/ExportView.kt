@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,6 +43,7 @@ import antoni.kalorie.R
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.ScrollableDatePicker
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionRowMinHeight
@@ -182,7 +182,7 @@ fun ExportView(viewModel: ExportViewModel, onBack: () -> Unit) {
                 }
             },
         ) {
-            DatePicker(state = pickerState)
+            ScrollableDatePicker(state = pickerState)
         }
     }
 

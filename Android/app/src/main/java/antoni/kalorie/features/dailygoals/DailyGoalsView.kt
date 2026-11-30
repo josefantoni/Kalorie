@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +53,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,6 +96,7 @@ import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
 import antoni.kalorie.components.SectionRowMinHeight
 import antoni.kalorie.components.appSegmentedButtonColors
+import antoni.kalorie.components.bottomBarInsetsPadding
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.core.extensions.KeyboardDoneContainer
@@ -105,9 +107,9 @@ import antoni.kalorie.core.models.GoalMacroMode
 import antoni.kalorie.core.models.GoalSex
 import antoni.kalorie.core.models.GoalVariant
 import antoni.kalorie.features.dashboard.WeightPickerView
-import antoni.kalorie.features.dashboard.applyTextColor
 import antoni.kalorie.features.onboarding.OnboardingSkipButton
 import antoni.kalorie.features.onboarding.OnboardingStepTitle
+import antoni.kalorie.textkit.sanitizeDecimalInput
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -194,7 +196,7 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
         kcalBringIntoView.bringIntoView()
     }
 
-    val pinnedButtonModifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)
+    val pinnedButtonModifier = Modifier.fillMaxWidth().bottomBarInsetsPadding().padding(16.dp)
 
     // MARK: - Body
 
@@ -632,7 +634,7 @@ private fun KcalRow(viewModel: DailyGoalsViewModel, focusRequester: FocusRequest
             Text(stringResource(R.string.goals_field_newKcal), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             NumericRowTextField(
                 value = kcalText,
-                onValueChange = viewModel::onKcalTextChanged,
+                onValueChange = { viewModel.onKcalTextChanged(sanitizeDecimalInput(it)) },
                 placeholder = viewModel.kcalPlaceholder,
                 modifier = Modifier
                     .width(120.dp)
@@ -713,7 +715,12 @@ private fun MacroRow(
             contentDescription = null,
             size = MACRO_STEP_BUTTON_SIZE.dp,
         )
-        NumericRowTextField(value = text, onValueChange = onTextChange, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
+        NumericRowTextField(
+            value = text,
+            onValueChange = { onTextChange(sanitizeDecimalInput(it)) },
+            modifier = Modifier.width(64.dp),
+            textAlign = TextAlign.Center,
+        )
         BadgeButton(
             icon = Icons.Filled.Add,
             onClick = { onStep(1) },
@@ -764,24 +771,27 @@ private fun WheelRow(
 @Composable
 private fun WheelPicker(options: List<Int>, selection: Int, label: (Int) -> String, onSelect: (Int) -> Unit) {
     val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
+    val isDark = isSystemInDarkTheme()
     val labels = remember(options) { options.map(label).toTypedArray() }
     val currentOnSelect by androidx.compose.runtime.rememberUpdatedState(onSelect)
-    AndroidView(
-        modifier = Modifier.width(120.dp).height(WHEEL_HEIGHT),
-        factory = { context ->
-            NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
-                minValue = 0
-                maxValue = options.lastIndex
-                displayedValues = labels
-                wrapSelectorWheel = false
-                setOnValueChangedListener { _, _, newIndex -> options.getOrNull(newIndex)?.let(currentOnSelect) }
-            }
-        },
-        update = { picker ->
-            picker.value = options.indexOf(selection).coerceAtLeast(0)
-            picker.applyTextColor(textColor)
-        },
-    )
+    key(isDark) {
+        AndroidView(
+            modifier = Modifier.width(120.dp).height(WHEEL_HEIGHT),
+            factory = { context ->
+                NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
+                    minValue = 0
+                    maxValue = options.lastIndex
+                    displayedValues = labels
+                    wrapSelectorWheel = false
+                    setOnValueChangedListener { _, _, newIndex -> options.getOrNull(newIndex)?.let(currentOnSelect) }
+                }
+            },
+            update = { picker ->
+                picker.value = options.indexOf(selection).coerceAtLeast(0)
+                picker.textColor = textColor
+            },
+        )
+    }
 }
 
 // MARK: - Building blocks

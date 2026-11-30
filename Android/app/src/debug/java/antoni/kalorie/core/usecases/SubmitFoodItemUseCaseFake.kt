@@ -5,7 +5,6 @@ import antoni.kalorie.core.models.FoodItemFormPhoto
 import antoni.kalorie.core.models.FoodItemSubmissionDomain
 import antoni.kalorie.core.models.FoodItemSubmissionStatus
 import java.time.Instant
-import java.util.UUID
 
 data class SubmitFoodItemUseCaseFake(
     val errorToThrow: Exception? = null,
@@ -13,10 +12,10 @@ data class SubmitFoodItemUseCaseFake(
 
     // MARK: - Functions
 
-    override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto): FoodItemSubmissionDomain {
+    override suspend fun invoke(item: FoodItemDomain, nameLanguage: String, photo: FoodItemFormPhoto, id: String): FoodItemSubmissionDomain {
         errorToThrow?.let { throw it }
         return FoodItemSubmissionDomain(
-            id = UUID.randomUUID().toString().uppercase(),
+            id = id,
             barcode = item.id,
             submittedBy = "test-user-id",
             status = FoodItemSubmissionStatus.PENDING,

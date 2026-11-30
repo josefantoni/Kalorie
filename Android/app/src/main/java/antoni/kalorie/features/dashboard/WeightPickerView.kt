@@ -1,9 +1,8 @@
 package antoni.kalorie.features.dashboard
 
-import android.os.Build
 import android.view.ContextThemeWrapper
-import android.widget.EditText
 import android.widget.NumberPicker
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -12,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -45,6 +45,7 @@ fun WeightPickerView(
     val decimalSeparator = remember { java.text.DecimalFormatSymbols.getInstance(Locale.getDefault()).decimalSeparator.toString() }
     val range = unit.rangeInTenths
     val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
+    val isDark = isSystemInDarkTheme()
 
     fun update(newTenths: Int): Boolean {
         val clamped = newTenths.coerceIn(range.first, range.last)
@@ -60,62 +61,56 @@ fun WeightPickerView(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        AndroidView(
-            modifier = Modifier.width(100.dp),
-            factory = { context ->
-                NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
-                    minValue = range.first / 10
-                    maxValue = range.last / 10
-                    wrapSelectorWheel = false
-                    contentDescription = wholeDescription
-                    setOnValueChangedListener { picker, _, newValue ->
-                        if (!update(newValue * 10 + currentTenths % 10)) {
-                            picker.value = (currentTenths / 10).coerceIn(picker.minValue, picker.maxValue)
+        key(isDark) {
+            AndroidView(
+                modifier = Modifier.width(100.dp),
+                factory = { context ->
+                    NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
+                        minValue = range.first / 10
+                        maxValue = range.last / 10
+                        wrapSelectorWheel = false
+                        contentDescription = wholeDescription
+                        setOnValueChangedListener { picker, _, newValue ->
+                            if (!update(newValue * 10 + currentTenths % 10)) {
+                                picker.value = (currentTenths / 10).coerceIn(picker.minValue, picker.maxValue)
+                            }
                         }
                     }
-                }
-            },
-            update = { picker ->
-                picker.isEnabled = isEnabled
-                picker.applyTextColor(textColor)
-                picker.value = (tenths / 10).coerceIn(picker.minValue, picker.maxValue)
-            },
-        )
+                },
+                update = { picker ->
+                    picker.isEnabled = isEnabled
+                    picker.textColor = textColor
+                    picker.value = (tenths / 10).coerceIn(picker.minValue, picker.maxValue)
+                },
+            )
+        }
         Text(text = decimalSeparator, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        AndroidView(
-            modifier = Modifier.width(60.dp),
-            factory = { context ->
-                NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
-                    minValue = 0
-                    maxValue = 9
-                    wrapSelectorWheel = false
-                    contentDescription = tenthsDescription
-                    setOnValueChangedListener { picker, _, newValue ->
-                        if (!update(currentTenths / 10 * 10 + newValue)) picker.value = currentTenths % 10
+        key(isDark) {
+            AndroidView(
+                modifier = Modifier.width(60.dp),
+                factory = { context ->
+                    NumberPicker(ContextThemeWrapper(context, R.style.WeightPickerTheme)).apply {
+                        minValue = 0
+                        maxValue = 9
+                        wrapSelectorWheel = false
+                        contentDescription = tenthsDescription
+                        setOnValueChangedListener { picker, _, newValue ->
+                            if (!update(currentTenths / 10 * 10 + newValue)) picker.value = currentTenths % 10
+                        }
                     }
-                }
-            },
-            update = { picker ->
-                picker.isEnabled = isEnabled
-                picker.applyTextColor(textColor)
-                picker.value = tenths % 10
-            },
-        )
+                },
+                update = { picker ->
+                    picker.isEnabled = isEnabled
+                    picker.textColor = textColor
+                    picker.value = tenths % 10
+                },
+            )
+        }
         Text(
             text = unit.symbol,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(40.dp),
         )
-    }
-}
-
-internal fun NumberPicker.applyTextColor(color: Int) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        textColor = color
-        return
-    }
-    for (index in 0 until childCount) {
-        (getChildAt(index) as? EditText)?.setTextColor(color)
     }
 }

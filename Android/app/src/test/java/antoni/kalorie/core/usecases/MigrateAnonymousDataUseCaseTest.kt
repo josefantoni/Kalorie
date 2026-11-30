@@ -27,7 +27,10 @@ import antoni.kalorie.core.networking.MyCreatedMealDTO
 import antoni.kalorie.core.utils.Constants
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -285,6 +288,36 @@ class MigrateAnonymousDataUseCaseTest {
         sut.useCase.migrate("anon-1", makeCredential())
 
         assertFalse(sut.dataProvider.loadedCollections.contains(Constants.Firestore.bodyWeights("target-1")))
+    }
+
+    @Test
+    fun migrate_cancelledBySigningIn_stillWritesEverythingAndDeletesSnapshot() = runTest {
+        val sut = makeSUT()
+        sut.dataProvider.stubbedDocumentsByCollection = mapOf(
+            Constants.Firestore.foodConsumed("anon-1") to listOf(makeFood("f1")),
+            Constants.Firestore.favouriteFoods("anon-1") to listOf(makeFavourite("fav1")),
+            Constants.Firestore.bodyWeights("anon-1") to listOf(makeWeight("2026-10-01", 80.0)),
+        )
+        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf((Constants.Firestore.settings("anon-1") to "goals") to makeGoals())
+        sut.dataProvider.onBatchSet = { yield() }
+        lateinit var merge: Job
+        sut.authCommandProvider.onSignIn = { merge.cancel() }
+
+        merge = launch { sut.useCase.migrate("anon-1", makeCredential()) }
+        merge.join()
+
+        assertEquals(
+            "signing in disposes the screen that started the merge, which must not cut the writes off",
+            listOf("fav1"),
+            sut.dataProvider.batchSavedItemsByCollection[Constants.Firestore.favouriteFoods("target-1")]?.map { it.second },
+        )
+        assertEquals(
+            listOf("2026-10-01"),
+            sut.dataProvider.batchSavedItemsByCollection[Constants.Firestore.bodyWeights("target-1")]?.map { it.second },
+        )
+        assertTrue(sut.dataProvider.setSavedPairs.contains(Constants.Firestore.settings("target-1") to "goals"))
+        assertEquals("anon-1", sut.dataProvider.setSavedId)
+        assertNull("a snapshot left behind blocks linking and is replayed at the next launch", sut.snapshotStore.stubbedSnapshot)
     }
 
     // MARK: - Helpers

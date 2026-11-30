@@ -13,15 +13,12 @@ private const val MAX_FONT_SCALE = 1.15f
 // Compose dialogs, popups and bottom sheets open their own window and build their Density from the
 // Activity's resources, so they ignore a LocalDensity override. Capping the configuration reaches all of them.
 fun Context.withDynamicTypeLimit(): Context {
-    // MARK: - Properties
-
-    val configuration = Configuration(resources.configuration)
-
-    // MARK: - Body
-
-    if (configuration.fontScale <= MAX_FONT_SCALE) return this
-    configuration.fontScale = MAX_FONT_SCALE
-    return createConfigurationContext(configuration)
+    if (resources.configuration.fontScale <= MAX_FONT_SCALE) return this
+    // Only the font scale may be overridden: every field set here stays pinned for the life of the activity,
+    // which is not recreated on rotation or a theme change.
+    val override = Configuration()
+    override.fontScale = MAX_FONT_SCALE
+    return createConfigurationContext(override)
 }
 
 @Composable

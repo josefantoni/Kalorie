@@ -55,6 +55,8 @@
     <string name="addFood_error_invalidWeight">Hmotnosť musí byť väčšia ako nula</string>
     <string name="addFood_error_itemAlreadyExists">Potravina s týmto čiarovým kódom už v databáze existuje</string>
     <string name="addFood_error_loadFailed">Nepodarilo sa načítať výsledky. Skús to, prosím, znova.</string>
+    <string name="addFood_error_photoDraftSaveFailed">Fotku sa nepodarilo uložiť</string>
+    <string name="addFood_error_photoDraftSaveFailed_message">Skontroluj voľné miesto v telefóne. Ak aplikáciu opustíš, fotka sa môže z formulára stratiť.</string>
     <string name="addFood_error_withdrawSubmissionFailed">Položku sa nepodarilo zrušiť</string>
     <string name="addFood_field_alcoholByVolume">Alkohol</string>
     <string name="addFood_field_barcode_missingLabel">bez čiarového kódu</string>

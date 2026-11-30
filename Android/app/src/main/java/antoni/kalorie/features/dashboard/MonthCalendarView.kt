@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -69,7 +71,7 @@ fun MonthCalendarView(
     }
 
     Column(
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MonthHeader(
@@ -99,7 +101,7 @@ private fun MonthHeader(displayedMonth: Instant, onPrevious: () -> Unit, onNext:
         IconButton(onClick = onPrevious) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
         }
-        Text(text = displayedMonth.formatDateStyle("MMMM yyyy"), style = MaterialTheme.typography.titleMedium)
+        Text(text = displayedMonth.formatDateStyle("LLLL yyyy"), style = MaterialTheme.typography.titleMedium)
         IconButton(onClick = onNext) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }

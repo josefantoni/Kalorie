@@ -43,6 +43,7 @@ import antoni.kalorie.macrokit.isAlcoholicDrink
 import antoni.kalorie.textkit.parseDecimalInput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +117,10 @@ class FoodQuantityViewModel(
     val personalPortions: StateFlow<List<FoodPortionDomain>> = _personalPortions
     val backStack = mutableStateListOf<FoodQuantityDestination>(FoodQuantityDestination.Quantity)
     val portionDrafts = MutableStateFlow(listOf(FoodPortionDraft.blank))
+    private val _isSavingPortions = MutableStateFlow(false)
+    val isSavingPortions: StateFlow<Boolean> = _isSavingPortions
+    private val _isDeletingPortion = MutableStateFlow(false)
+    val isDeletingPortion: StateFlow<Boolean> = _isDeletingPortion
     private val _showPortionCheckmark = MutableStateFlow(false)
     val showPortionCheckmark: StateFlow<Boolean> = _showPortionCheckmark
     override val photoPillState = MutableStateFlow<FoodPhotoPillState>(
@@ -123,6 +128,10 @@ class FoodQuantityViewModel(
     )
     private var hasLookedUpPhoto = false
     private var hasUserSelectedUnit = false
+    private var hasUserEditedQuantity = false
+    private var hasResolvedPersonalPortions = false
+    private var isPersistingPortions = false
+    private var personalPortionsRevision = 0
     private var hasUserSelectedMealType = false
 
     val grams: Double
@@ -148,6 +157,9 @@ class FoodQuantityViewModel(
 
     val canSavePortionDrafts: Boolean
         get() = portionDrafts.value.any { it.isComplete }
+
+    private val isWritingPortions: Boolean
+        get() = _isSavingPortions.value || _isDeletingPortion.value
 
     val isPersonalPortionsAvailable: Boolean
         get() = item.kind == FoodItemKind.CATALOGUE || meal != null
@@ -181,12 +193,17 @@ class FoodQuantityViewModel(
         }
         if (item.kind != FoodItemKind.CATALOGUE) return
         try {
-            _personalPortions.value = fetchFoodItemPersonalPortions(item.id)
+            val revision = personalPortionsRevision
+            val loaded = fetchFoodItemPersonalPortions(item.id)
+            // A read that overlaps a write may hold the list from before it.
+            if (revision != personalPortionsRevision || isPersistingPortions) return
+            _personalPortions.value = loaded
             val firstPersonalPortion = _personalPortions.value.firstOrNull()
-            if (!hasUserSelectedUnit && firstPersonalPortion != null) {
+            if (!hasResolvedPersonalPortions && !_state.value.isLoading && !hasUserSelectedUnit && !hasUserEditedQuantity && firstPersonalPortion != null) {
                 quantity.value = 1.0
                 unit.value = FoodQuantityUnit.Portion(firstPersonalPortion)
             }
+            hasResolvedPersonalPortions = true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -227,12 +244,18 @@ class FoodQuantityViewModel(
         quantity.value = if (newUnit is FoodQuantityUnit.Portion) 1.0 else currentGrams / newUnit.gramsPerUnit
     }
 
+    fun onQuantityEdited(newQuantity: Double) {
+        hasUserEditedQuantity = true
+        quantity.value = newQuantity
+    }
+
     fun onMealTypeSelected(mealTypeId: String) {
         hasUserSelectedMealType = true
         selectedMealTypeId.value = mealTypeId
     }
 
     fun onPortionsManagerOpened() {
+        if (_isSavingPortions.value) return
         portionDrafts.value = listOf(FoodPortionDraft.blank)
     }
 
@@ -245,7 +268,8 @@ class FoodQuantityViewModel(
     }
 
     suspend fun onSavePersonalPortions() {
-        val filledDrafts = portionDrafts.value.filter { it.name.isNotBlank() || it.gramsText.isNotEmpty() }
+        if (isWritingPortions) return
+        val filledDrafts = portionDrafts.value.filter(::isFilled)
         if (filledDrafts.isEmpty()) return
         val newPortions = mutableListOf<FoodPortionDomain>()
         for (draft in filledDrafts) {
@@ -257,17 +281,33 @@ class FoodQuantityViewModel(
             }
             newPortions.add(FoodPortionDomain(name = draft.name, grams = grams))
         }
+        var isSaved = false
+        _isSavingPortions.value = true
+        // Leaving the portions screen cancels the caller, which must not drop a save already asked for.
+        applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                isSaved = save(newPortions)
+                if (isSaved) removeDrafts(filledDrafts)
+            } finally {
+                _isSavingPortions.value = false
+            }
+        }.join()
+        if (!isSaved) return
+        _showPortionCheckmark.value = true
+        try {
+            delay(CHECKMARK_DURATION_MILLIS)
+        } finally {
+            _showPortionCheckmark.value = false
+        }
+    }
+
+    private suspend fun save(newPortions: List<FoodPortionDomain>): Boolean {
+        if (!loadPersonalPortionsBeforeSaving()) return false
         val original = _personalPortions.value
         _personalPortions.value = original + newPortions
         try {
             persistPersonalPortions()
-            portionDrafts.value = listOf(FoodPortionDraft.blank)
-            _showPortionCheckmark.value = true
-            try {
-                delay(CHECKMARK_DURATION_MILLIS)
-            } finally {
-                _showPortionCheckmark.value = false
-            }
+            return true
         } catch (error: CancellationException) {
             throw error
         } catch (error: FoodPortionError) {
@@ -279,9 +319,47 @@ class FoodQuantityViewModel(
             _personalPortions.value = original
             alertItem.value = AlertItem(titleRes = R.string.myPortions_error_saveFailed)
         }
+        return false
+    }
+
+    private fun isFilled(draft: FoodPortionDraft): Boolean = draft.name.isNotBlank() || draft.gramsText.isNotEmpty()
+
+    private fun removeDrafts(savedDrafts: List<FoodPortionDraft>) {
+        portionDrafts.value = portionDrafts.value
+            .filter { it !in savedDrafts && isFilled(it) }
+            .ifEmpty { listOf(FoodPortionDraft.blank) }
+    }
+
+    // Saving overwrites the whole stored list, so it must never start from a list that was not loaded.
+    private suspend fun loadPersonalPortionsBeforeSaving(): Boolean {
+        if (item.kind != FoodItemKind.CATALOGUE || hasResolvedPersonalPortions) return true
+        return try {
+            _personalPortions.value = fetchFoodItemPersonalPortions(item.id)
+            hasResolvedPersonalPortions = true
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.error(error, Constants.LogCategory.FOOD_QUANTITY)
+            alertItem.value = AlertItem(titleRes = R.string.myPortions_error_saveFailed)
+            false
+        }
     }
 
     suspend fun onDeletePersonalPortion(portion: FoodPortionDomain) {
+        if (isWritingPortions) return
+        _isDeletingPortion.value = true
+        // Leaving the portions screen cancels the caller, which must not drop a delete already asked for.
+        applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                delete(portion)
+            } finally {
+                _isDeletingPortion.value = false
+            }
+        }.join()
+    }
+
+    private suspend fun delete(portion: FoodPortionDomain) {
         val original = _personalPortions.value
         val originalUnit = unit.value
         val originalQuantity = quantity.value
@@ -304,6 +382,17 @@ class FoodQuantityViewModel(
     }
 
     private suspend fun persistPersonalPortions() {
+        isPersistingPortions = true
+        personalPortionsRevision++
+        try {
+            writePersonalPortions()
+        } finally {
+            isPersistingPortions = false
+            personalPortionsRevision++
+        }
+    }
+
+    private suspend fun writePersonalPortions() {
         val currentMeal = meal
         if (currentMeal == null) {
             saveFoodItemPersonalPortions(item.id, _personalPortions.value)
@@ -327,7 +416,8 @@ class FoodQuantityViewModel(
 
     suspend fun onConfirm() {
         if (_state.value.isLoading) return
-        if (grams <= 0) {
+        val confirmedGrams = grams
+        if (confirmedGrams <= 0) {
             alertItem.value = AlertItem(titleRes = R.string.foodQuantity_error_invalidQuantity)
             return
         }
@@ -351,7 +441,7 @@ class FoodQuantityViewModel(
             } else {
                 mealTypeId = _mealTypes.value.mealType(selectedDate)?.id
             }
-            saveFoodConsumed(item, grams = grams, date = selectedDate, mealTypeId = mealTypeId)
+            saveFoodConsumed(item, grams = confirmedGrams, date = selectedDate, mealTypeId = mealTypeId)
             applicationScope.launch {
                 try {
                     recordFoodFrequency(item, date = Instant.now())

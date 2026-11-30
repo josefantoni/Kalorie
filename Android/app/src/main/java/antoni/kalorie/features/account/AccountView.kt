@@ -34,11 +34,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import antoni.kalorie.R
 import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.LoaderIndicator
+import antoni.kalorie.components.LockableModalBottomSheet
 import antoni.kalorie.components.PrimaryButton
 import antoni.kalorie.components.PrimaryButtonStyle
 import antoni.kalorie.components.PromptAlert
@@ -70,7 +69,6 @@ import antoni.kalorie.components.SectionStack
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.components.sheetBottomBar
-import antoni.kalorie.components.sheetContentWindowInsets
 import antoni.kalorie.components.sheetScrollGuard
 import antoni.kalorie.core.auth.AuthProviderKind
 import antoni.kalorie.core.utils.Constants
@@ -95,20 +93,15 @@ fun AccountView(viewModel: AccountViewModel, onDismiss: () -> Unit) {
 
     // MARK: - Body
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        dragHandle = null,
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = { sheetContentWindowInsets() },
-    ) {
+    val isBusy = state != AccountViewModel.State.IDLE
+    LockableModalBottomSheet(isDismissLocked = isBusy, onDismiss = onDismiss) {
         Scaffold(
             modifier = Modifier.sheetScrollGuard(),
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.account_navigationTitle)) },
                     navigationIcon = {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = onDismiss, enabled = !isBusy) {
                             Icon(Icons.Filled.Close, contentDescription = null)
                         }
                     },
@@ -230,7 +223,7 @@ fun AccountView(viewModel: AccountViewModel, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                if (state != AccountViewModel.State.IDLE) {
+                if (isBusy) {
                     Box(modifier = Modifier.fillMaxSize().padding(innerPadding.bottomOnly()), contentAlignment = Alignment.Center) {
                         LoaderIndicator()
                     }

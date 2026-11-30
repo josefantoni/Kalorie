@@ -51,10 +51,13 @@ fun FoodPortionsManagerView(viewModel: FoodQuantityViewModel, onBack: () -> Unit
     val personalPortions by viewModel.personalPortions.collectAsState()
     val portionDrafts by viewModel.portionDrafts.collectAsState()
     val showPortionCheckmark by viewModel.showPortionCheckmark.collectAsState()
+    val isSavingPortions by viewModel.isSavingPortions.collectAsState()
+    val isDeletingPortion by viewModel.isDeletingPortion.collectAsState()
     val scope = rememberCoroutineScope()
     var focusedDraftId by remember { mutableStateOf<UUID?>(null) }
     val measure = viewModel.item.measure
     val canSavePortionDrafts = portionDrafts.any { it.isComplete }
+    val isWritingPortions = isSavingPortions || isDeletingPortion
 
     // MARK: - Body
 
@@ -71,7 +74,7 @@ fun FoodPortionsManagerView(viewModel: FoodQuantityViewModel, onBack: () -> Unit
                     SaveToolbarButton(
                         title = stringResource(R.string.myPortions_button_save),
                         showCheckmark = showPortionCheckmark,
-                        isEnabled = canSavePortionDrafts,
+                        isEnabled = canSavePortionDrafts && !isWritingPortions,
                     ) {
                         focusedDraftId = null
                         scope.launch { viewModel.onSavePersonalPortions() }
@@ -94,6 +97,7 @@ fun FoodPortionsManagerView(viewModel: FoodQuantityViewModel, onBack: () -> Unit
                         SwipeToDeleteRow(
                             onDeleteRequested = { scope.launch { viewModel.onDeletePersonalPortion(portion) } },
                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            isEnabled = !isWritingPortions,
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),

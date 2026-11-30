@@ -1,5 +1,8 @@
 package antoni.kalorie.components
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class FoodItemFormField {
     NAME,
     MEASURE,

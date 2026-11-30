@@ -65,6 +65,7 @@ import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
 import antoni.kalorie.components.SectionRowMinHeight
+import antoni.kalorie.components.SheetSystemBarsAppearance
 import antoni.kalorie.components.appSegmentedButtonColors
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
@@ -147,6 +148,7 @@ fun AddFoodSheetView(
         contentWindowInsets = { sheetContentWindowInsets() },
         sheetGesturesEnabled = backStack.size <= 1,
     ) {
+        SheetSystemBarsAppearance()
         Box(modifier = Modifier.fillMaxSize().sheetScrollGuard()) {
             NavDisplay(
                 backStack = backStack,
