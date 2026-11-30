@@ -160,7 +160,7 @@ struct FoodQuantityView: View {
         HStack {
             Text(L10n.FoodQuantity.inputGrams)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            TextField("1", text: $quantityText)
+            TextField("1", text: quantityTextBinding)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 60)
@@ -206,6 +206,17 @@ struct FoodQuantityView: View {
                 }
             }
         }
+    }
+
+    var quantityTextBinding: Binding<String> {
+        Binding(
+            get: { quantityText },
+            set: { text in
+                guard text != quantityText else { return }
+                quantityText = text
+                viewModel.onQuantityEdited(text.sanitizedDecimalInput().decimalInputValue ?? 0)
+            }
+        )
     }
 
     var unitBinding: Binding<FoodQuantityUnit> {

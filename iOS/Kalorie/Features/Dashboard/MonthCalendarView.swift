@@ -62,7 +62,7 @@ struct MonthCalendarView: View {
                     .font(.body.weight(.semibold))
             }
             Spacer()
-            Text(displayedMonth.formatDateStyle(with: "MMMM yyyy"))
+            Text(displayedMonth.formatDateStyle(with: "LLLL yyyy"))
                 .font(.headline)
             Spacer()
             Button {

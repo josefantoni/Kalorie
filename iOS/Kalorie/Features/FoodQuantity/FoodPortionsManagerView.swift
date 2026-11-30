@@ -36,10 +36,12 @@ struct FoodPortionsManagerView: View {
                     ForEach(Array(viewModel.personalPortions.enumerated()), id: \.element) { index, portion in
                         readOnlyPortionRow(portion: portion, index: index)
                             .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) {
-                                    Task { await viewModel.onDeletePersonalPortion(portion) }
-                                } label: {
-                                    Image(systemName: BaseImageName.trash.rawValue)
+                                if !viewModel.isWritingPortions {
+                                    Button(role: .destructive) {
+                                        Task { await viewModel.onDeletePersonalPortion(portion) }
+                                    } label: {
+                                        Image(systemName: BaseImageName.trash.rawValue)
+                                    }
                                 }
                             }
                     }
@@ -66,7 +68,7 @@ struct FoodPortionsManagerView: View {
                 SaveToolbarButton(
                     title: L10n.MyPortions.buttonSave,
                     showCheckmark: viewModel.showPortionCheckmark,
-                    isEnabled: viewModel.canSavePortionDrafts
+                    isEnabled: viewModel.canSavePortionDrafts && !viewModel.isWritingPortions
                 ) {
                     focusedField = nil
                     Task { await viewModel.onSavePersonalPortions() }
