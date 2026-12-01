@@ -322,7 +322,8 @@ struct DailyGoalsView: View {
             )
             .accessibilityValue(viewModel.activityLevel?.title ?? "")
             activityDetail
-            CheckboxRow(title: L10n.Goals.muscleFocus, isChecked: $viewModel.isMuscleFocused)
+            Toggle(L10n.Goals.muscleFocus, isOn: $viewModel.isMuscleFocused)
+                .tint(.accentColor)
                 .font(.footnote)
                 .foregroundStyle(Color.secondary)
                 .padding(.top, 8)
@@ -526,14 +527,17 @@ struct DailyGoalsView: View {
             .fixedSize(horizontal: false, vertical: true)
             Divider()
                 .overlay(Color.black.opacity(0.2))
-            CheckboxRow(
-                title: L10n.Goals.kcalOutsideVariantsAccept,
-                isChecked: Binding(
+            Toggle(
+                L10n.Goals.kcalOutsideVariantsAccept,
+                isOn: Binding(
                     get: { viewModel.isKcalOutsideRangeAccepted },
-                    set: { _ in viewModel.onKcalOutsideRangeAcceptanceToggled() }
-                ),
-                checkboxColor: .black
+                    set: { isOn in
+                        guard isOn != viewModel.isKcalOutsideRangeAccepted else { return }
+                        viewModel.onKcalOutsideRangeAcceptanceToggled()
+                    }
+                )
             )
+            .toggleStyle(OutlinedToggleStyle(color: .black))
             .fontWeight(.semibold)
         }
         .font(.footnote)
