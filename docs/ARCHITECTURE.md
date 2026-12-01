@@ -1581,9 +1581,9 @@ placeholder, `L10n.FoodQuantity.mealTypeUnassigned`.
 
 Two different text-field strategies coexist:
 
-- **`FoodQuantityView`** binds a `String` (`quantityText`) and sanitises it in `onChange`:
-  keep ASCII digits, allow at most one `.` or `,`, normalise the comma to a dot, then
-  `Double(normalized) ?? 0` into `viewModel.quantity`. An empty or unparseable field therefore
+- **`FoodQuantityView`** binds a `String` (`quantityText`), sanitises it with `TextKit`'s
+  `sanitizeDecimalInput` and parses it with `parseDecimalInput` (`?? 0`) into
+  `viewModel.quantity`. An empty or unparseable field therefore
   clears `quantity` to `0` rather than keeping a stale value, and `onConfirm`'s existing
   `grams > 0` guard shows `errorInvalidQuantity` for it.
 - **`BaseDoubleTextField`**, used by the add-a-new-food form, binds a `Double` through
@@ -1891,7 +1891,7 @@ serve:
 
 - **`Base*`** — generic primitives with no domain knowledge: `BaseButton`, `BaseImage`
   (+ `Helpers/BaseImageName`, an enum of the SF Symbol / asset names in use),
-  `BaseDoubleTextField`, `FloatingLabelTextField` (outlined text input with a floating label and an
+  `BaseDoubleTextField`, `FloatingLabelTextField` (text input with a floating label and an
   optional hint / warning / error message; takes an external `FocusState` binding or owns its own).
 - **Spinner** — `AccentProgressView`, the one busy spinner of the app (§ 5.2).
 - **Domain views** — `FoodItemRow` (a catalogue item plus its favourite heart), `FoodConsumedView`
