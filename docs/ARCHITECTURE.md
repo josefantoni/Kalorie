@@ -327,7 +327,7 @@ day it applies), `kcal_goal` (absent means the goal was **ended** from that day)
 (`"percent"` / `"grams"`) with either `carbs_pct`, `protein_pct`, `fat_pct` or `carbs_g`, `protein_g`,
 `fat_g`, and the calculator inputs `sex` (`"male"` / `"female"`), `birth_year`, `height_cm`, `weight_kg`
 and `activity_level` (`"sedentary"`, `"light"`, `"moderate"`, `"high"`, `"very_high"`), and `is_muscle_focused`
-(bool, the muscle checkbox, [design 0037](design/0037-default-macro-split-by-weight-and-activity.md)). Every field is
+(bool, the muscle switch, [design 0037](design/0037-default-macro-split-by-weight-and-activity.md)). Every field is
 optional on read, an unknown enum value or a wrong-typed field reads as absent and an unreadable entry is skipped; an entry whose `kcal_goal` or `macro_mode` is present but wrong-typed is unreadable too, because absence would change what it means. The goal valid on a day is the entry with the
 latest `valid_from` not after that day (`DailyGoalHistory.goal(onDayKey:)`); an ended entry yields no goal,
 so earlier days keep theirs. Saving stamps today as `valid_from`, replaces an entry of the same day and
@@ -1103,7 +1103,7 @@ activity applies the nearest one. In split mode, moving or stepping the slider a
 to 100 in the same ratio, and a missing one or an all-zero split restores the default 20 / 50 / 30. A change of
 sex or activity leaves an edited split as typed. Without an active goal and once the estimate exists, an untouched
 split follows the kcal goal, the weight, the height and the activity, so there the suggested split replaces a restored default
-at once. Flipping the muscle checkbox overwrites the macros with the suggested split in every state, an edited split,
+at once. Flipping the muscle switch overwrites the macros with the suggested split in every state, an edited split,
 the grams mode and an active goal included
 ([design 0037](design/0037-default-macro-split-by-weight-and-activity.md), `MacroKit.suggestedSplit`,
 `DailyGoalsViewModel.applySuggestedSplit`). A split that does not sum to 100 does not block a switch to grams,
@@ -1111,9 +1111,9 @@ which replaces design 0030's rejection: the typed percents are converted as they
 the grams' kcal, so a switch back reads a split of 100 that matches the grams. With a split of 100 the kcal goal
 stays as typed. With an estimate, a kcal goal below the −10 % or above the +10 % variant shows an error with the
 recommended range in its own warning-coloured section between the goal card and Save (`kcalRangeExceededByGoal`), also for a goal saved earlier, and Save stays disabled
-until the user ticks the checkbox in that section saying the goal is not recommended (`isKcalOutsideRangeAccepted`, not
+until the user turns on the switch in that section saying the goal is not recommended (`isKcalOutsideRangeAccepted`, not
 stored, cleared by every change of the kcal goal or of the recommended range); without body data there is no such check. A kcal goal outside the
-storable `SaveDailyGoalUseCase.kcalRange` gets no section, because no tick could make it saveable. This adds a confirmation
+storable `SaveDailyGoalUseCase.kcalRange` gets no section, because no switch could make it saveable. This adds a confirmation
 to design 0030's "a larger change is entered by hand". A rejected macro mode switch keeps
 its caption only while the same reason still blocks it (`rejectedMacroModeBlock`).
 
