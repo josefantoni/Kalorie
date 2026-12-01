@@ -225,6 +225,7 @@ understanding why.
 | [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Draft | Backend, Cross-platform, iOS, Android |
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Draft | Cross-platform, iOS, Android |
 | [0036](design/0036-onboarding.md) | Onboarding | Draft | Cross-platform, iOS, Android |
+| [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented | Cross-platform |
 
 ### Decision records
 
