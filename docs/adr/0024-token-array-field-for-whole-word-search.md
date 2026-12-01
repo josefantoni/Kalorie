@@ -1,6 +1,6 @@
 # 0024. A per-word prefix array closes the "second word" gap in catalogue search
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2; superseded in part by [0040](0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) and [0046](0046-search-words-are-trimmed-of-edge-punctuation.md)
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-09-07
 

@@ -13,7 +13,7 @@ Documents are split by lifecycle, not by topic — the rules and templates are i
 
 - **Knowledge about a specific piece of code** → a comment next to the code (within the "no comments" rule below).
 - **A decision that shapes several places** → an ADR in `docs/adr/`. Immutable once merged to `main` (except its Status line) — from then on it is only replaced by a new one.
-- **A proposal before implementation** → a design doc in `docs/design/`. Frozen once merged to `main` (except its Status line).
+- **A proposal before implementation** → a design doc in `docs/design/`. Frozen once merged to `main` (except its Status line, its Outcome section and a marked `iOS`-scoped update — `docs/README.md`).
 - **Until a branch is merged to `main`** (pushed or not), its design docs and ADRs are living: edit them in place, fold new decisions into them, never add a superseding ADR for them. A new ADR is only for records already on `main` (`git log main -- <file>` is not empty).
 - Do not volunteer an ADR mid-design — evolve the design doc. Write ADRs when asked, or when documenting code that already ships.
 - **Status, review results, test counts** → commit message or PR. It does not belong in `docs/`.
@@ -84,12 +84,12 @@ Reason: design docs are **frozen, not unimportant**. Frozen means do not edit th
 The decision recorded in them is still in force unless `docs/ARCHITECTURE.md` or a later ADR or design doc says otherwise,
 and claiming "nobody thought of this" or "a decision needs to be made here" about it is a mistake — even if the code really is broken.
 
-- **Order of trust: code > `docs/ARCHITECTURE.md` > a later ADR or design doc > an earlier ADR or design doc.** `ARCHITECTURE.md`
+- **Order of trust: code > `docs/ARCHITECTURE.md` > a later ADR or design doc > an earlier ADR or design doc it supersedes.** `ARCHITECTURE.md`
   is the current state as described; ADRs and design docs are the record of why. A conflict between
-  `ARCHITECTURE.md` and the code is a finding against `ARCHITECTURE.md`, never a reason to trust it over the code.
+  `ARCHITECTURE.md` and the code is a finding against `ARCHITECTURE.md` — fix the description, or the code when the description states the intended behaviour — never a reason to trust it over the code.
 - **When you change a section of `ARCHITECTURE.md`** so it contradicts a document on that section's *Read first:* line,
   update that document's **Status** line (and the index in `docs/README.md`) in the same commit — e.g.
-  `Partly outdated, current state: ARCHITECTURE § 3.4`. The Status line is the only edit allowed in a frozen document.
+  `Partly outdated, current state: ARCHITECTURE § 3.4`. The Status line is the only edit that marks a frozen document as outdated; the rest of its text is never corrected to match (a design doc's Outcome section and a marked `iOS`-scoped update are additions, not corrections — `docs/README.md`).
 - **The entry point is `docs/ARCHITECTURE.md`.** Every section links the ADRs and design docs
   of its area at the top. Read that one section, not all of `docs/`.
 - When you find a contradiction between the code and a design doc, that is a **finding** — the design doc is not corrected.

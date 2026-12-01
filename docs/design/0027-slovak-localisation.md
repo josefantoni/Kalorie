@@ -1,6 +1,6 @@
 # Design: Slovak localisation
 
-- **Status:** Proposed
+- **Status:** Implemented in `e2141bf6` and `7a0ea86a` — superseded in part by [ADR 0048](../adr/0048-portion-names-have-slovak-forms.md) (Slovak portion names) and [design 0034](0034-slovak-catalogue-names.md) (Slovak catalogue names and search folding)
 - **Scope:** Cross-platform
 - **Date:** 2026-10-25
 

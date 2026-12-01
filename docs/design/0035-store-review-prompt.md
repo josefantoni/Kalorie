@@ -1,6 +1,6 @@
 # Design: Store review prompt
 
-- **Status:** Draft
+- **Status:** Implemented in `ecdd862b` (iOS) and `cf3a6879` (Android) — superseded in part by [ADR 0050](../adr/0050-the-tinted-card-colour-is-opaque.md) (card colour)
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-11-22
 

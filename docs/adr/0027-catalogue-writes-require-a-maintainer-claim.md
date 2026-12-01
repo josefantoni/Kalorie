@@ -1,6 +1,6 @@
 # 0027. Catalogue writes require a maintainer claim, with user contributions queued for approval
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated (no in-app channel to report an error), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 7.6
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-09-10
 

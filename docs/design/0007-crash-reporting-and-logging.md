@@ -1,6 +1,6 @@
 # Design: Crash reporting and structured logging
 
-- **Status:** Implemented
+- **Status:** Implemented — superseded in part by [ADR 0053](../adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) (release minification)
 - **Scope:** iOS, Android
 - **Date:** 2026-08-30
 

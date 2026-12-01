@@ -1,6 +1,6 @@
 # Design: Moving a logged entry to another meal by dragging it
 
-- **Status:** Implemented in `8af132f3` (Android), `36d4903b` (iOS)
+- **Status:** Implemented in `41eb5cb2` (Android), `10260633` (iOS) — partly outdated (the iOS dashboard uses a `VStack`, not a `LazyVStack`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.7a
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-10-13
 

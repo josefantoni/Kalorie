@@ -1,8 +1,9 @@
 # 0018. Errors are presented per feature as a dismissible alert, with no global handler
 
 - **Status:** Superseded by [ADR 0020](0020-alertitem-carries-an-optional-message.md) (the
-  "`AlertItem` carries no message and no actions" bullet in Consequences only — the rest of this
-  record is unchanged)
+  "`AlertItem` carries no message and no actions" bullet in Consequences only); the "no crash reporter or logger" statement, the `.alert(item:)`
+  presentation and the root authentication failure being the only screen-level error state are outdated, current state:
+  [ARCHITECTURE](../ARCHITECTURE.md) § 5.2
 - **Scope:** iOS
 - **Date:** 2026-08-27
 

@@ -52,7 +52,10 @@ millilitres), [design 0019](design/0019-alcoholic-drink-accuracy-hint.md) (`alco
 the same three collections), [design 0020](design/0020-search-ranked-by-log-frequency.md)
 (`users/{userId}/stats/foodFrequency`, one document of per-food log counts),
 [design 0026](design/0026-minimum-supported-version.md) (`config/app`, the one document readable
-without signing in — see § 5.1 for the client side).
+without signing in — see § 5.1 for the client side),
+[design 0034](design/0034-slovak-catalogue-names.md) (the `sk_name` fields on `foodItems` and
+`name_language` on `foodItemSubmissions`), [design 0032](design/0032-propagating-catalogue-changes.md)
+(the collection-group index overrides in § 1.6).
 
 ### 1.1 Layering
 
@@ -148,10 +151,10 @@ Document IDs are meaningful, not random:
   ([design 0033](design/0033-user-notifications-for-own-reports-and-photos.md)); this reverses the
   composed `{barcode}_{userId}` key of design 0012.
 
-The `users/{userId}` profile document is written **only** by `SignInWithAppleUseCase` and
-`SignInWithGoogleUseCase`. An anonymous user therefore has subcollections but no parent
-document — which is legal in Firestore, and means the parent document's existence must never be
-used as a signal that a user exists.
+The `users/{userId}` profile document is written **only** by `FillEmptyProfileUseCase`, which the
+Apple and Google sign-in and link use cases call. An anonymous user therefore has subcollections but
+no parent document — which is legal in Firestore, and means the parent document's existence must
+never be used as a signal that a user exists.
 
 ### 1.3 Encoding conventions
 
@@ -171,8 +174,10 @@ These are the contract a second client has to match exactly.
 - **Nutrition is denormalised** into every collection that references a food, rather than
   joined from `foodItems` at read time. See
   [ADR 0009](adr/0009-denormalised-nutrition-snapshots.md).
-  Names and photos are the exception: a Cloud Function (`backend/functions`) copies `cz_name`, `eng_name`
-  and `photo_url` from `foodItems` into the copies. See
+  Names and photos are the exception: a Cloud Function (`backend/functions`) copies `cz_name`, `sk_name` and `eng_name`
+  from `foodItems` into the `foodConsumed`, `favouriteFoods` and `stats` copies of catalogue and
+  external items, and `photo_url` into the `favouriteFoods` and `stats` copies only (`foodConsumed` has no photo); `myCreatedMeals` ingredients and `created_meal` entries keep their own names. The function also runs when a catalogue item is
+  created, so approving a submission renames the copies a user logged while it was pending. See
   [ADR 0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) and
   [design 0032](design/0032-propagating-catalogue-changes.md).
 - **Three fields are optional on read** — `energy_kj`, `fat_saturated`, `fiber` — because
@@ -200,22 +205,25 @@ These are the contract a second client has to match exactly.
 (`calories_per_hundred_grams`) except `weight`, which is the package weight the entry was read
 from. The new-item and catalogue-editor forms no longer ask for it: a new item stores `100` (as
 external products do), and an edit writes back whatever the loaded item had. Also carries an optional `portions` — named gram shortcuts (`FoodPortionDomain`: `name`,
-`grams`) set once at creation and never updated afterward, since `foodItems` has no `allow update`
-rule to write through (see [design 0008](design/0008-food-portions.md) for why that write-once
-shape is deliberate). Absent on every document written before this shipped, decoded as `nil → []`.
-Carries `cz_name_lowercase` / `eng_name_lowercase`, written by `CreateFoodItemUseCase`
-purely so the prefix-range search in `SearchFoodItemsUseCase` has something case-insensitive to
-range over — and `cz_name_folded` / `eng_name_folded` alongside them, additionally
-diacritics-stripped so the same search also matches a query typed without diacritics (finding
+`grams`). [Design 0008](design/0008-food-portions.md) made them write-once, because `foodItems` then
+had no `allow update` rule; since [ADR 0027](adr/0027-catalogue-writes-require-a-maintainer-claim.md)
+the maintainer's `update` (§ 1.6) rewrites them through the catalogue editor, and
+`UpdateFoodItemUseCase` validates them (`invalidPortion`). Absent on every document written before this shipped, decoded as `nil → []`.
+Carries `cz_name_lowercase` / `eng_name_lowercase`, derived by `FoodItemDTO` for every writer; they once fed the
+prefix-range search in `SearchFoodItemsUseCase` and are still written and required on decode, though no query reads
+them any more — and `cz_name_folded` / `eng_name_folded` alongside them, additionally
+diacritics-stripped so the search matches a query typed without diacritics (finding
 **A2-3**, fixed — a one-off Admin SDK script, `scripts/backfill-name-folding.js`, has since
-written both fields onto every pre-existing catalogue document). The `_folded` pair stays optional
-on read, since nothing guarantees a document created outside `CreateFoodItemUseCase` carries them.
-`cz_name`, `eng_name`, `cz_name_lowercase` and `eng_name_lowercase` are **not** optional: iOS
-fails to decode a `FoodItemDTO` missing any of them, so `validFoodItem()` requires all four as
-strings (§ 1.6). The folded and search-term fields are optional on read but required on write
+written both fields onto every pre-existing catalogue document). The `_folded` fields stay optional
+on read, since nothing guarantees a document written before they existed, or outside the apps, carries them.
+`cz_name`, `eng_name`, `sk_name`, `cz_name_lowercase` and `eng_name_lowercase` are **not** optional: iOS
+fails to decode a `FoodItemDTO` missing any of them, so `validFoodItem()` requires all five as
+strings (§ 1.6). The Slovak name ([design 0034](design/0034-slovak-catalogue-names.md)) carries
+`sk_name_folded` and `sk_name_search_terms` like the other two, but no `_lowercase` field, since no
+search reads the `_lowercase` fields any more. The folded and search-term fields are optional on read but required on write
 (`validFoodItem()`, [ADR 0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md)),
-so every document written from now on is findable by the four remaining queries. Every field's optionality is tabulated in § 1.7.
-Alongside them, `cz_name_search_terms` / `eng_name_search_terms` hold every prefix of every word
+so every document written from now on is findable by the search's two queries in each language (§ 2.2). Every field's optionality is tabulated in § 1.7.
+Alongside them, `cz_name_search_terms` / `eng_name_search_terms` / `sk_name_search_terms` hold every prefix of every word
 in the name, folded the same way — see [ADR 0024](adr/0024-token-array-field-for-whole-word-search.md)
 and its own backfill script, `scripts/backfill-search-terms.js`. Also optional on read, for the
 same reason. Both backfill scripts re-implement TextKit's folding and tokenisation in JS, since
@@ -307,7 +315,8 @@ id** — `firestore.rules` checks `request.resource.data.id == submissionId` on 
 that omits it is denied — and `barcode` (the food's own identity, duplicated at top level for
 rules and queries), **optional**: absent for a food without a barcode, whose identity is then the
 UUID in `item.id` ([design 0013](design/0013-catalogue-item-without-barcode.md)). Also
-`submitted_by`, `status` (`pending` / `rejected`), `submitted_at`,
+`submitted_by`, `status` (`pending` / `rejected`), `submitted_at`, `name_language` (`cs` / `sk` / `en`,
+the language the user wrote the name in — [design 0034](design/0034-slovak-catalogue-names.md)),
 an optional `reject_reason`, and `item` — a nested `FoodItemDTO` in the exact shape `foodItems`
 expects. There is no `approved` status: approving is `ApproveSubmissionUseCase` writing `item` to
 `foodItems` under `barcode` and deleting the submission, so the collection only ever holds queue
@@ -321,7 +330,7 @@ kilograms stored unrounded whatever unit the user sees. Range 30.0–300.0 kg, a
 (bool, default `true`) and `body_weight_unit` (`"kg"` / `"lb"`, default `"kg"`, an unknown value reads
 as `"kg"`). Every field is optional on read and an absent document means the defaults, so a setting
 added later never breaks an older client. It lives in its own document, not on `users/{userId}`,
-because the sign-in use cases `setAsync` that profile and would erase it (§ 1.2). It also holds
+because `FillEmptyProfileUseCase` writes that profile with `setAsync` and would erase it (§ 1.2). It also holds
 `show_daily_goal`, `show_goal_percent` and `show_goal_bars` (bools, default `true`) from [design 0030](design/0030-daily-goals.md).
 
 **`settings/goals`** (`DailyGoalsDTO`, [design 0030](design/0030-daily-goals.md)) — one field, `goals`,
@@ -402,13 +411,13 @@ Consequences worth knowing before adding a method:
 - **`batchSetAsync` is atomic only within a single 500-item chunk, not across the whole call.**
   Firestore's `WriteBatch` hard-caps at 500 operations, so a call with more items than that
   splits into several sequential `WriteBatch` commits; if one chunk fails, earlier chunks have
-  already landed and later ones never run. `MigrateAnonymousDataUseCase` is safe under this
-  because every id is a client-generated UUID, so re-running the migrate/resume path after a
-  partial failure just re-writes the same documents (`bodyWeights` are the exception, keyed by day
-  rather than a UUID — § 6.2 explains how that merge stays safe to re-run). `SetupDefaultMealsUseCase` and
-  `UpdateMealTypeTimesUseCase` call `batchSetAsync` with the user's `mealTypes`, which today
-  never approaches 500 — if that ever changes, the same partial-write risk applies to them
-  without the retry path migration has.
+  already landed and later ones never run. `MigrateAnonymousDataUseCase` is safe under this because
+  every document is written under the id it already has, so re-running the migrate/resume path after
+  a partial failure just re-writes the same documents (`bodyWeights` are the exception: only the
+  days the account lacks are written — § 6.2 explains how that merge stays safe to re-run).
+  `SetupDefaultMealsUseCase` and `UpdateMealTypeTimesUseCase` call `batchSetAsync` with the user's
+  `mealTypes`, which today never approaches 500 — if that ever changes, the same partial-write risk
+  applies to them without the retry path migration has.
 - **Every method logs its request and full response body under `#if DEBUG`**, via the
   file-private `log(_:)` at the bottom of `FirestoreDataProvider.swift`.
 
@@ -425,9 +434,10 @@ Consequences worth knowing before adding a method:
 - `validItemId(id)` — `[0-9]{8}|[0-9]{12}|[0-9]{13}` **or** an uppercase-hex hyphenated UUID
   (§ 1.2). Applied to `foodItems` document ids, to `data.id` inside `validFoodItem`, and to
   `foodItemReports`' `barcode` and `photoSuggestions`' `item_id`.
-- `validFoodItem(data)` — the shared per-field validation: `id` through `validItemId`, the four
-  name fields (`cz_name`, `eng_name`, `cz_name_lowercase`, `eng_name_lowercase`,
-  `cz_name_folded`, `eng_name_folded`) as strings, the two `*_search_terms` fields as lists, the
+- `validFoodItem(data)` — the shared per-field validation: `id` through `validItemId`, the eight
+  name fields (`cz_name`, `eng_name`, `sk_name`, `cz_name_lowercase`, `eng_name_lowercase`,
+  `cz_name_folded`, `eng_name_folded`, `sk_name_folded`) as strings, the three `*_search_terms`
+  fields as lists, the
   numeric fields as numbers, and the optional ones only when present
   ([ADR 0028](adr/0028-foodItemSubmissions-update-rule-validates-the-maintainer-branch.md)) —
   called with either `request.resource.data` (a `foodItems` write) or `request.resource.data.item`
@@ -440,25 +450,30 @@ Consequences worth knowing before adding a method:
   `users/**` subtree has no field validation, so the snapshot copies are unchecked.
 - `foodItems`: read requires only `request.auth != null`. `create`/`update` require
   `isMaintainer()`, the document id to pass `validItemId`,
-  `request.resource.data.id == itemId`, and `validFoodItem`. `delete` is not granted and falls
+  `request.resource.data.id == itemId`, `validFoodItem`, and `completeNames` — all three names
+  non-empty ([design 0034](design/0034-slovak-catalogue-names.md)). `delete` is not granted and falls
   through to Firestore's default deny. Client writes were removed by
   [ADR 0027](adr/0027-catalogue-writes-require-a-maintainer-claim.md), which superseded
   [ADR 0011](adr/0011-foodItems-writable-by-any-authenticated-client.md)'s Decision — ADR 0011's
   Context is still the record of *why* client writes existed in the first place.
 - `foodItemSubmissions/{submissionId}`: the first collection with two differently-privileged
   readers of the same document — `allow read` is `isMaintainer() || resource.data.submitted_by ==
-  request.auth.uid`. `create` requires the author's own uid, `status == 'pending'` and
-  `validFoodItem(item)`. `update`'s author branch is the only rule in the project that guards a
+  request.auth.uid`. `create` requires the author's own uid, `status == 'pending'`,
+  `validFoodItem(item)` and `originalNameFilled` — the name in the submission's `name_language`
+  non-empty ([design 0034](design/0034-slovak-catalogue-names.md)); both `update` branches keep
+  `name_language` unchanged and check `originalNameFilled` again. `update`'s author branch guards a
   specific field value (`status == 'pending'`) rather than ownership alone, since without it an
   author could approve their own submission by editing its status; the maintainer branch is the
-  reject path — `isMaintainer()` plus an unchanged `barcode`/`submitted_by`, `status ==
+  reject path — `isMaintainer()` plus an unchanged `barcode`/`submitted_by`/`submitted_at`, `status ==
   'rejected'`, a non-empty `reject_reason` and `validFoodItem(item)` — narrowed by
-  [ADR 0028](adr/0028-foodItemSubmissions-update-rule-validates-the-maintainer-branch.md) to match
+  [ADR 0028](adr/0028-foodItemSubmissions-update-rule-validates-the-maintainer-branch.md), with the
+  `submitted_at` check from [ADR 0029](adr/0029-submitted-at-guards-foodItemSubmissions-concurrency.md)
+  and the `name_language` checks from design 0034, to match
   exactly what `RejectSubmissionUseCase` writes; approving deletes the submission rather than
   updating it, so this branch never needs to allow that. `delete` is `isMaintainer() ||` the
   author, the latter existing for account deletion, not as a product feature. See
   [design 0009](design/0009-catalogue-moderation.md) for the original rule text and the Rules
-  Playground cases it calls out, and ADR 0028 for what changed since.
+  Playground cases it calls out, and ADRs 0028 and 0029 and design 0034 for what changed since.
 - `foodItemReports/{reportId}` (design 0033, which replaced the fixed-id rules of design 0012): `read` is
   `isMaintainer()` or the owner (`resource.data.get('reported_by', null) == request.auth.uid`); an ownerless
   ticket is readable only by the maintainer. `create` uses `keys().hasOnly` over `barcode`, `reported_by`,
@@ -503,9 +518,14 @@ Consequences worth knowing before adding a method:
 - Everything else is denied by Firestore's default.
 
 `backend/firestore.indexes.json`, deployed via the same `firebase.json`, disables single-field
-indexing on `foodItems`' numeric fields via `fieldOverrides` — only `cz_name_lowercase`,
-`eng_name_lowercase`, `cz_name_folded`, `eng_name_folded` and `id` are ever queried, so every
-other field would otherwise be indexed in both directions for no reason. It also carries composite
+indexing on `foodItems`' `id`, `measure_unit` and numeric fields via `fieldOverrides` — search queries only the
+`*_name_folded` and `*_name_search_terms` fields, and lookups by id go through the document id
+(`FieldPath.documentID()`), not the `id` field, so those fields would otherwise be indexed in both
+directions for no reason. The plain and `*_lowercase` name fields have no override and are still
+indexed, although nothing queries them. Two overrides instead replace the automatic indexes of
+`foodConsumed.food_item_id` and `favouriteFoods.id` with a collection-group index only, which the
+propagation function's `collectionGroup` queries need (`backend/functions/propagate.js`, design 0032);
+neither field is indexed at collection scope, so a client query on it within one user's collection fails. It also carries composite
 indexes for a `where` + `orderBy` on two different fields, which a single-field index cannot serve:
 `foodItemSubmissions` (`status` + `submitted_at` for the maintainer's queue, `submitted_by` + `submitted_at` for
 the user's list) and, for each ticket collection (design 0033), the owner + created field (the account-deletion
@@ -544,10 +564,10 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | Collection (DTO) | Wire name | Type | Required on read | Rules |
 |---|---|---|---|---|
 | **`foodItems`** (`FoodItemDTO`) — also the nested `item` of a submission | `id` | string | yes | `validItemId`, and equal to the document id on `foodItems` |
-| | `cz_name`, `eng_name` | string | yes | string |
+| | `cz_name`, `eng_name`, `sk_name` | string | yes | string; all three non-empty on a `foodItems` write (`completeNames`) |
 | | `cz_name_lowercase`, `eng_name_lowercase` | string, `lowercased()` of the name; `""` when the name is empty | yes | string |
-| | `cz_name_folded`, `eng_name_folded` | string, lowercased then diacritics-folded | no | string |
-| | `cz_name_search_terms`, `eng_name_search_terms` | array of string | no | list |
+| | `cz_name_folded`, `eng_name_folded`, `sk_name_folded` | string, lowercased then diacritics-folded | no | string |
+| | `cz_name_search_terms`, `eng_name_search_terms`, `sk_name_search_terms` | array of string | no | list |
 | | `weight` | number, package weight | yes | number |
 | | `date` | number, seconds | yes | number |
 | | `portions` | array of `{name: string, grams: number}` | no — absent means `[]` | none |
@@ -555,13 +575,13 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | | `alcohol_by_volume` | number, % in `(0, 100]`; zero is never written | no — absent means not recorded | number in `(0, 100]` if present |
 | | `photo_url` | string, Storage download URL without an explicit port (§ 1.6) | no — absent means no photo (`foodItems`, OFF-sourced items); required on a `foodItemSubmissions` item | string ≤ 1024 chars if present; prefix-checked per collection |
 | | *nutrition field set* | | | as above |
-| **`favouriteFoods`** (`FavouriteFoodDTO`) | `id`, `cz_name`, `eng_name`, `weight`, `date`, `portions`, `measure_unit`, `alcohol_by_volume`, *nutrition field set* | as `foodItems` | as `foodItems` | user-scoped only (§ 1.6) |
+| **`favouriteFoods`** (`FavouriteFoodDTO`) | `id`, `cz_name`, `eng_name`, `sk_name`, `weight`, `date`, `photo_url`, `portions`, `measure_unit`, `alcohol_by_volume`, *nutrition field set* | as `foodItems` | as `foodItems` | user-scoped only (§ 1.6) |
 | | `food_item_kind` | `catalogue` \| `external` \| `created_meal` | yes | none |
 | | `favourited_at` | number, seconds | yes | none |
 | **`foodConsumed`** (`FoodConsumedDTO`) | `id` | string, UUID | yes | user-scoped only |
 | | `food_item_id` | string | yes | |
 | | `food_item_kind` | `catalogue` \| `external` \| `created_meal` | yes — an unknown value fails the whole day's fetch (ADR 0025) | |
-| | `cz_name`, `eng_name` | string | yes | |
+| | `cz_name`, `eng_name`, `sk_name` | string | yes | |
 | | `weight`, `date` (seconds), `protein`, `carbohydrate`, `carbohydrate_sugar`, `fat`, `fat_unsaturated`, `salt` | number | yes | |
 | | `calories` | **integer** | yes | |
 | | `calories_per_hundred_grams` | number | no — derived from `calories / weight * 100` | |
@@ -573,7 +593,7 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | | `ingredients` | array of ingredient map | yes | |
 | | `created_at`, `updated_at` | number, seconds | yes | |
 | | `portions` | as `foodItems` | no | |
-| ingredient map (`MyCreatedMealIngredientDTO`) | `food_item_id`, `cz_name`, `eng_name` | string | yes | |
+| ingredient map (`MyCreatedMealIngredientDTO`) | `food_item_id`, `cz_name`, `eng_name`, `sk_name` | string | yes | |
 | | `grams` | number | yes | |
 | | *nutrition field set* | | | |
 | **`mealTypes`** (`MealTypeDTO`) | `id`, `name` | string | yes | user-scoped only |
@@ -589,6 +609,7 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | | `status` | `pending` \| `rejected` | yes | `pending` on create; `rejected` on maintainer update |
 | | `submitted_at` | number, seconds | yes | unchanged on maintainer update |
 | | `reject_reason` | string | no — written by `RejectSubmissionUseCase` (trimmed) | non-empty on maintainer update |
+| | `name_language` | `cs` \| `sk` \| `en`, the language the author typed the name in | yes | unchanged on update; the matching name non-empty (`originalNameFilled`) |
 | | `item` | a `foodItems` document | yes | `validFoodItem` |
 | **`foodItemReports`** (`FoodItemReportDTO`, `FoodItemReportCreateDTO`) | `barcode` | string | yes | `validItemId` |
 | | `reported_by` | string, the reporter's uid | yes on create; removed on anonymisation | equal to `request.auth.uid` on create |
@@ -611,12 +632,13 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 
 Written by: `foodItems` — `CreateFoodItemUseCase` (only via `ApproveSubmissionUseCase`) and
 `UpdateFoodItemUseCase`; `favouriteFoods` — `AddFavouriteFoodUseCase`, `RefreshFavouriteFoodUseCase`;
-`foodConsumed` — `SaveFoodConsumedUseCase`, `UpdateFoodConsumedUseCase`; `myCreatedMeals` —
+`foodConsumed` — `SaveFoodConsumedUseCase`, `UpdateFoodConsumedUseCase`, `AssignFoodMealTypeUseCase`,
+`CopyFoodsConsumedUseCase`; `myCreatedMeals` —
 `CreateMyCreatedMealUseCase`, `UpdateMyCreatedMealUseCase`; `mealTypes` — `SetupDefaultMealsUseCase`,
 `CreateMealTypeUseCase`, `UpdateMealTypeTimesUseCase`; `foodItemPortions` —
-`SaveFoodItemPersonalPortionsUseCase`; `users/{userId}` — `SignInWithAppleUseCase`,
-`SignInWithGoogleUseCase`; `foodItemSubmissions` — `SubmitFoodItemUseCase` (create),
-`RejectSubmissionUseCase` (maintainer update); `foodItemReports` — `SubmitFoodItemReportUseCase` (create), `ResolveFoodItemReportUseCase` (maintainer resolve); `photoSuggestions` — `SubmitPhotoSuggestionUseCase` (create), `ApprovePhotoSuggestionUseCase` and `RejectPhotoSuggestionUseCase` (maintainer resolve); both — `MarkUserNotificationSeenUseCase`, `HideUserNotificationUseCase`, `WithdrawUserNotificationUseCase` (author) and `DeleteAccountUseCase` (anonymise);
+`SaveFoodItemPersonalPortionsUseCase`; `users/{userId}` — `FillEmptyProfileUseCase` (called by both
+sign-in and both link use cases); `mergedAnonymousAccounts` — `MigrateAnonymousDataUseCase`, which also copies the user-scoped documents into the account (§ 6.2); `foodItemSubmissions` — `SubmitFoodItemUseCase` (create),
+`UpdateMySubmissionUseCase` (author update), `RejectSubmissionUseCase` (maintainer update); `foodItemReports` — `SubmitFoodItemReportUseCase` (create), `ResolveFoodItemReportUseCase` (maintainer resolve); `photoSuggestions` — `SubmitPhotoSuggestionUseCase` (create), `ApprovePhotoSuggestionUseCase` and `RejectPhotoSuggestionUseCase` (maintainer resolve); both — `MarkUserNotificationSeenUseCase`, `HideUserNotificationUseCase`, `WithdrawUserNotificationUseCase` (author) and `DeleteAccountUseCase` (anonymise);
 `config/app` — nobody in the app, only the Firebase Console.
 
 `AppConfigDTO` is the one DTO that decodes leniently: a field whose type is not a string (a number
@@ -635,7 +657,7 @@ gap the four name fields in `validFoodItem` used to leave open on `foodItems` an
 
 ## 2. Food search and catalogue
 
-**Scope:** `Backend` for the two lowercase index fields; `Cross-platform` for the search and
+**Scope:** `Backend` for the folded and search-term index fields and their rules; `Cross-platform` for the search and
 fallback behaviour; `iOS` for the scanner.
 
 **Read first:** [design 0020](design/0020-search-ranked-by-log-frequency.md) (ranking by how often
@@ -645,12 +667,17 @@ list, and why an OpenFoodFacts item outside the catalogue is accepted),
 [design 0009](design/0009-catalogue-moderation.md) (the author's own pending/rejected submissions
 as a fourth such list — see § 7),
 [design 0029](design/0029-catalogue-contribution-hint.md) (the dismissible card inviting users to
-add a food they did not find — proposed),
+add a food they did not find),
 [ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) (which rules live
 in KMP and which are pinned by `fixtures/` — query derivation, the OpenFoodFacts mapping and food
 validation are here),
 [ADR 0047](adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) (the one portion and the measure an OpenFoodFacts item gets from
-`serving_quantity`).
+`serving_quantity`), [ADR 0024](adr/0024-token-array-field-for-whole-word-search.md),
+[ADR 0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md),
+[ADR 0042](adr/0042-search-matches-the-displayed-name-only.md) and
+[ADR 0046](adr/0046-search-words-are-trimmed-of-edge-punctuation.md) (the search fields and how a query matches them, § 2.2),
+[ADR 0013](adr/0013-prefix-search-over-lowercased-name-fields.md) (the prefix-range mechanics and their limits, § 2.2),
+[design 0034](design/0034-slovak-catalogue-names.md) (the Slovak name and search by device language, §§ 2.2 and 2.6).
 
 ### 2.1 The four ways a food is found
 
@@ -661,22 +688,23 @@ log?* — through four paths, all converging on `AddFoodSheetViewModel.onSelectF
 |---|---|---|
 | Typed search, local | `SearchFoodItemsUseCase` | `foodItems` prefix query |
 | Typed search, fallback | `SearchFoodExternallyUseCase` | OpenFoodFacts `/cgi/search.pl` |
-| Barcode, local | `FetchFoodItemByBarcodeUseCase` | `foodItems` equality query |
+| Barcode, local | `FetchFoodItemByBarcodeUseCase` | `foodItems` document read by id |
 | Barcode, fallback | `FetchFoodByBarcodeExternallyUseCase` | OpenFoodFacts `/api/v2/product/{code}` |
 
 Both fallbacks are strictly *second*: the external call only happens after the local one comes
 up empty. Neither writes what it found back into the catalogue — see
 [ADR 0012](adr/0012-external-food-is-surfaced-never-imported.md).
 
-A fifth path exists that is not a search at all: the *add a new food* form, reached from the
-carrot button in the sheet's toolbar. It is the only writer to `foodItems`
-(`CreateFoodItemUseCase`), and its `scannedCode` field is typed by hand — the scanner does not
-populate it.
+A fifth path exists that is not a search at all: the *add a new food* form, reached through the *New
+item* segment of the sheet's mode picker. It writes a `foodItemSubmissions` entry
+(`SubmitFoodItemUseCase`); `foodItems` itself is written only on a maintainer's approval or edit
+(§ 2.6, § 7). Its `scannedCode` field is typed by hand or filled by a scan — the rescan button's
+barcode overlay, or the barcode the nutrition-label camera sees (§ 2.5).
 
-[Design 0029](design/0029-catalogue-contribution-hint.md) (proposed) adds a second way into that
+[Design 0029](design/0029-catalogue-contribution-hint.md) adds a second way into that
 form: with an empty search field, a card between the search field and *Favourites* invites the
 user to add a food they did not find, and tapping it switches to the *New item* segment. Its
-*Hide* button hides it for a growing time (3, 5, 8, 13, 21, then 30 days), stored per device (`ContributionHintStore`, the sign-in
+*Hide* button hides it for a growing time (3, 5, 8, 13, 21, then 30 days), stored per device (`HintVisibilityStore`, the sign-in
 spotlight's pattern), never in Firestore.
 
 ### 2.2 Local search
@@ -703,10 +731,11 @@ re-deriving it. The mechanics and the limits are recorded in
 Slovak name folds the same way a Czech one does
 ([design 0034](design/0034-slovak-catalogue-names.md)).
 
-Two of the four concurrent queries match by **any word**, not only the first: `array-contains` over
-`cz_name_search_terms` / `eng_name_search_terms`, each holding every prefix of every word in the
-name (folded the same way). Only the **last space-separated word** of the folded query is sent to
-these two (`"polotučné ml"` queries `ml`), while the two prefix queries get the whole query.
+One of the two concurrent queries matches by **any word**, not only the first: `array-contains` over
+the device language's `cz_name_search_terms` / `sk_name_search_terms` / `eng_name_search_terms`, each
+holding every prefix of every word in the name (folded the same way). Only the **last space-separated
+word** of the folded query is sent to it (`"polotučné ml"` queries `ml`), while the prefix query gets the
+whole query.
 That derivation — lowercased query, folded query, last non-empty word (the whole folded query when
 there is none) — is `TextKit.searchQuery`, shared with a second client
 ([ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md)). This
@@ -808,7 +837,7 @@ same products and receive the same fields:
   A well-formed barcode OpenFoodFacts does not know is answered with **HTTP 404** and the body
   `{"status":0,"status_verbose":"product not found"}`, not with 200; a 404 whose body decodes with
   `status == 0` is "not found" too. Any other non-2xx is `.serverError`, below.
-- **`fields`**, identical on both calls: `code,product_name,product_name_cs,product_name_en,nutriments,image_front_url,serving_quantity,serving_quantity_unit`.
+- **`fields`**, identical on both calls: `code,product_name,product_name_sk,product_name_cs,product_name_en,nutriments,image_front_url,serving_quantity,serving_quantity_unit`.
   Anything outside that list is never requested, so a field a mapping starts to need must be added
   here on both calls.
 - **Headers:** `User-Agent` only (below); no API key.
@@ -849,10 +878,11 @@ Mapping OpenFoodFacts → `FoodItemDomain` has a fixed shape:
   any usable name. A partial item would render as 0 kcal, which is worse than "not found"; the
   caller treats `nil` as *product not found*.
 - **Name preference** is the first non-empty of `product_name_cs` → `product_name_en` →
-  `product_name` for the Czech name, and of `product_name_en` → `product_name` → the same raw
-  name for the English one. A name that is empty or whitespace only is skipped; a non-empty name
-  is used as received, untrimmed. Both run through `TextKit`'s `decodingHTMLEntities()`, because OpenFoodFacts names contain raw
-  entities.
+  `product_name` for the Czech name, and of `product_name_en` → `product_name` → the same raw name
+  for the English one. The Slovak name is `product_name_sk`, falling back to that raw Czech name. A
+  name that is empty or whitespace only is skipped; a non-empty name is used as received, untrimmed.
+  All three run through `TextKit`'s `decodingHTMLEntities()`, because OpenFoodFacts names contain
+  raw entities.
 - **Every other nutrient defaults to `0`** when absent, and unsaturated fat is *derived* as
   `max(0, fat - saturatedFat)` — OpenFoodFacts does not publish it.
 - `weight` is always `100`, because an external product carries no package weight.
@@ -875,19 +905,19 @@ other DTO uses, and both external use cases call it rather than each carrying th
 ### 2.5 Barcode scanning
 
 `DataScannerRepresentable` wraps VisionKit's `DataScannerViewController`, configured for
-barcodes only, one item at a time, accurate quality. The scanner is mounted inside the sheet's
-`ZStack` whenever `isScannerVisible` **and** `DataScannerViewController.isSupported` **and**
-`.isAvailable`. Both permission-denied paths are guarded explicitly rather than left to that `if`
-alone: the scan button in `addFoodItem` checks `isSupported && isAvailable` before ever calling
-`onScannerButtonTapped()`, showing `cameraPermissionAlert` instead when it is not — so
-`isScannerVisible` never becomes `true` while access is denied. If access is revoked *while* the
-scanner is already visible (the app is backgrounded, the user disables the camera permission, then
-returns), `AddFoodSheetView`'s `scenePhase` handler calls
-`AddFoodSheetViewModel.onScenePhaseActive(isCameraAvailable:)` on the transition back to `.active`,
-which closes the scanner and shows the same alert instead of leaving a blank `ZStack`.
+barcodes only, one item at a time, accurate quality. The sheet presents the scanner as a
+`fullScreenCover` whenever `isScannerVisible`; the cover itself checks nothing. Both
+permission-denied paths are therefore guarded explicitly: the scan button in `addFoodItem` checks
+`isSupported && isAvailable` before ever calling `onScannerButtonTapped()`, showing
+`cameraPermissionAlert` instead when it is not — so `isScannerVisible` never becomes `true` while
+access is denied. If access is revoked *while* the scanner is already visible (the app is
+backgrounded, the user disables the camera permission, then returns), `AddFoodSheetView`'s
+`scenePhase` handler calls `AddFoodSheetViewModel.onScenePhaseActive(isCameraAvailable:)` on the
+transition back to `.active`, which closes the scanner and shows the same alert instead of leaving a
+blank scanner.
 
 The delivery path is deliberately indirect: the coordinator writes into a `@Binding` bound to
-`viewModel.lastScannedBarcode`, and the view's `.onChange` on that property calls
+`viewModel.lastScannedBarcode`, and the view's `.task(id:)` on that property calls
 `onBarcodeScanned()`. The view model then clears the property, so the same code can be
 delivered again later. The coordinator keeps its own `lastDeliveredCode` to suppress the
 repeated callbacks VisionKit fires while a barcode stays in frame. It is reset when a lookup ends
@@ -915,7 +945,7 @@ no path keeps the scanner open after a lookup, and restored for this case. The m
 editor's barcode field (`ModerationCatalogueEditorViewModel`) is a single lookup with no scanner and
 was never affected.
 
-`AddFoodSheetView`'s inline scanner, `MyCreatedMealEditorView`'s identical one, and the barcode-rescan
+`AddFoodSheetView`'s scanner, `MyCreatedMealEditorView`'s identical one, and the barcode-rescan
 `fullScreenCover` on the nutrition-label review screen (§ 7.5) all go through `BarcodeScannerOverlay`
 (`Components/`) rather than `DataScannerRepresentable` directly — it adds the one thing all three
 need and none had before design 0010's revision: a top-trailing close button, so `isScannerVisible`
@@ -936,11 +966,11 @@ reachable from `AddFoodSheetViewModel` at all** — its only caller now is `Appr
 `SubmitFoodItemUseCase` instead, which writes to `foodItemSubmissions`, not `foodItems`.
 
 Its validation — id a valid barcode or an uppercase UUID (§ 1.2); for a submission the name in its `name_language` non-blank, for a catalogue write all three names non-blank (design 0034);
-calories > 0; portions (`weight` is not validated, since it feeds no calculation) — is `FoodItemValidation`, a static predicate shared with
+calories > 0; `alcohol_by_volume`, when present, in `(0, 100]`; portions (`weight` is not validated, since it feeds no calculation) — is `FoodItemValidation`, a static predicate shared with
 `SubmitFoodItemUseCase` and `UpdateFoodItemUseCase` (§ 7) so the three write paths cannot drift. `fixtures/food-item-validation-cases.json` pins it: the
-`itemId` cases are read by `FoodItemValidationTests` and by `firestore-rules-tests` (the rules
-implement only the id check, § 1.6), the `foodItem` cases by the iOS tests and, once ported, the
-Android ones ([ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md)).
+`itemId` cases are read by iOS `FoodItemValidationTests`, Android `FoodItemValidationTest` and `firestore-rules-tests`,
+the `foodItem` cases by the two client tests only — of those rules the backend enforces just non-empty (not non-blank) names
+(`completeNames` on `foodItems`, `originalNameFilled` on submissions) and the `alcohol_by_volume` range (`validFoodItem`, § 1.6) ([ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md)).
 Each use case still wraps the result in its own error enum (`CreateFoodItemError`,
 `FoodItemSubmissionError`, `UpdateFoodItemError`) so each caller's exhaustive `switch` keeps its
 own alert strings; `AddFoodSheetViewModel` now switches over `FoodItemSubmissionError`, and
@@ -957,8 +987,11 @@ overwriting a catalogue entry whose barcode entered the catalogue after the subm
 assumed, since the same denial code can also mean an expired auth session. Whether an offline
 `setAsync` hangs rather than throwing before reaching this rule is unverified — not reproducible
 from a unit test or the simulator's default networking, and nobody has tried it on a real device
-yet. Second, `eng_name_lowercase` is written as `""` for every manually created item, because the
-form has no English name field.
+yet. Second, the form has one name field: a submission fills only the name in the language it was
+written in (`name_language`, [design 0034](design/0034-slovak-catalogue-names.md)), so the other
+names — and their `_folded` / `_search_terms` fields, plus `_lowercase` for Czech and English — are
+`""` or empty until the
+maintainer completes all three before approving (`completeNames`, § 1.6).
 
 `FetchFoodItemsUseCase`, which loaded the entire catalogue with no callers, has been deleted.
 
@@ -997,7 +1030,7 @@ sections by meal. Around it sit three navigations — a horizontal day picker, a
 sheet, and a meal-type editing sheet — plus the add-food sheet and the account sheet.
 
 `DashboardViewModel` owns all of it. It holds two pieces of server state (`mealTypes`,
-`foodsConsumed`), the selected day, five `Bool`s driving sheets, and the month cache. Everything
+`foodsConsumed`), the selected day, the `Bool`s driving its sheets, and the month cache. Everything
 displayed is derived from those by computed properties, so no aggregate is ever stored.
 
 ### 3.2 Meal assignment
@@ -1073,7 +1106,8 @@ Daily goals ([design 0030](design/0030-daily-goals.md)) are optional. The goal v
 (`DashboardViewModel.selectedGoal`, from the `DailyGoalHistory` read together with `settings/app`)
 turns the leading slot of `MacroSummaryView` into a progress ring (`GoalRingView`: kcal ÷ kcal goal,
 clockwise from 12 o'clock, a further lap past 100 %, at most three) and adds "/ goal", a thin bar and
-"x % of goal" to each macro label. Without a goal the ring reads "Set goal". Macro goals are stored as a
+"x % of goal" to each macro label (the bar and the percentage each have their own setting, § 3.9). Without a goal
+the ring reads "Set goal" on today and later days; a past day without a goal has no ring. Macro goals are stored as a
 percentage split or in grams and read as grams (`DailyGoalDomain.macroGrams`); the "i" badge opens a
 popover with eaten / goal / remaining. The *Daily goal* setting hides the whole element and keeps the stored goal. The donut slices and percentages are **energy shares**
 (4 / 4 / 9 kcal per gram, `MacroKit.energyShares`), not shares of grams, with or without a goal. The
@@ -1206,7 +1240,7 @@ changing the day carry over a sensible time of day:
 
 | Trigger | Method | Effect |
 |---|---|---|
-| `.task` on the view | `onAppear` | resets `selectedDay` to now, loads meal types and the month |
+| `.task` on the view | `onAppear` | resets `selectedDay` to now (Android keeps it when a process death restores the open add-food sheet, [ADR 0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md)), loads meal types and the month |
 | `scenePhase` → `.active` (Android `ON_RESUME`) | `onForeground` | meal types + reload `selectedDay` only |
 | Calendar-day rollover | `onForeground` | same, after `advanceSelectedDayIfNeeded` |
 | Pull to refresh | `onRefresh` | meal types + invalidate and reload the whole month |
@@ -1214,7 +1248,7 @@ changing the day carry over a sensible time of day:
 | Entry deleted | `onDeleteConfirmed` | reload `selectedDay` only |
 | Meal copied | `onCopyConfirmed` | reload `copyTargetDay` only, if its month is cached |
 | Settings sheet changed the meal types | `onMealTypesChanged` | meal types only |
-| Settings sheet changed a body-weight setting | `onAppSettingsChanged` | applies the new settings, no read |
+| Settings sheet changed a body-weight or daily-goal setting | `onAppSettingsChanged` | applies the new settings, no read |
 | Weight logged from the badge, returning from the weight history with changes | `onWeightsChanged` | clear `weightCache`, reload the selected day's weights |
 | Day changed / picked | `onDayChanged` / `onDaySelected` | cache hit, or load that month |
 | Calendar month paged | `onCalendarMonthChanged` | cache hit, or load that month |
@@ -1243,7 +1277,8 @@ A settings read that started before the user changed a setting is discarded when
 cannot overwrite the newer value (`DashboardViewModel.settingsChangeCount`).
 
 The weight circle is rendered inside `MacroSummaryView`, which the Dashboard shows only when the selected
-day has food entries, so on an empty day there is no circle, badge or route to the weight history.
+day has food entries. Without any, only today's empty state carries the circle and its badge; an empty past or
+future day has no circle, badge or route to the weight history.
 
 The weight state is guarded by five rules:
 
@@ -1265,7 +1300,8 @@ today's (`BodyWeightError.futureDay`) and not before 1 January 2026 (`BodyWeight
 device's current time zone, which `BodyWeightDayKey` shares with the fixture both clients run.
 
 On the weight history screen, paging forward stops at the current period (`canPageForward`), paging back at 1 January 2026
-(`canPageBack`, `Constants.BodyWeight.firstYear`) and changing the range (Week / Month / Year) returns to the current period. A failed delete keeps the entry
+(`canPageBack`, `Constants.BodyWeight.firstYear`). The screen opens on the period that contains the Dashboard's
+selected day, and changing the range (Week / Month / Year) goes back to the period that contains it. A failed delete keeps the entry
 and shows an alert. The Dashboard is told on `onDisappear`, and only if the screen deleted something.
 
 `onRefresh` and `onForeground` guard against a cold-launch race with `hasCompletedInitialLoad`:
@@ -1286,8 +1322,8 @@ does. There is no undo and no soft-delete flag: the document is gone, and the co
 is the only thing standing in front of that. Failure surfaces as
 `L10n.Dashboard.errorDeleteFailed` and the row stays.
 
-The delete lives on the Dashboard row only — `FoodConsumedDetail` (§ 4.5) edits an entry, it does
-not remove one.
+The same delete is also on the detail screen (§ 4.5): *Delete* in its overflow menu raises the same
+confirmation, calls the same use case, triggers the Dashboard's reload and closes the screen.
 
 This path did not exist when [design 0006](design/0006-own-daily-meals.md) was written, and its
 fourth argument for Variant A — *"Variant B would therefore let one tap deposit eight permanently
@@ -1302,8 +1338,8 @@ meal type through `AssignFoodMealTypeUseCase` — the same write the detail scre
 (§ 3.2), so `date` is never touched and the entry sorts by `date` inside the target section.
 
 - `onFoodMoved(food, to:)` does nothing when the entry already resolves to the target. Otherwise
-  it replaces the entry in the month cache slot keyed by the entry's own `date`, bumps
-  `moveFeedbackTrigger` (success haptic), then writes. There is no reload on success; on failure
+  it replaces the entry in the month cache slot keyed by the entry's own `date`, writes, and
+  after a successful write bumps `moveFeedbackTrigger` (success haptic). There is no reload on success; on failure
   the original entry is restored in the same slot and `errorMoveFailed` is shown.
 - Only sections with a meal type are drop targets; *Unassigned* is not, since that would mean
   clearing the pin. Moving across days is not possible.
@@ -1336,7 +1372,7 @@ what matters at the call sites:
 - Copy is disabled while a copy runs, during the success checkmark, and when the target is the
   source: the same calendar day as `selectedDay` and the same meal type id. An *Unassigned* source
   has no id, so every target differs from it.
-- On success the target day's month is invalidated, and reloaded if it is the month on display.
+- On success only the target day is reloaded, and only if its month is cached (§ 3.6).
   `selectedDay` never moves. On failure the box stays open and `alertItem` reports it.
 - There is no undo. A mistaken copy is removed one swipe at a time (§ 3.7).
 
@@ -1358,23 +1394,26 @@ whole, top to bottom, and it is identical on both clients:
 2. **Body weight** — *Show weight on overview* (toggle) and *Weight unit* (kg / lb segmented, shown
    even while the circle is off because it also sets the unit of the history screen and the export).
    A change is written through `mergeAsync`, reverts with an alert on failure and is passed to the
-   Dashboard by callback. Hidden in edit mode like everything below the meal layout. The section is
-   rendered, and the view model accepts a change, only when the Dashboard has read `settings/app`
-   successfully (`hasLoadedAppSettings`): every write sends both fields, so a change made over the
-   defaults of a failed read would overwrite the stored unit or switch. The section also holds the
-   *Daily goal* toggle ([design 0030](design/0030-daily-goals.md), `show_daily_goal`), which hides the goal
-   circle and everything that belongs to it and keeps the stored goal.
-3. **Other** — a row per action, all styled alike (title, trailing chevron):
+   Dashboard by callback. Hidden in edit mode like everything below the meal layout. This section and
+   *Daily goal* are rendered, and the view model accepts a change, only when the Dashboard has read `settings/app`
+   successfully (`hasLoadedAppSettings`): every write sends all the display settings, so a change made over the
+   defaults of a failed read would overwrite the stored values.
+3. **Daily goal** ([design 0030](design/0030-daily-goals.md)) — a toggle (`show_daily_goal`), which hides the goal
+   circle and everything that belongs to it and keeps the stored goal, and under it the toggles for the macro
+   progress bars (`show_goal_bars`) and percentages (`show_goal_percent`), both disabled while it is off.
+4. **Other** — a row per action, all styled alike (title, trailing chevron):
    - *Export* — pushes `ExportView` through `isExportPushed` (§ 8).
    - *Feedback* — opens a `mailto:` to the support address with the subject *Zpětná vazba* /
      *Feedback*, or an alert with a copyable address when no mail app handles it
      ([design 0018](design/0018-feedback-by-mail.md)). It needs no account, so it is
      available to anonymous users.
-4. **Support** — *Support development*, a row of its own styled differently from the *Other* rows
+   - *Rate Kalorie* — opens the platform store's review page and stops the Dashboard's review card
+     ([design 0035](design/0035-store-review-prompt.md)).
+5. **Support** — *Support development*, a row of its own styled differently from the *Other* rows
    (icon, subtitle). It pushes `SupportView` with three consumable tips bought through the store's
    billing ([design 0023](design/0023-support-development-tips.md)); it needs no account. The row is
    rendered only while `Constants.Tips.isEnabled` is `true`, which it is not yet.
-5. **Moderation** — *Pending review* and *Reports*, rendered only for a maintainer (§ 7.3).
+6. **Moderation** — *Pending review*, *Reports* and *Photo suggestions*, rendered only for a maintainer (§ 7.3, § 7.7).
 
 The account screen is a separate sheet reached from the Dashboard's account icon (§ 6.3); it holds
 identity only, and new general-purpose rows belong here rather than there.
@@ -1400,25 +1439,28 @@ programmatically goes wrong), [ADR 0051](adr/0051-the-default-personal-portion-n
 [ADR 0031](adr/0031-meal-type-pin-resolved-by-the-caller-not-the-save-use-case.md) (the meal-type
 picker on this screen, and why resolving its default moved out of `SaveFoodConsumedUseCase`),
 [ADR 0047](adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) (why an OpenFoodFacts item can arrive with one portion and in
-millilitres, so the picker preselects that portion and the measure).
+millilitres, so the picker preselects that portion and the measure),
+[ADR 0016](adr/0016-logged-entries-rescale-from-their-own-stored-values.md) (why a logged entry rescales from its own stored values, § 4.4).
 
 ### 4.1 The path a food takes
 
 ```
 AddFoodSheet ──select──▶ FoodQuantity ──confirm──▶ SaveFoodConsumedUseCase ──▶ foodConsumed
                                                                                     │
-Dashboard ────tap────▶ FoodConsumedDetail ──save──▶ UpdateFoodConsumedUseCase ──────┘
-          └───swipe──▶ (confirm) ──────────────────▶ DeleteFoodConsumedUseCase ──────┘
+Dashboard ────tap────▶ FoodConsumedDetail ──save──▶ UpdateFoodConsumedUseCase ──────┤
+          │            └──menu──▶ (confirm) ─────▶ DeleteFoodConsumedUseCase ───────┤
+          └───swipe──▶ (confirm) ──────────────────▶ DeleteFoodConsumedUseCase ─────┘
 ```
 
 `AddFoodSheet` answers *which food* (§ 2). `FoodQuantity` answers *how much*, and is the only
-screen that writes a new entry. `FoodConsumedDetail` is the after-the-fact editor: it changes the
+screen that writes a new entry from a food (the Dashboard's section copy writes new entries from
+existing ones, § 3.8). `FoodConsumedDetail` is the after-the-fact editor: it changes the
 weight and, since [ADR 0022](adr/0022-meal-assignment-may-be-pinned-by-the-user.md), the meal type
 the entry is pinned to — its single Save button writes whichever of the two actually changed, so
 `meal_type_id` is emphatically **not** written only at logging time (§ 3.2). Removing an entry is
-not on that screen at all; it is a swipe on the Dashboard row (§ 3.7).
+a swipe on the Dashboard row or *Delete* in the detail screen's overflow menu (§ 3.7).
 
-Both quantity screens are assembled by `AddFoodSheetConfigurator.createView(date:…)`, which
+`FoodQuantity` is assembled by `AddFoodSheetConfigurator.createView(date:…)`, which
 takes the Dashboard's `selectedDay` and threads it down to `FoodQuantityViewModel.selectedDate`.
 That date is what the entry is stamped with — see § 3.5 for why its time-of-day matters.
 
@@ -1440,8 +1482,7 @@ created meal it is instead seeded from `meal.portions` in `init`, `unitOptions` 
 ([ADR 0033](adr/0033-created-meal-portions-editable-from-the-quantity-screen.md)). When
 `isPersonalPortionsAvailable` (a catalogue item or a created meal), the unit `Menu` gains a `Divider()` and a button
 (`L10n.FoodQuantity.buttonMyPortions`) that pushes `FoodPortionsManagerView` via
-`navigationDestination`, pre-filling the grams field with the screen's current `grams`. Pushing
-rather than sheeting means it now follows the same pushed-not-sheeted pattern § 7.3 describes
+`navigationDestination`. Pushing rather than sheeting means it now follows the same pushed-not-sheeted pattern § 7.3 describes
 instead of being the one exception to it; it shares the *same* `FoodQuantityViewModel` rather than
 owning one.
 See [design 0008](design/0008-food-portions.md) for the write-once/editable split
@@ -1449,12 +1490,14 @@ between a canonical portion (authored once, in `AddFoodSheetView`'s new-food for
 editor) and a personal one. Frequency-derived quick-add amounts are the still-unbuilt other half
 of the same `TODO.md` line.
 
-Both call sites of `PortionInputRow` — `FoodPortionsSection.swift`'s canonical-portion rows and
-`FoodPortionsManagerView.swift`'s personal-portion rows — draw their own full-width `Rectangle`
+Both portion editors — `FoodPortionsSection.swift`'s canonical-portion rows and
+`FoodPortionsManagerView.swift`'s personal-portion drafts — show `PortionInputRow` through
+`PortionDraftListView`, which draws its own full-width `Rectangle`
 separator between rows instead of the system default: `.listRowSeparator(.hidden)` alone does not
 reliably suppress it on this List, and the default separator's inset is asymmetric (aligned to
-the row's leading content, flush on the trailing edge) rather than spanning the row evenly. Each
-row's `listRowInsets` widens at the edges for a visual separation.
+the row's leading content, flush on the trailing edge) rather than spanning the row evenly. The
+manager's read-only rows draw the same kind of separator themselves. The edge rows'
+`listRowInsets` widen for a visual separation.
 
 `FoodPortionsManagerView` deliberately mirrors the portions editor of *Build your own meal*
 (`FoodPortionsSection`). Saved personal portions are listed read-only, followed by
@@ -1464,7 +1507,7 @@ running keeps the rows),
 deleting the last draft re-seeds an empty one, and a successful save removes the saved and the empty rows,
 keeping any row typed or changed while it ran and re-seeding an empty one if none is left. The
 `+` button appends an empty draft and is disabled until *every* draft has a name and grams
-(`arePortionDraftsComplete`); the navigation-bar Save is enabled as soon as *at least one* draft is
+(`PortionDraftAddSection`); the navigation-bar Save is enabled as soon as *at least one* draft is
 complete (`canSavePortionDrafts`), so a filled row stays savable after `+` has added an empty one
 below it. `onSavePersonalPortions` skips fully empty drafts but alerts on a half-filled one instead
 of dropping it silently, and writes all remaining drafts in one `setAsync`.
@@ -1645,22 +1688,27 @@ in § 5.2, which are `Android`.
 
 **Read first:** [design 0026](design/0026-minimum-supported-version.md) (the version gate in § 5.1),
 [ADR 0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md)
-(which of a food's two names is shown), [ADR 0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md)
+(which of a food's three names is shown), [ADR 0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md)
 (how a portion's name is shown), [ADR 0048](adr/0048-portion-names-have-slovak-forms.md)
 (the Slovak portion names and the language passed in), [ADR 0050](adr/0050-the-tinted-card-colour-is-opaque.md)
 (the tinted card colour in § 5.6),
 [ADR 0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) (which Android
 configuration changes keep the activity, § 5.1),
 [ADR 0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) (R8 in the Android
-release build and Crashlytics mapping files, § 5.2). Otherwise nothing: no design doc covers error presentation, localization or `Components/` —
-this area has never been designed up front, which is itself worth knowing.
+release build and Crashlytics mapping files, § 5.2),
+[ADR 0019](adr/0019-l10n-enum-over-the-string-catalogue.md) (the `L10n` enum over the string catalogue, § 5.3),
+[design 0027](design/0027-slovak-localisation.md) (Slovak as the third language, § 5.3),
+[design 0007](design/0007-crash-reporting-and-logging.md) (Crashlytics and `Log`, § 5.2),
+[ADR 0018](adr/0018-per-feature-error-alerts-with-no-global-handler.md) and
+[ADR 0020](adr/0020-alertitem-carries-an-optional-message.md) (per-feature error alerts, § 5.2). Otherwise nothing: no design doc covers error presentation, the `L10n` layer or `Components/` —
+those parts have never been designed up front, which is itself worth knowing.
 [design 0004](design/0004-shared-macro-calculation-module.md) and
 [design 0005](design/0005-meal-window-and-html-entity-decoding.md) cover only the KMP modules the
 extensions bridge to.
 
 ### 5.1 Application root
 
-`KalorieApp` renders one of three things off `AuthStateObserver.state`: a `ProgressView` while
+`KalorieApp` renders one of three things off `AuthStateObserver.state`: a `LoaderIndicator` while
 authentication resolves, the Dashboard once it is `.loaded`, or a full-screen error with a
 **Retry** button. Google's `onOpenURL` handler and the account-merge overlay hang off the loaded
 branch.
@@ -1709,8 +1757,7 @@ publishes `isUpdateRequired`, which starts as `false`. While it is `true` the ro
 `UpdateRequiredView` instead of the whole auth switch — loading, error, Dashboard and the merge
 overlay alike — so nothing behind it is reachable, and a block that arrives late replaces whatever
 is on screen. The view is a title, one sentence and a store button; on Android it draws its own
-`Surface` background, because the activity theme is light and the text colours follow the Material
-colour scheme.
+`Surface` background in the Material colour scheme, which the text colours follow.
 
 What is compared is the marketing version (iOS `CFBundleShortVersionString`, Android `versionName`),
 never the build number, component by component as integers with a missing component counting as 0.
@@ -1733,6 +1780,7 @@ Two conventions coexist, and the split is intentional:
 |---|---|---|
 | Root (auth) | `LoadingState.error(Error?)` rendered as a screen | Retry button |
 | Every feature | `@Published var alertItem: AlertItem?` + `.promptAlert(item:)` (Android: `PromptAlert(item)`) | Dismiss only |
+| The first load of the body weight history | `LoadingState.error` rendered as an error card | Retry button |
 
 [ADR 0018](adr/0018-per-feature-error-alerts-with-no-global-handler.md) records why there is no
 global handler. In practice a feature's `catch` does one of three things:
@@ -1740,13 +1788,15 @@ global handler. In practice a feature's `catch` does one of three things:
 - **switch over a typed error enum** and pick a specific message — `CreateFoodItemError` and
   `CreateMealTypeError` are the two use cases that make this possible;
 - **collapse to `L10n.Common.errorUnknown`** — the common case;
-- **swallow with `try?`** — thirteen call sites, mostly optional enrichment such as
-  `fetchFavouriteFoods()` on appear or `saveProfileIfNeeded` after sign-in.
+- **swallow with `try?`** — about seventy occurrences in `iOS/Kalorie`, a quarter of them lenient
+  decoding in `DailyGoalsDTO`; among use-case calls it marks optional enrichment such as
+  `(try? await fetchFoodItemByBarcode(...)) ?? []` in `NotificationsViewModel` and the moderation view models, or
+  `try? await fetchMealTypes()` in `FoodConsumedDetailViewModel`.
 
 `LoadingState<T>` is the shared state enum (`idle`, `loading`, `loaded(T)`, `error(Error?)`),
 with a `LoadingState<Void>.loaded` convenience for the many screens whose success carries no
-value. Features use `.idle` / `.loading` / `.loaded` and never `.error`; only the auth root uses
-the error case.
+value. Features use `.idle` / `.loading` / `.loaded`; the error case is used only by the auth root
+and by the body weight history, whose failed first load replaces the list with a retry card.
 
 `View.loader(_:)` is the shared busy indicator — a `LoaderIndicator` overlay plus
 `allowsHitTesting(!isLoading)`, so a loading screen is inert. It is only for the first load of a
@@ -1768,7 +1818,7 @@ mapping file that deobfuscates its stack traces
 
 ### 5.3 Localization
 
-One `Localizable.xcstrings` catalogue, source language `cs`, with `en` alongside — generated
+One `Localizable.xcstrings` catalogue, source language `cs`, with `en` and `sk` alongside — generated
 (see below) and reached exclusively through the hand-written `L10n` enum, per
 [ADR 0019](adr/0019-l10n-enum-over-the-string-catalogue.md). A second catalogue,
 `InfoPlist.xcstrings`, covers `Info.plist` keys the OS reads directly and that `L10n` cannot
@@ -1776,16 +1826,17 @@ reach — today just `NSCameraUsageDescription`, matched by key name rather than
 `L10n`.
 
 **Cross-platform:** the single source of truth for both clients is `localisation/strings.json` —
-`{ "<key>": { "cs": "…", "en": "…" } }`, edited by hand or by AI. `scripts/generate-strings.js`
-writes `Localizable.xcstrings` and Android's `values-cs/strings.xml` (`cs`) and `values/strings.xml`
-(`en`, the default for any other device language) from it; **none of the three is edited by hand**, and Xcode's own string extraction is off
+`{ "<key>": { "cs": "…", "en": "…", "sk": "…" } }`, edited by hand or by AI. `scripts/generate-strings.js`
+writes `Localizable.xcstrings` and Android's `values-cs/strings.xml` (`cs`), `values-sk/strings.xml`
+(`sk`) and `values/strings.xml` (`en`, the default for any other device language) from it; **none of the
+four is edited by hand**, and Xcode's own string extraction is off
 (`SWIFT_EMIT_LOC_STRINGS = NO` on the app target) so a build cannot rewrite the generated catalogue.
 A key therefore has the same name on both platforms whether or not the Android screen using it exists
 yet, and a string only Android needs is still added to the source. Placeholders are written iOS-style
 (`%@` for a string, `%lld` for an integer) and kept verbatim in the catalogue; the Android output
 converts them to positional `%1$s` / `%1$d`. Keys must match `[a-z][A-Za-z0-9_]*` (an Android resource
-name), and the generator fails on a key missing `cs` or `en`, an unknown language, an empty text, or
-leading or trailing whitespace Android would drop. Plurals and per-device variations are not
+name), and the generator fails on a key missing `cs`, `en` or `sk`, an unknown language, an empty
+text, or leading or trailing whitespace Android would drop. Plurals and per-device variations are not
 supported; the first string that needs one has to extend the generator. In `scripts/`, `npm run
 generate-strings` writes the files and `npm run check-strings` fails when any of them is stale — CI
 runs the latter.
@@ -1831,7 +1882,11 @@ follows the device locale, including the Czech comma.
 
 ### 5.4 Components
 
-`Components/` holds nine small view types, split into two groups by naming:
+`Components/` holds about forty-five shared view types (plus `Helpers/`). The groups below name the
+original core of it, not every file; the later additions — `PrimaryButton`, `HintCard`, `PromptCard`,
+`GoalRingView`, `BadgeButton`, `ButtonSectionHeader`, the food photo views, the portion draft rows, the
+nutrition label scanner views and the illustrations — are described in the sections of the features they
+serve:
 
 - **`Base*`** — generic primitives with no domain knowledge: `BaseButton`, `BaseImage`
   (+ `Helpers/BaseImageName`, an enum of the SF Symbol / asset names in use),
@@ -1842,8 +1897,8 @@ follows the device locale, including the Czech comma.
   (a logged entry: name over weight, calories on the trailing edge), `MacroDonutView`, `FavouriteButton`,
   `DismissToolbarItem`.
 
-Every one carries a `#Preview`, which is where most of the project's sample `FoodItemDomain`
-values live.
+Most of them carry a `#Preview`, which is where most of the project's sample `FoodItemDomain`
+values live; fourteen do not (wrappers, modifiers and UIKit bridges among them).
 
 **Badges are exempt from the minimum hit area.** The small badges layered over a Dashboard circle (the
 weight badge and the goal "i" badge, `BadgeButton` at 28 pt) are tapped at their visual size. Neither the
@@ -1910,7 +1965,7 @@ in light and dark mode alike.
 | Prompt card text field | the system's `secondarySystemGroupedBackground` | `secondaryGroupedBackground`, the same values |
 | Macros | `Protein`, `Carbs`, `Fat` | `protein`, `carbs`, `fat` |
 | Status | `Success`, `Hint`, `Warning`, `Error` | `success`, `hint`, `warning`, `error` |
-| Favourite heart, barcode collision | `Favourite`, `Collision` | none — the Material scheme's `error` |
+| Favourite heart, barcode collision | `Favourite`, `Collision` | none — the heart is `error`, the collision note the Material scheme's `tertiary` |
 
 - **The tinted card colour is opaque**, so a card looks the same on a screen, on a sheet and over a dimmed
   screen. It is never a translucent accent
@@ -1949,10 +2004,12 @@ second provider, identity collisions), [design 0025](design/0025-linking-a-secon
 [ADR 0003](adr/0003-separate-auth-command-provider.md),
 [ADR 0004](adr/0004-migrate-usecase-exposes-two-methods.md),
 [ADR 0005](adr/0005-no-shared-sign-in-provider-abstraction.md),
-[ADR 0006](adr/0006-google-sign-in-identity-collisions.md). Both design docs are frozen at
-2026-08-07/08 and predate three things this section covers that exist only in the code: the
-re-auth guard in front of account deletion (§ 6.3), the `Log.warning`/`Log.error` calls in `try?`
-branches (§ 6.4), and Google session clearing (§ 6.1).
+[ADR 0006](adr/0006-google-sign-in-identity-collisions.md), [design 0015](design/0015-account-deletion-web-page.md)
+(the account-deletion web page Google Play requires, beside § 6.3). Designs 0001 and 0002 are frozen at
+2026-08-07/08 and predate two things this section covers: the
+re-auth guard in front of account deletion (§ 6.3) and the `Log.warning`/`Log.error` calls in `try?`
+branches (§ 6.4). Design 0025 later covers only which
+provider re-authenticates and the Apple token revocation.
 
 ### 6.1 Reading vs. mutating auth state
 
@@ -1960,7 +2017,7 @@ branches (§ 6.4), and Google session clearing (§ 6.1).
 `displayName`, `linkedProviderKinds`, `currentSessionProviderKind()` and
 `currentAuthenticationDate()` — all derived straight from `Auth.auth().currentUser`. `AuthCommandProviderProtocol` (`AuthCommandProvider.swift`) holds every
 mutation: `link`, `signIn`, `reauthenticate`, `signOut`, `updateDisplayName`,
-`deleteCurrentUser`. The split exists so the eight persistence use cases that only ever need a
+`deleteCurrentUser`, `revokeAppleToken`. The split exists so the persistence use cases that only ever need a
 `userId` keep depending on the narrow read-only protocol instead of carrying auth mutations they
 never call — see [ADR 0003](adr/0003-separate-auth-command-provider.md).
 
@@ -1986,7 +2043,8 @@ protocol over `GIDSignIn.sharedInstance.signOut()`, used only by `SignOutUseCase
 Firebase forgetting the user does not make the Google SDK forget its cached session, and design
 0002 requires that signing out actually offers the account chooser again.
 
-`ReauthenticateUseCase`, added 2026-09-01 and covered by neither design doc, is a third consumer of
+`ReauthenticateUseCase`, added 2026-09-01 and not covered by designs 0001 and 0002 (design 0025
+describes its provider choice), is a third consumer of
 the same two adapters: it re-runs the provider of the current session (`currentSessionProviderKind()`,
 or the only linked provider when the session provider is not linked), then feeds the resulting credential to `authCommandProvider.reauthenticate(with:)`. See
 § 6.3 for why it exists.
@@ -2094,12 +2152,19 @@ and one `LinkOrMergeCredentialUseCase` into `SignOutUseCase`, both sign-in use c
 many use cases around one shared pair of providers. `AccountViewModel.State` is `idle` / `linking`
 / `deletingAccount`, driving the same `View.loader(_:)` overlay every other feature uses (§ 5.2).
 
+On a signed-in account the screen shows the display name with an info button. Its popover holds one tile per
+provider: a linked one carries a check mark, a missing one a *Link* pill that links it.
+
 Both sign-in handlers filter user cancellation before it reaches the generic alert path —
 `ASAuthorizationError.canceled` for Apple, `GIDSignInError.canceled` for Google — matching design
 0002's note that an unfiltered cancellation looks like a spurious failure every time the sheet is
 dismissed.
 
-`DeleteAccountUseCase.callAsFunction(skipDataWipe:)` checks `authProvider.currentAuthenticationDate()` — the `auth_time` of a force-refreshed ID token,
+On an account with Apple linked, `DeleteAccountUseCase` first re-authenticates with Apple, because
+revocation needs a fresh authorization code (Android: access token); it skips the age check below, and
+revokes the token after the wipe, before deleting the Auth user. A failed revocation is only logged.
+
+On any other account, `DeleteAccountUseCase.callAsFunction(skipDataWipe:)` checks `authProvider.currentAuthenticationDate()` — the `auth_time` of a force-refreshed ID token,
 the value the server judges `requiresRecentLogin` by; `metadata.lastSignInDate` is not updated by a
 reauthentication, so the guard kept firing after the user signed in again — against
 `Constants.Auth.recentLoginThreshold` (4 minutes) **before** touching Firestore, and throws
@@ -2121,7 +2186,8 @@ not the kind of correctness problem an orphaned collection would be.
 `AccountViewModel.onReauthenticateConfirmed` is what turns the guard into a usable flow: it shows
 an alert naming the reauthenticate button, calls `ReauthenticateUseCase` (§ 6.1) — which resigns in
 through whichever provider is already linked — and on success calls `performDelete()` again with
-`isDataAlreadyWiped` carried over from the first attempt. Neither design doc describes any of this;
+`isDataAlreadyWiped` carried over from the first attempt. Designs 0001 and 0002 do not describe any of
+this, and design 0025 only the provider it re-authenticates with;
 it was added afterward specifically to close the gap the guard above exposes.
 
 ### 6.4 What error handling does differently here
@@ -2166,9 +2232,9 @@ validation fixture the submission and approval paths share with the rules.
 
 ### 7.1 What exists
 
-Ten submission/moderation use cases plus the ticket ones (reports, photo suggestions, notifications — § 7.6, § 7.7), all `FirestoreDataProviderProtocol` +
-`AuthProviderProtocol` except `FetchMaintainerClaimUseCase` (§ 7.3, which touches `FirebaseAuth`
-directly and takes neither):
+Nine submission/moderation use cases plus the ticket ones (reports, photo suggestions, notifications — § 7.6, § 7.7). Most take
+`FirestoreDataProviderProtocol` and `AuthProviderProtocol`; `FetchMaintainerClaimUseCase` (§ 7.7) takes no data
+provider and `FetchHasPendingNotificationsUseCase` takes no auth provider:
 
 | Use case | Does |
 |---|---|
@@ -2180,7 +2246,7 @@ directly and takes neither):
 | `ApproveSubmissionUseCase` | re-reads the submission to guard against a concurrent edit (ADR 0029), calls `CreateFoodItemUseCase` (§ 2.6), then deletes the submission |
 | `RejectSubmissionUseCase` | overwrites the submission with `status: rejected` and a reason — `setAsync` replaces, so every other field is resent unchanged; a denied write is re-read to tell "already resolved" apart from "resubmitted since review" (ADR 0029) |
 | `UpdateFoodItemUseCase` | the maintainer's correction of an existing `foodItems` entry; same `FoodItemValidation`, no existence check |
-| `FetchMaintainerClaimUseCase` | reads the `maintainer` custom claim via `getIDTokenResult()` |
+| `FetchMaintainerClaimUseCase` | reads the `maintainer` custom claim through `AuthProviderProtocol.maintainerClaim`, cached (§ 7.7) |
 | `SubmitFoodItemReportUseCase` | validates the reason, writes a new pending ticket under a generated id with the app `locale` (§ 7.6) |
 | `FetchMyFoodItemReportUseCase` | the caller's **pending** report for one barcode (equality query, limit 1) — the *already reported* check |
 | `FetchFoodItemReportsUseCase` | the maintainer's queue: pending reports, newest first, no page limit |
@@ -2204,8 +2270,10 @@ reduced by `FoodPhotoProcessing` (square crop, 1080 px, JPEG 0.7, EXIF dropped).
 (camera with its permission prompt, or the library), processing and the failure alerts live in one
 `foodPhotoSource` modifier, which `FoodPhotoPicker` and the photo-suggestion pill (§ 7.7) share. Submit, resubmit,
 withdraw and approve all go through `FoodItemSubmissionWriter` and the Upload/DeleteFoodPhoto use
-cases, so the order is always: validate → upload → Firestore write → on failure delete the just
-uploaded object, on success delete the replaced one. A missing photo raises `photoMissing`, a Storage
+cases. Submit and resubmit share `FoodItemSubmissionWriter`: validate → upload → Firestore write → on
+failure delete the just uploaded object, on success delete the replaced one. Approve uploads its own catalogue
+copy first, then re-reads the submission, creates the item and deletes the submission with its photo; withdraw
+deletes the document and then the photo. A missing photo raises `photoMissing`, a Storage
 failure `photoUploadFailed`; both have their own alert instead of the generic one. Approve and the
 catalogue editor write `catalogPhotos`, and `DeleteAccountUseCase` lists and deletes the user's
 `submissionPhotos` first and aborts when that listing fails, so the deletion can be retried.
@@ -2215,7 +2283,7 @@ empty search — their own always-visible section, `mySubmissions`, fetched once
 alongside favourites and created meals. `FoodItemRow.submissionStatus` renders the *pending* /
 *rejected* marker. Tapping a **pending** row behaves like any other result (logs it, via the
 ordinary quantity screen); tapping a **rejected** row calls `onSelectRejectedSubmission`, which
-pre-fills `formInput` from `FoodItemFormInput(item:)`, shows the rejection reason as a banner, and
+pre-fills `formInput` from `FoodItemFormInput(submission:)`, shows the rejection reason as a banner, and
 routes the next save through `UpdateMySubmissionUseCase` instead of `SubmitFoodItemUseCase`.
 
 Logging a food that points at a pending or rejected submission needs no special case: `foodConsumed`
@@ -2231,12 +2299,12 @@ populated in `onAppear()` from `FetchMaintainerClaimUseCase`, a plain `Bool` wit
 a **UI gate, not a defence**: the rules in § 1.6 are what actually restrict a write, exactly as
 design 0009 requires.
 
-`ModerationConfigurator` assembles four pushed (not sheeted) views, all reached through
+`ModerationConfigurator` assembles the pushed (not sheeted) views, all reached through
 `NavigationLink`s inside `SettingsView`'s existing `NavigationStack`, matching how
-`MyCreatedMealEditorView` is pushed from a created meal's quantity screen (its pencil button) rather than sheeted. The queue and the
-reports screen (§ 7.6) are two separate, sibling `NavigationLink`s in `SettingsView`'s maintainer
-section — not one nested inside the other — since a report row means something different from a
-submission row and goes somewhere else:
+`MyCreatedMealEditorView` is pushed from a created meal's quantity screen (its pencil button) rather than sheeted. The queue,
+the reports screen (§ 7.6) and the photo suggestions screen (§ 7.7) are three sibling `NavigationLink`s in
+`SettingsView`'s maintainer section — none nested inside another — since a row of each means something different
+and goes somewhere else:
 
 - **`ModerationQueueView`** — `FetchPendingSubmissionsUseCase`'s list, each row concurrently
   checked against `FetchFoodItemByBarcodeUseCase` so an already-collided barcode shows a marker
@@ -2253,6 +2321,8 @@ submission row and goes somewhere else:
   deferred here, since canonical portions were write-once purely for lack of an `update` rule. Also
   reachable with a barcode already supplied — see § 7.6.
 - **`ModerationReportsView`** (§ 7.6) — the report queue, one row per pending ticket.
+- **`ModerationPhotoSuggestionsView`** (§ 7.7) — the photo suggestion queue; a row pushes
+  `ModerationPhotoSuggestionView`.
 
 ### 7.4 What this does not do
 
@@ -2268,7 +2338,8 @@ see § 7.6.
 
 [Design 0010](design/0010-nutrition-label-photo-prefill.md), including its *camera-first flow*
 and *live scan on both clients* revisions, drives the recognition pipeline from a live camera on all
-three screens (`AddFoodSheetView`'s new-item tab, `ModerationReviewView`, `ModerationCatalogueEditorView`).
+three screens (`AddFoodSheetView`'s new-item tab, `ModerationReviewView`, `ModerationCatalogueEditorView`;
+the editor offers no scan when it is opened from a report).
 The pipeline lives in `Core/NutritionLabelRecognition/`: live text items become
 `[RecognizedTextLine]`, `NutritionLabelParser` turns the EU-regulation nutrition declaration into a
 `NutritionLabelReading` through a multilingual keyword dictionary, tried two ways: row/column
@@ -2289,7 +2360,8 @@ still-at-default rule as every other field. See
 portions), grounded against the OCR text and never overriding a value either pass already found.
 
 **The new-item tab is camera-first.** `AddFoodSheetMode.newItem` opens on a capture prompt, not a
-form — there is no manual-entry path for a brand-new item. The prompt's state comes from
+form. A secondary *add manually* button, shown in every camera state, opens the same review form empty
+([design 0013](design/0013-catalogue-item-without-barcode.md)). The prompt's state comes from
 `CameraAuthorizationProviderProtocol.status` (`Core/Camera/`), a three-state-plus-unsupported
 `CameraAccess` read from `AVCaptureDevice.authorizationStatus(for: .video)` and
 `DataScannerViewController.isSupported`, refreshed on every `scenePhase` → `.active` transition the
@@ -2318,8 +2390,8 @@ came back. `AddFoodSheetViewModel` additionally tracks whether a capture succeed
 review screen only from the cover's own `onDismiss`, not at capture time — pushing while the cover
 is still animating out is dropped by SwiftUI. The fields a photo actually changed are tracked as a
 `Set<FoodItemFormField>` and passed to `FoodItemFormSections` (`Components/`, wrapping
-`FoodPortionsSection` then a name field, an optional barcode row, the scan button and
-`FoodItemFormFields` in that order), which bolds those fields' values
+`FoodPortionsSection`, the name fields, an optional barcode row, the photo picker, the optional scan button
+and `FoodItemFormFields` in that order), which bolds those fields' values
 (`FloatingLabelTextField` / `BaseDoubleTextField` both take an `isHighlighted` flag) until the user
 edits them — detected by wrapping each field's `Binding` rather than `.onChange`, since `.onChange`
 would also fire for the merge's own programmatic write and immediately clear the mark it had just

@@ -1,6 +1,6 @@
 # 0040. Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2; either-name matching superseded by [0042](0042-search-matches-the-displayed-name-only.md)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-06
 

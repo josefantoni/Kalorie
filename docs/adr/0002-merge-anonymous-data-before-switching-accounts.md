@@ -1,6 +1,6 @@
 # 0002. Merge anonymous data before switching accounts, not after
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.2
 - **Scope:** Cross-platform
 - **Date:** 2026-08-07
 

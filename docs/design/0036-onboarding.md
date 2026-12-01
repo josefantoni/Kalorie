@@ -1,6 +1,6 @@
 # Design: Onboarding
 
-- **Status:** Draft
+- **Status:** Implemented in `d079094f` (iOS) and `503039ec` (Android)
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-11-26
 

@@ -10,7 +10,7 @@ is neither a plan nor a description of reality.
 
 | Document | Written | Lifecycle | Lives in |
 |---|---|---|---|
-| **Design doc** | Before implementation | **Frozen** once merged to `main` — a historical record of why we built it this way; living until then. Only its **Status** line may change afterwards | `docs/design/` |
+| **Design doc** | Before implementation | **Frozen** once merged to `main` — a historical record of why we built it this way; living until then. Afterwards only its **Status** line, its **Outcome** section and a marked `iOS`-scoped update may change (below) | `docs/design/` |
 | **ADR** | When a decision is made | **Immutable** once merged to `main` — never edited except its **Status** line, only superseded by a newer ADR; editable until then | `docs/adr/` |
 | **Architecture overview** | While documenting or changing code | **Living** — the current state; wins over every ADR and design doc it contradicts | `docs/ARCHITECTURE.md` |
 | **Setup / runbook** | When manual configuration exists | **Living** — updated whenever the environment changes | `docs/SETUP.md` |
@@ -66,8 +66,8 @@ recorded in `ARCHITECTURE.md` only. So when the sources disagree:
 ### Marking a frozen document as outdated
 
 A frozen document that no longer matches the current state is not rewritten, but it must not
-look current either. Its **Status** line is the one thing that may change after merge, and it
-points at what replaced it:
+look current either. Its **Status** line is the one thing that may change after merge to say so (beside a design
+doc's Outcome section and a marked `iOS`-scoped update, see above), and it points at what replaced it:
 
 ```markdown
 - **Status:** Implemented in `abc1234` — partly outdated, current state: ARCHITECTURE § 3.4
@@ -166,7 +166,8 @@ artefact, which is more process than a project this size can keep honest.
 ```markdown
 # Design: <Title>
 
-- **Status:** Draft | Approved | Implemented in `<commit>` | Partly outdated, current state: ARCHITECTURE § <n> | Superseded by <link>
+- **Status:** Draft | Approved | Implemented in `<commit>` | Superseded by <link>
+  (append ` — partly outdated, current state: ARCHITECTURE § <n>` or ` — superseded in part by <link>` once later work changes it)
 - **Scope:** Backend | Cross-platform | iOS  (list all that apply)
 - **Date:** YYYY-MM-DD
 
@@ -204,7 +205,8 @@ the document.
 ```markdown
 # NNNN. <Decision, phrased as a statement>
 
-- **Status:** Accepted | Partly outdated, current state: ARCHITECTURE § <n> | Superseded (in part) by <link>
+- **Status:** Accepted | Superseded by <link>
+  (append ` — partly outdated, current state: ARCHITECTURE § <n>` or ` — superseded in part by <link>` once later work changes it)
 - **Scope:** Backend | Cross-platform | iOS
 - **Date:** YYYY-MM-DD
 
@@ -226,101 +228,103 @@ understanding why.
 
 | Document | Covers |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Living description of what exists, area by area. Currently: data layer and Firestore model; food search and catalogue; dashboard and meal types; food entry flow; cross-cutting concerns. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Living description of what exists, area by area. Currently: data layer and Firestore model; food search and catalogue; dashboard and meal types; food entry flow; cross-cutting concerns; authentication; catalogue moderation; data export. |
 
 ### Design docs
 
 | # | Title | Status | Scope |
 |---|---|---|---|
-| [0001](design/0001-user-authentication.md) | User authentication | Implemented | Backend, Cross-platform, iOS |
-| [0002](design/0002-google-sign-in.md) | Google sign-in as a second provider | Implemented | Cross-platform, iOS |
-| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented | Backend, Cross-platform, iOS |
-| [0004](design/0004-shared-macro-calculation-module.md) | Shared macro calculation module (Kotlin Multiplatform) | Implemented | Cross-platform, iOS |
-| [0005](design/0005-meal-window-and-html-entity-decoding.md) | Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform) | Implemented | Cross-platform, iOS |
-| [0006](design/0006-own-daily-meals.md) | My created meals | Implemented | Backend, Cross-platform, iOS |
-| [0007](design/0007-crash-reporting-and-logging.md) | Crash reporting and structured logging | Implemented | iOS |
-| [0008](design/0008-food-portions.md) | Food portions | Implemented | Backend, Cross-platform, iOS |
-| [0009](design/0009-catalogue-moderation.md) | Catalogue moderation | Implemented | Backend, Cross-platform, iOS |
-| [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented | iOS |
-| [0011](design/0011-food-measure-grams-or-millilitres.md) | A food measured in grams or millilitres | Implemented | Backend, Cross-platform, iOS |
-| [0012](design/0012-report-incorrect-catalogue-data.md) | Reporting incorrect data on a catalogue item | Implemented | Backend, Cross-platform, iOS |
+| [0001](design/0001-user-authentication.md) | User authentication | Implemented, partly outdated | Backend, Cross-platform, iOS |
+| [0002](design/0002-google-sign-in.md) | Google sign-in as a second provider | Implemented, superseded in part by design 0025 and ADR 0045, partly outdated | Cross-platform, iOS |
+| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented, partly outdated | Backend, Cross-platform, iOS |
+| [0004](design/0004-shared-macro-calculation-module.md) | Shared macro calculation module (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
+| [0005](design/0005-meal-window-and-html-entity-decoding.md) | Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
+| [0006](design/0006-own-daily-meals.md) | My created meals | Implemented, partly outdated | Backend, Cross-platform, iOS |
+| [0007](design/0007-crash-reporting-and-logging.md) | Crash reporting and structured logging | Implemented, superseded in part by ADR 0053 | iOS, Android |
+| [0008](design/0008-food-portions.md) | Food portions | Implemented, partly outdated, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
+| [0009](design/0009-catalogue-moderation.md) | Catalogue moderation | Implemented, partly outdated | Backend, Cross-platform, iOS |
+| [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented, superseded in part by design 0013 | Cross-platform |
+| [0011](design/0011-food-measure-grams-or-millilitres.md) | A food measured in grams or millilitres | Implemented, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
+| [0012](design/0012-report-incorrect-catalogue-data.md) | Reporting incorrect data on a catalogue item | Implemented, superseded in part by design 0033 | Backend, Cross-platform, iOS |
 | [0013](design/0013-catalogue-item-without-barcode.md) | Manual entry of a catalogue item without a barcode | Implemented | Backend, Cross-platform, iOS |
-| [0014](design/0014-data-export.md) | Exporting consumed food to PDF or Excel | Implemented | Cross-platform, iOS |
-| [0016](design/0016-copy-meal-to-another-window.md) | Copying a meal to another window and day | Implemented | Cross-platform, iOS, Android |
+| [0014](design/0014-data-export.md) | Exporting consumed food to PDF or Excel | Implemented, partly outdated | Cross-platform, iOS |
+| [0015](design/0015-account-deletion-web-page.md) | Account deletion web page for Google Play | Implemented, superseded in part by design 0033 | Backend |
+| [0016](design/0016-copy-meal-to-another-window.md) | Copying a meal to another window and day | Implemented, superseded in part by ADR 0041 | Cross-platform, iOS, Android |
 | [0017](design/0017-sign-in-spotlight.md) | Sign-in spotlight | Implemented | Cross-platform, iOS, Android |
+| [0018](design/0018-feedback-by-mail.md) | Feedback by mail | Implemented | Cross-platform, iOS, Android |
 | [0019](design/0019-alcoholic-drink-accuracy-hint.md) | Alcoholic-drink accuracy hint | Implemented | Backend, Cross-platform, iOS, Android |
-| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented | Backend, Cross-platform, iOS, Android |
-| [0021](design/0021-privacy-policy.md) | Privacy policy | Proposed | Cross-platform, Backend, iOS, Android |
-| [0022](design/0022-food-photos.md) | Food photos | Approved | Backend, Cross-platform, iOS, Android |
-| [0023](design/0023-support-development-tips.md) | Support development with in-app tips | Proposed | Cross-platform, iOS, Android |
-| [0024](design/0024-move-entry-between-meals-by-drag.md) | Moving a logged entry to another meal by dragging it | Implemented | Cross-platform, iOS, Android |
-| [0025](design/0025-linking-a-second-sign-in-provider.md) | Linking a second sign-in provider to one account | Approved | Cross-platform, iOS, Android |
-| [0026](design/0026-minimum-supported-version.md) | Minimum supported version | Approved | Backend, Cross-platform, iOS, Android |
-| [0027](design/0027-slovak-localisation.md) | Slovak localisation | Proposed | Cross-platform |
-| [0028](design/0028-body-weight-tracking.md) | Body weight tracking | Proposed | Cross-platform |
-| [0029](design/0029-catalogue-contribution-hint.md) | Catalogue contribution hint | Draft | Cross-platform, iOS, Android |
-| [0030](design/0030-daily-goals.md) | Daily goals | Draft | Cross-platform |
-| [0031](design/0031-community-product-photos-and-notification-bell.md) | Community product photos and the notification bell | Draft | Backend, Cross-platform, iOS |
-| [0032](design/0032-propagating-catalogue-changes.md) | Propagating catalogue name and photo changes into users' copies | Draft | Backend |
-| [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Draft | Backend, Cross-platform, iOS, Android |
-| [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Draft | Backend, Cross-platform, iOS, Android |
-| [0035](design/0035-store-review-prompt.md) | Store review prompt | Draft | Cross-platform, iOS, Android |
-| [0036](design/0036-onboarding.md) | Onboarding | Draft | Cross-platform, iOS, Android |
+| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented, superseded in part by ADR 0042 | Backend, Cross-platform, iOS, Android |
+| [0021](design/0021-privacy-policy.md) | Privacy policy | Implemented | Cross-platform, Backend, iOS, Android |
+| [0022](design/0022-food-photos.md) | Food photos | Implemented, superseded in part by design 0031 and ADR 0049 | Backend, Cross-platform, iOS, Android |
+| [0023](design/0023-support-development-tips.md) | Support development with in-app tips | Proposed, implemented and switched off | Cross-platform, iOS, Android |
+| [0024](design/0024-move-entry-between-meals-by-drag.md) | Moving a logged entry to another meal by dragging it | Implemented, partly outdated | Cross-platform, iOS, Android |
+| [0025](design/0025-linking-a-second-sign-in-provider.md) | Linking a second sign-in provider to one account | Implemented, partly outdated | Cross-platform, iOS, Android |
+| [0026](design/0026-minimum-supported-version.md) | Minimum supported version | Implemented | Backend, Cross-platform, iOS, Android |
+| [0027](design/0027-slovak-localisation.md) | Slovak localisation | Implemented, superseded in part by ADR 0048 and design 0034 | Cross-platform |
+| [0028](design/0028-body-weight-tracking.md) | Body weight tracking | Implemented, partly outdated | Cross-platform |
+| [0029](design/0029-catalogue-contribution-hint.md) | Catalogue contribution hint | Implemented, superseded in part by ADR 0050, partly outdated | Cross-platform, iOS, Android |
+| [0030](design/0030-daily-goals.md) | Daily goals | Implemented, partly outdated | Cross-platform |
+| [0031](design/0031-community-product-photos-and-notification-bell.md) | Community product photos and the notification bell | Implemented, superseded in part by design 0033 and ADR 0049 | Backend, Cross-platform, iOS, Android |
+| [0032](design/0032-propagating-catalogue-changes.md) | Propagating catalogue name and photo changes into users' copies | Implemented, superseded in part by design 0034 | Backend |
+| [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Implemented | Backend, Cross-platform, iOS, Android |
+| [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Implemented, partly outdated | Backend, Cross-platform, iOS, Android |
+| [0035](design/0035-store-review-prompt.md) | Store review prompt | Implemented, superseded in part by ADR 0050 | Cross-platform, iOS, Android |
+| [0036](design/0036-onboarding.md) | Onboarding | Implemented | Cross-platform, iOS, Android |
 | [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented | Cross-platform |
 
 ### Decision records
 
 | # | Decision | Status | Scope |
 |---|---|---|---|
-| [0001](adr/0001-anonymous-firebase-auth-as-device-identity.md) | Anonymous Firebase Auth as device identity | Accepted | Cross-platform |
-| [0002](adr/0002-merge-anonymous-data-before-switching-accounts.md) | Merge anonymous data before switching accounts | Accepted | Cross-platform |
+| [0001](adr/0001-anonymous-firebase-auth-as-device-identity.md) | Anonymous Firebase Auth as device identity | Partly outdated | Cross-platform |
+| [0002](adr/0002-merge-anonymous-data-before-switching-accounts.md) | Merge anonymous data before switching accounts | Partly outdated | Cross-platform |
 | [0003](adr/0003-separate-auth-command-provider.md) | Separate auth command provider from read-only auth provider | Accepted | iOS |
 | [0004](adr/0004-migrate-usecase-exposes-two-methods.md) | MigrateAnonymousDataUseCase exposes two methods | Accepted | iOS |
-| [0005](adr/0005-no-shared-sign-in-provider-abstraction.md) | Each sign-in provider gets its own use case, with no shared abstraction | Accepted | iOS |
-| [0006](adr/0006-google-sign-in-identity-collisions.md) | A user reaching an existing account through the other provider is steered to it, with no override | Accepted | Cross-platform |
+| [0005](adr/0005-no-shared-sign-in-provider-abstraction.md) | Each sign-in provider gets its own use case, with no shared abstraction | Partly outdated | iOS |
+| [0006](adr/0006-google-sign-in-identity-collisions.md) | A user reaching an existing account through the other provider is steered to it, with no override | Superseded in part by 0045 | Cross-platform |
 | [0007](adr/0007-derive-missing-energy-kj-from-macros.md) | Missing energyKJ is derived from macros, not defaulted to 0 | Accepted | Cross-platform |
 | [0008](adr/0008-dates-as-epoch-seconds-not-firestore-timestamp.md) | Dates are stored as epoch seconds, not as a Firestore `Timestamp` | Accepted | Backend, Cross-platform |
-| [0009](adr/0009-denormalised-nutrition-snapshots.md) | Nutrition values are denormalised into every collection that references a food | Accepted | Backend, Cross-platform |
-| [0010](adr/0010-client-assigned-integer-meal-type-ids.md) | Meal type IDs are integers assigned by the client | Superseded | Backend, Cross-platform |
+| [0009](adr/0009-denormalised-nutrition-snapshots.md) | Nutrition values are denormalised into every collection that references a food | Superseded in part by 0049 | Backend, Cross-platform |
+| [0010](adr/0010-client-assigned-integer-meal-type-ids.md) | Meal type IDs are integers assigned by the client | Superseded in part by 0021 | Backend, Cross-platform |
 | [0011](adr/0011-foodItems-writable-by-any-authenticated-client.md) | `foodItems` is writable by any authenticated client, pending the moderation flow | Superseded in part | Backend |
-| [0012](adr/0012-external-food-is-surfaced-never-imported.md) | OpenFoodFacts results are surfaced to the user, never imported into the catalogue | Accepted | Cross-platform |
-| [0013](adr/0013-prefix-search-over-lowercased-name-fields.md) | Catalogue search is a Firestore prefix range over pre-lowercased name fields | Superseded in part | Backend, Cross-platform |
+| [0012](adr/0012-external-food-is-surfaced-never-imported.md) | OpenFoodFacts results are surfaced to the user, never imported into the catalogue | Superseded in part by 0023 | Cross-platform |
+| [0013](adr/0013-prefix-search-over-lowercased-name-fields.md) | Catalogue search is a Firestore prefix range over pre-lowercased name fields | Superseded in part, partly outdated | Backend, Cross-platform |
 | [0014](adr/0014-meal-assignment-by-time-of-day-only.md) | A food is assigned to a meal by time of day alone, never by calendar date | Superseded in part | Cross-platform |
 | [0015](adr/0015-dashboard-caches-a-month-and-derives-the-day.md) | The Dashboard fetches a whole month and derives every day view from it | Superseded by 0041 (invalidation only) | iOS |
-| [0016](adr/0016-logged-entries-rescale-from-their-own-stored-values.md) | A logged entry is rescaled from its own stored values, never from the catalogue | Accepted | Cross-platform |
+| [0016](adr/0016-logged-entries-rescale-from-their-own-stored-values.md) | A logged entry is rescaled from its own stored values, never from the catalogue | Partly outdated | Cross-platform |
 | [0017](adr/0017-optimistic-favourite-toggle-shared-by-protocol-extension.md) | Favourite toggling is an optimistic protocol extension, not a use case | Accepted | iOS |
-| [0018](adr/0018-per-feature-error-alerts-with-no-global-handler.md) | Errors are presented per feature as a dismissible alert, with no global handler | Accepted | iOS |
-| [0019](adr/0019-l10n-enum-over-the-string-catalogue.md) | Localized strings are reached through a hand-written `L10n` enum | Accepted | iOS |
-| [0020](adr/0020-alertitem-carries-an-optional-message.md) | `AlertItem` carries an optional message alongside its title | Accepted | iOS |
+| [0018](adr/0018-per-feature-error-alerts-with-no-global-handler.md) | Errors are presented per feature as a dismissible alert, with no global handler | Superseded in part by 0020, partly outdated | iOS |
+| [0019](adr/0019-l10n-enum-over-the-string-catalogue.md) | Localized strings are reached through a hand-written `L10n` enum | Partly outdated | iOS |
+| [0020](adr/0020-alertitem-carries-an-optional-message.md) | `AlertItem` carries an optional message alongside its title | Partly outdated | iOS |
 | [0021](adr/0021-meal-type-ids-are-uuids.md) | Meal type ids are UUIDs, assigned client-side at creation | Accepted | Backend, Cross-platform |
-| [0022](adr/0022-meal-assignment-may-be-pinned-by-the-user.md) | A logged food may be pinned to a meal type, overriding the time-of-day rule | Accepted | Backend, Cross-platform |
+| [0022](adr/0022-meal-assignment-may-be-pinned-by-the-user.md) | A logged food may be pinned to a meal type, overriding the time-of-day rule | Superseded in part | Backend, Cross-platform |
 | [0023](adr/0023-external-search-gate-includes-favourites-and-meals.md) | External search fallback gate description corrected — favourites and saved meals count as "found" | Accepted | Cross-platform |
-| [0024](adr/0024-token-array-field-for-whole-word-search.md) | A per-word prefix array closes the "second word" gap in catalogue search | Accepted | Backend, Cross-platform |
+| [0024](adr/0024-token-array-field-for-whole-word-search.md) | A per-word prefix array closes the "second word" gap in catalogue search | Partly outdated, superseded in part by 0040 and 0046 | Backend, Cross-platform |
 | [0025](adr/0025-food-item-kind-discriminates-entry-origin.md) | `food_item_kind` discriminates what `food_item_id` points to | Superseded in part by 0044 | Backend, Cross-platform |
 | [0026](adr/0026-js-backfill-duplicates-textkit-under-a-shared-fixture.md) | The JS backfill scripts' TextKit duplication is governed by a shared fixture | Superseded (Kotlin half) | Backend, Cross-platform |
-| [0027](adr/0027-catalogue-writes-require-a-maintainer-claim.md) | Catalogue writes require a maintainer claim, with user contributions queued for approval | Accepted | Backend, Cross-platform |
-| [0028](adr/0028-foodItemSubmissions-update-rule-validates-the-maintainer-branch.md) | The `foodItemSubmissions` update rule validates the maintainer branch too | Accepted | Backend |
-| [0029](adr/0029-submitted-at-guards-foodItemSubmissions-concurrency.md) | `submitted_at` guards against concurrent writes to a `foodItemSubmissions` document | Accepted | Backend, Cross-platform |
-| [0030](adr/0030-first-quantity-picker-option-is-the-preselected-unit.md) | The first quantity picker option is the preselected unit | Accepted | Cross-platform, iOS |
+| [0027](adr/0027-catalogue-writes-require-a-maintainer-claim.md) | Catalogue writes require a maintainer claim, with user contributions queued for approval | Partly outdated | Backend, Cross-platform |
+| [0028](adr/0028-foodItemSubmissions-update-rule-validates-the-maintainer-branch.md) | The `foodItemSubmissions` update rule validates the maintainer branch too | Partly outdated | Backend |
+| [0029](adr/0029-submitted-at-guards-foodItemSubmissions-concurrency.md) | `submitted_at` guards against concurrent writes to a `foodItemSubmissions` document | Partly outdated | Backend, Cross-platform |
+| [0030](adr/0030-first-quantity-picker-option-is-the-preselected-unit.md) | The first quantity picker option is the preselected unit | Superseded in part by 0051 | Cross-platform, iOS |
 | [0031](adr/0031-meal-type-pin-resolved-by-the-caller-not-the-save-use-case.md) | The meal-type pin is resolved by the caller, not by `SaveFoodConsumedUseCase` | Accepted | Cross-platform, iOS |
 | [0032](adr/0032-unknown-optional-nutrient-shown-as-dash-not-zero.md) | An unknown optional nutrient is displayed as a dash, never as zero or a hidden row | Accepted | Cross-platform |
 | [0033](adr/0033-created-meal-portions-editable-from-the-quantity-screen.md) | A created meal's portions can also be edited from the quantity screen | Accepted | iOS |
 | [0034](adr/0034-kotlin-toolchain-pinned-at-2.4.10-across-kmp-modules.md) | All KMP modules build with one Kotlin version, 2.4.10 | Superseded in part | Cross-platform, iOS |
 | [0035](adr/0035-meal-type-creation-rules-are-a-cross-platform-contract.md) | Meal-type creation rules — trimmed case-insensitive names, 30-minute minimum window — are a cross-platform contract | Accepted | Cross-platform |
-| [0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md) | The name shown for a food is chosen by device language at render time, never stored | Accepted | Cross-platform |
+| [0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md) | The name shown for a food is chosen by device language at render time, never stored | Partly outdated | Cross-platform |
 | [0037](adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md) | Shared KMP modules target iOS and JVM and are consumed by composite build | Accepted | Cross-platform |
 | [0038](adr/0038-android-client-mirrors-the-ios-architecture-natively.md) | The Android client is native Kotlin mirroring the iOS architecture, sharing only pure logic | Accepted | Android |
-| [0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) | Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures | Accepted | Cross-platform, Backend |
-| [0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) | Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters | Accepted | Backend, Cross-platform, iOS, Android |
+| [0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) | Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures | Partly outdated | Cross-platform, Backend |
+| [0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) | Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters | Partly outdated, superseded in part by 0042 | Backend, Cross-platform, iOS, Android |
 | [0041](adr/0041-dashboard-reloads-only-the-affected-day-after-a-write-or-foreground.md) | The Dashboard reloads only the affected day after a write or on returning to the foreground | Accepted | iOS, Android |
-| [0042](adr/0042-search-matches-the-displayed-name-only.md) | Search matches the displayed name only | Accepted | Cross-platform |
-| [0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md) | Portion names are localized and normalized at render time | Accepted | Cross-platform |
+| [0042](adr/0042-search-matches-the-displayed-name-only.md) | Search matches the displayed name only | Partly outdated | Cross-platform |
+| [0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md) | Portion names are localized and normalized at render time | Superseded in part by 0048 | Cross-platform |
 | [0044](adr/0044-external-favourites-are-upgraded-when-the-food-enters-the-catalogue.md) | An `external` food is upgraded to its catalogue version when it appears in `foodItems` | Accepted | Backend, Cross-platform |
 | [0045](adr/0045-signed-in-users-may-link-the-other-provider.md) | A signed-in user may link the other provider; existing named accounts are never merged | Accepted | Cross-platform |
 | [0046](adr/0046-search-words-are-trimmed-of-edge-punctuation.md) | Search words are trimmed of edge punctuation, not split on it | Accepted | Cross-platform |
 | [0047](adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) | OpenFoodFacts `serving_quantity` sets one portion and the measure | Accepted | Cross-platform |
-| [0048](adr/0048-portion-names-have-slovak-forms.md) | Portion names have Slovak forms and follow the app's resolved language | Accepted | Cross-platform |
-| [0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) | Catalogue names and photos propagate into users' copies | Accepted | Backend |
+| [0048](adr/0048-portion-names-have-slovak-forms.md) | Portion names have Slovak forms and follow the app's resolved language | Superseded in part by design 0034 | Cross-platform |
+| [0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) | Catalogue names and photos propagate into users' copies | Superseded in part by design 0034 | Backend |
 | [0050](adr/0050-the-tinted-card-colour-is-opaque.md) | The tinted card colour is opaque and the same on both platforms | Accepted | Cross-platform |
 | [0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md) | The default personal portion never replaces a typed amount | Accepted | Cross-platform |
 | [0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) | The Android activity is not recreated on rotation or a theme change | Accepted | Android |

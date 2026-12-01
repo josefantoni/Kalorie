@@ -1,6 +1,6 @@
 # 0022. A logged food may be pinned to a meal type, overriding the time-of-day rule
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [0031](0031-meal-type-pin-resolved-by-the-caller-not-the-save-use-case.md) (the save use case no longer resolves the pin)
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-09-03
 

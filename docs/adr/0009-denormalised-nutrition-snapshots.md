@@ -1,6 +1,6 @@
 # 0009. Nutrition values are denormalised into every collection that references a food
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [0049](0049-catalogue-names-and-photos-propagate-into-users-copies.md) (the snapshots' names and photos now propagate)
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-08-27
 

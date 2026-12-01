@@ -1,6 +1,6 @@
 # 0020. `AlertItem` carries an optional message alongside its title
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated (alert presentation), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 5.2
 - **Scope:** iOS
 - **Date:** 2026-09-02
 

@@ -1,6 +1,6 @@
 # Design: Feedback by mail
 
-- **Status:** Implemented in `d4743eb` (iOS) and `9412489` (Android)
+- **Status:** Implemented
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-09-28
 

@@ -1,6 +1,6 @@
 # 0039. Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 2.2, § 2.6
 - **Scope:** Cross-platform, Backend
 - **Date:** 2026-09-24
 

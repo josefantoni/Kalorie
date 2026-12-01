@@ -1,6 +1,6 @@
 # 0030. The first quantity picker option is the preselected unit
 
-- **Status:** Accepted
+- **Status:** Accepted — step 2 superseded in part by [0051](0051-the-default-personal-portion-never-replaces-a-typed-amount.md)
 - **Scope:** Cross-platform (the array-order invariant below), iOS (the picker and the default)
 - **Date:** 2026-09-17
 

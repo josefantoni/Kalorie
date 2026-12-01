@@ -1,6 +1,6 @@
 # Design: Minimum supported version
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-21
 

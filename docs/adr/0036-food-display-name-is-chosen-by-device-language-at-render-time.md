@@ -1,6 +1,6 @@
 # 0036. The name shown for a food is chosen by device language at render time
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2, § 5.3
 - **Scope:** Cross-platform
 - **Date:** 2026-09-20
 

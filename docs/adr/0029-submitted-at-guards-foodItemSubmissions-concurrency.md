@@ -1,6 +1,6 @@
 # 0029. `submitted_at` guards against concurrent writes to a `foodItemSubmissions` document
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated (the quoted `update` rule), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-09-13
 

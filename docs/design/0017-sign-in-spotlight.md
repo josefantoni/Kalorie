@@ -1,6 +1,6 @@
 # Design: Sign-in spotlight
 
-- **Status:** Implemented in `db586d4` (iOS) and `23f1087` (Android)
+- **Status:** Implemented
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-09-28
 

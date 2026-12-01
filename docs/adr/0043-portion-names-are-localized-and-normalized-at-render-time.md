@@ -1,6 +1,6 @@
 # 0043. Portion names are localized and normalized at render time
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [0048](0048-portion-names-have-slovak-forms.md) (the `czech` parameter)
 - **Scope:** Cross-platform
 - **Date:** 2026-10-13
 

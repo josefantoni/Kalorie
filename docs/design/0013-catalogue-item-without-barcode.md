@@ -1,6 +1,6 @@
 # Design: Manual entry of a catalogue item without a barcode
 
-- **Status:** Implemented in `5f9b57a`
+- **Status:** Implemented
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-09-18
 

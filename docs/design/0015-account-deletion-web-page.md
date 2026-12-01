@@ -1,6 +1,6 @@
 # Design: Account deletion web page for Google Play
 
-- **Status:** Proposed
+- **Status:** Implemented in `79401e88` — superseded in part by [design 0033](0033-user-notifications-for-own-reports-and-photos.md) (reports are anonymised on account deletion, not deleted)
 - **Scope:** Backend
 - **Date:** 2026-09-26
 

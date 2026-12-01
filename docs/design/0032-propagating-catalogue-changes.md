@@ -1,6 +1,6 @@
 # Design: Propagating catalogue name and photo changes into users' copies
 
-- **Status:** Draft
+- **Status:** Implemented in `fddc2923` — superseded in part by [design 0034](0034-slovak-catalogue-names.md) (`sk_name` propagates too)
 - **Scope:** Backend
 - **Date:** 2026-11-08
 

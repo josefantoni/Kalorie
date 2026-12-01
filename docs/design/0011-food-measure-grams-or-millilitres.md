@@ -1,6 +1,6 @@
 # Design: A food measured in grams or millilitres
 
-- **Status:** Implemented
+- **Status:** Implemented — superseded in part by [ADR 0047](../adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) (OpenFoodFacts items in millilitres)
 - **Scope:** Backend, Cross-platform, iOS
 
 ## Context and scope

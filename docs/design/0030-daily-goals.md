@@ -1,6 +1,6 @@
 # Design: Daily goals
 
-- **Status:** Draft
+- **Status:** Implemented in `e685366a` (iOS) and `21e67b40` (Android) — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.3
 - **Scope:** Cross-platform
 - **Date:** 2026-11-06
 

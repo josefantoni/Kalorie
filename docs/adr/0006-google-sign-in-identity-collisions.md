@@ -1,6 +1,6 @@
 # 0006. A user reaching an existing account through the other provider is steered to it, with no override
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [0045](0045-signed-in-users-may-link-the-other-provider.md)
 - **Scope:** Cross-platform
 - **Date:** 2026-08-10
 

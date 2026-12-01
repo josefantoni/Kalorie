@@ -1,6 +1,6 @@
 # Design: Copying a meal to another window and day
 
-- **Status:** Implemented in `61d142c`, `2a70f12`, `9f3ff79` (iOS) and `9f405ef` (Android)
+- **Status:** Implemented — superseded in part by [ADR 0041](../adr/0041-dashboard-reloads-only-the-affected-day-after-a-write-or-foreground.md) (the reload after a copy)
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-09-28
 

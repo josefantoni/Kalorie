@@ -1,6 +1,6 @@
 # Design: Shared macro calculation module (Kotlin Multiplatform)
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 4.4
 - **Scope:** Cross-platform, iOS
 - **Date:** 2026-08-12
 

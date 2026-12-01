@@ -1,6 +1,6 @@
 # 0028. The `foodItemSubmissions` update rule validates the maintainer branch too
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated (the quoted `update` rule, both branches, and the barcode-only `data.id` check), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6
 - **Scope:** Backend
 - **Date:** 2026-09-12
 
