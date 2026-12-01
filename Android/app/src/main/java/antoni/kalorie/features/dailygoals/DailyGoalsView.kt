@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,7 +68,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.AnnotatedString
@@ -85,6 +83,7 @@ import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.BadgeButton
+import antoni.kalorie.components.CheckboxRow
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.NumericRowTextField
 import antoni.kalorie.components.PrimaryButton
@@ -335,6 +334,7 @@ private fun SaveGoalButton(viewModel: DailyGoalsViewModel, modifier: Modifier, o
     viewModel.heightCm.collectAsState().value
     viewModel.weightKilograms.collectAsState().value
     viewModel.activityLevel.collectAsState().value
+    viewModel.isMuscleFocused.collectAsState().value
     viewModel.isSaving.collectAsState().value
     viewModel.isKcalOutsideRangeAccepted.collectAsState().value
 
@@ -369,7 +369,7 @@ private fun CurrentGoalSection(viewModel: DailyGoalsViewModel, kcalFocusRequeste
                 Block(verticalSpacing = 12.dp) {
                     ValueRow(stringResource(R.string.goals_estimate_expenditure), kcalString(currentEstimate.expenditure))
                     ValueRow(stringResource(R.string.goals_estimate_bmr), kcalString(currentEstimate.basalRate))
-                    BulletCaption(stringResource(R.string.goals_estimate_disclaimer))
+                    BulletCaption(AnnotatedString(stringResource(R.string.goals_estimate_disclaimer)))
                 }
                 SectionCardDivider()
                 Block(verticalSpacing = 10.dp) {
@@ -425,11 +425,17 @@ private fun CurrentGoalSection(viewModel: DailyGoalsViewModel, kcalFocusRequeste
                     onTextChange = viewModel::onFatTextChanged,
                     onStep = { viewModel.onStep(GoalMacro.FAT, it) },
                 )
+                BulletCaption(
+                    editableHintText(stringResource(R.string.goals_editableHint), MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
                 if (viewModel.isPercentSumInvalid) {
                     Text(boldMarkedText(stringResource(R.string.goals_error_percentSum)), style = MaterialTheme.typography.bodySmall, color = AppColors.error)
                 }
                 if (gramsKcal != null) {
-                    BulletCaption(stringResource(R.string.goals_gramsKcal, NumberFormat.getIntegerInstance().format(gramsKcal.roundToInt())))
+                    BulletCaption(
+                        AnnotatedString(stringResource(R.string.goals_gramsKcal, NumberFormat.getIntegerInstance().format(gramsKcal.roundToInt()))),
+                    )
                 }
             }
         }
@@ -444,6 +450,12 @@ private fun boldMarkedText(text: String): AnnotatedString = buildAnnotatedString
             append(part)
         }
     }
+}
+
+private fun editableHintText(text: String, markerColor: Color): AnnotatedString = buildAnnotatedString {
+    append(text)
+    val marker = text.indexOf('*')
+    if (marker >= 0) addStyle(SpanStyle(color = markerColor), marker, marker + 1)
 }
 
 @Composable
@@ -550,6 +562,7 @@ private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
     val isStoredCollapsed by viewModel.isActivityCollapsed.collectAsState()
     val isCollapsed = isCollapsible && isStoredCollapsed
     val activityLevel by viewModel.activityLevel.collectAsState()
+    val isMuscleFocused by viewModel.isMuscleFocused.collectAsState()
     val levels = GoalActivityLevel.entries
 
     SectionGroup(
@@ -582,6 +595,13 @@ private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
                         }
                     }
                 }
+                CheckboxRow(
+                    title = stringResource(R.string.goals_muscleFocus),
+                    isChecked = isMuscleFocused,
+                    titleStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    onCheckedChange = viewModel::onMuscleFocusChanged,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
             }
         }
     }
@@ -640,6 +660,7 @@ private fun KcalRow(viewModel: DailyGoalsViewModel, focusRequester: FocusRequest
                     .width(120.dp)
                     .focusRequester(focusRequester)
                     .onFocusChanged { if (!it.isFocused) viewModel.onKcalEditingEnded() },
+                isMarkedEditable = true,
                 suffix = {
                     Text(stringResource(R.string.common_unit_kcal), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
@@ -666,30 +687,13 @@ private fun KcalOutsideRangeSection(viewModel: DailyGoalsViewModel, range: IntRa
                 )
                 Text(stringResource(R.string.goals_kcalOutsideVariants_advice), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider(color = Color.Black.copy(alpha = 0.2f))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = isAccepted,
-                            role = Role.Checkbox,
-                            onValueChange = { viewModel.onKcalOutsideRangeAcceptanceToggled() },
-                        )
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.goals_kcalOutsideVariants_accept),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Checkbox(
-                        checked = isAccepted,
-                        onCheckedChange = null,
-                        colors = CheckboxDefaults.colors(checkedColor = Color.Black, uncheckedColor = Color.Black, checkmarkColor = AppColors.warning),
-                    )
-                }
+                CheckboxRow(
+                    title = stringResource(R.string.goals_kcalOutsideVariants_accept),
+                    isChecked = isAccepted,
+                    titleStyle = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    onCheckedChange = { viewModel.onKcalOutsideRangeAcceptanceToggled() },
+                    colors = CheckboxDefaults.colors(checkedColor = Color.Black, uncheckedColor = Color.Black, checkmarkColor = AppColors.warning),
+                )
             }
         }
     }
@@ -720,6 +724,7 @@ private fun MacroRow(
             onValueChange = { onTextChange(sanitizeDecimalInput(it)) },
             modifier = Modifier.width(64.dp),
             textAlign = TextAlign.Center,
+            isMarkedEditable = true,
         )
         BadgeButton(
             icon = Icons.Filled.Add,
@@ -836,10 +841,14 @@ private fun Caption(text: String) {
 }
 
 @Composable
-private fun BulletCaption(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun BulletCaption(text: AnnotatedString, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
         Box(modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-        Caption(text)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 

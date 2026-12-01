@@ -104,6 +104,7 @@ class DailyGoalsUseCasesTest {
             sex = GoalSex.FEMALE,
             birthYear = 1990,
             activityLevel = GoalActivityLevel.VERY_HIGH,
+            isMuscleFocused = true,
         )
         val history = DailyGoalHistory(listOf(goal))
         val json = Json.encodeToString(DailyGoalsDTO.serializer(), DailyGoalsDTO(history))
@@ -113,10 +114,11 @@ class DailyGoalsUseCasesTest {
     @Test
     fun dto_wrongTypedFieldReadsAsAbsentAndKeepsTheEntry() {
         val json = """{"goals":[
-            {"valid_from":"2026-01-01","kcal_goal":2000,"birth_year":1990.5,"weight_kg":80},
+            {"valid_from":"2026-01-01","kcal_goal":2000,"birth_year":1990.5,"weight_kg":80,"is_muscle_focused":"true"},
             {"valid_from":"2026-02-01","kcal_goal":1800}]}"""
         val history = decode(json).asDomain()
         assertEquals(listOf("2026-01-01", "2026-02-01"), history.entries.map { it.validFrom })
+        assertNull(history.entries[0].isMuscleFocused)
         assertEquals(2000.0, history.entries[0].kcalGoal)
         assertNull(history.entries[0].birthYear)
         assertEquals(80.0, history.entries[0].weightKg)
@@ -275,6 +277,7 @@ class DailyGoalsUseCasesTest {
             heightCm = 170.0,
             weightKg = 65.0,
             activityLevel = GoalActivityLevel.MODERATE,
+            isMuscleFocused = true,
         )
         dataProvider.stubbedDocument = dto(saved)
         val history = sut(DailyGoalDomain.ended(""))
@@ -283,6 +286,7 @@ class DailyGoalsUseCasesTest {
         assertEquals(1990, profile.birthYear)
         assertEquals(170.0, profile.heightCm)
         assertEquals(GoalActivityLevel.MODERATE, profile.activityLevel)
+        assertEquals(true, profile.isMuscleFocused)
         assertNull(profile.kcalGoal)
     }
 

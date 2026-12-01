@@ -24,8 +24,10 @@ import antoni.kalorie.core.utils.Log
 import antoni.kalorie.macrokit.energyShares
 import antoni.kalorie.macrokit.gramsFromKcal
 import antoni.kalorie.macrokit.gramsKcalDiffersFromGoal
+import antoni.kalorie.macrokit.isLosingGoal
 import antoni.kalorie.macrokit.referenceKcal
 import antoni.kalorie.macrokit.roundedToHundred
+import antoni.kalorie.macrokit.suggestedSplit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +77,8 @@ class DailyGoalsViewModel(
     val weightKilograms: StateFlow<Double?> = _weightKilograms
     private val _activityLevel = MutableStateFlow<GoalActivityLevel?>(null)
     val activityLevel: StateFlow<GoalActivityLevel?> = _activityLevel
+    private val _isMuscleFocused = MutableStateFlow(false)
+    val isMuscleFocused: StateFlow<Boolean> = _isMuscleFocused
     private val _selectedVariantIndex = MutableStateFlow(GoalEstimate.percentChanges.indexOf(0).coerceAtLeast(0).toDouble())
     val selectedVariantIndex: StateFlow<Double> = _selectedVariantIndex
     private val _estimate = MutableStateFlow<GoalEstimate?>(null)
@@ -109,6 +113,9 @@ class DailyGoalsViewModel(
     private var initialInputs: Inputs? = null
     private var isConvertingMacros = false
     private var hasPendingKcalRescale = false
+    private var suggestedPercentSplit: List<Double>? = null
+    private var isPercentSplitRescaled = false
+    private var hasSwitchedToGrams = false
     private var isWeightDefaulted = false
 
     // MARK: - Init
@@ -139,6 +146,7 @@ class DailyGoalsViewModel(
         _heightCm.value = profile?.heightCm?.roundToInt()
         _weightKilograms.value = profile?.weightKg
         _activityLevel.value = profile?.activityLevel ?: GoalActivityLevel.LIGHT
+        _isMuscleFocused.value = profile?.isMuscleFocused ?: false
         isBodyDataRemembered = profile?.sex != null && profile.birthYear != null && profile.heightCm != null && profile.weightKg != null
         isActivityRemembered = profile?.activityLevel != null
         _isBodyDataCollapsed.value = isBodyDataRemembered
@@ -164,6 +172,7 @@ class DailyGoalsViewModel(
         val heightCm: Int?,
         val weightKilograms: Double?,
         val activityLevel: GoalActivityLevel?,
+        val isMuscleFocused: Boolean,
     )
 
     private enum class MacroModeSwitchBlock {
@@ -185,6 +194,7 @@ class DailyGoalsViewModel(
             heightCm = _heightCm.value,
             weightKilograms = _weightKilograms.value,
             activityLevel = _activityLevel.value,
+            isMuscleFocused = _isMuscleFocused.value,
         )
 
     private val inputsAfterPendingRescale: Inputs
@@ -337,8 +347,12 @@ class DailyGoalsViewModel(
             val latest = fetchBodyWeights.upTo(now()).firstOrNull() ?: return
             if (_weightKilograms.value == null || isWeightDefaulted) {
                 val wasUntouched = inputs == initialInputs
+                val previousKcalText = _kcalText.value
+                val wasSplitUntouched = isPercentSplitUntouched
+                val isKcalFollowingDefaultWeight = isWeightDefaulted && matchingVariantIndex != null
                 setWeightKilograms(latest.kilograms)
-                initialInputs = if (wasUntouched) inputs else initialInputs?.copy(weightKilograms = latest.kilograms)
+                if (isKcalFollowingDefaultWeight) onVariantSelected(_selectedVariantIndex.value.toInt())
+                if (wasUntouched) initialInputs = inputs else adoptWeightPrefill(previousKcalText, wasSplitUntouched)
                 isWeightDefaulted = false
             }
         } catch (error: CancellationException) {
@@ -373,13 +387,19 @@ class DailyGoalsViewModel(
     }
 
     fun onBirthYearChanged(year: Int?) {
+        if (year == _birthYear.value) return
+        syncSelectedVariant()
         _birthYear.value = year
         updateEstimate()
+        onVariantSelected(_selectedVariantIndex.value.toInt())
     }
 
     fun onHeightChanged(cm: Int?) {
+        if (cm == _heightCm.value) return
+        syncSelectedVariant()
         _heightCm.value = cm
         updateEstimate()
+        onVariantSelected(_selectedVariantIndex.value.toInt())
     }
 
     fun onActivityLevelChanged(newValue: GoalActivityLevel?) {
@@ -389,6 +409,13 @@ class DailyGoalsViewModel(
         if (newValue == oldValue) return
         updateEstimate()
         onVariantSelected(_selectedVariantIndex.value.toInt())
+    }
+
+    fun onMuscleFocusChanged(isMuscleFocused: Boolean) {
+        if (isMuscleFocused == _isMuscleFocused.value) return
+        _isMuscleFocused.value = isMuscleFocused
+        if (!hasActiveGoal) adoptMuscleFocusPrefill()
+        overwriteWithSuggestedSplit()
     }
 
     fun onMacroModeChanged(mode: GoalMacroMode) {
@@ -404,6 +431,7 @@ class DailyGoalsViewModel(
         _rejectedMacroMode.value = null
         rejectedMacroModeBlock = null
         gramsSplitAnchor = null
+        if (mode == GoalMacroMode.GRAMS) hasSwitchedToGrams = true
         val isKcalFollowingGrams = mode == GoalMacroMode.GRAMS && isPercentSumInvalid
         isConvertingMacros = true
         try {
@@ -449,15 +477,15 @@ class DailyGoalsViewModel(
 
     fun onWeightTapped() {
         if (_weightKilograms.value == null) {
-            setWeightKilograms(Constants.BodyWeight.DEFAULT_KILOGRAMS)
             isWeightDefaulted = true
+            changeWeight(Constants.BodyWeight.DEFAULT_KILOGRAMS)
         }
         isWeightPickerVisible.value = true
     }
 
     fun onWeightChanged(kilograms: Double) {
-        setWeightKilograms(kilograms)
         isWeightDefaulted = false
+        changeWeight(kilograms)
     }
 
     fun onBodyDataToggled() {
@@ -487,6 +515,7 @@ class DailyGoalsViewModel(
     fun onVariantSliderMoved(index: Int) {
         onVariantSelected(index)
         rebalanceInvalidPercentSplit()
+        applySuggestedSplit()
     }
 
     fun onVariantSelected(index: Int) {
@@ -520,6 +549,7 @@ class DailyGoalsViewModel(
             heightCm = _heightCm.value?.toDouble(),
             weightKg = _weightKilograms.value,
             activityLevel = _activityLevel.value,
+            isMuscleFocused = _isMuscleFocused.value,
         )
         val isWeightEdited = !isWeightDefaulted &&
             goal.weightKg?.let(unit::tenths) != initialInputs?.weightKilograms?.let(unit::tenths)
@@ -543,19 +573,23 @@ class DailyGoalsViewModel(
             if (!isConvertingMacros) hasPendingKcalRescale = true
         }
         clearResolvedMacroModeRejection()
+        applySuggestedSplit()
     }
 
     private fun setProteinText(text: String) {
+        if (text != _proteinText.value) isPercentSplitRescaled = false
         _proteinText.value = text
         macroTextDidChange()
     }
 
     private fun setCarbsText(text: String) {
+        if (text != _carbsText.value) isPercentSplitRescaled = false
         _carbsText.value = text
         macroTextDidChange()
     }
 
     private fun setFatText(text: String) {
+        if (text != _fatText.value) isPercentSplitRescaled = false
         _fatText.value = text
         macroTextDidChange()
     }
@@ -563,6 +597,13 @@ class DailyGoalsViewModel(
     private fun setWeightKilograms(kilograms: Double?) {
         _weightKilograms.value = kilograms
         updateEstimate()
+    }
+
+    private fun changeWeight(kilograms: Double) {
+        if (kilograms == _weightKilograms.value) return
+        syncSelectedVariant()
+        setWeightKilograms(kilograms)
+        onVariantSelected(_selectedVariantIndex.value.toInt())
     }
 
     private fun syncSelectedVariant() {
@@ -573,18 +614,100 @@ class DailyGoalsViewModel(
     private fun updateEstimate() {
         val hadEstimate = _estimate.value != null
         val previousRange = kcalRangeOfVariants
-        _estimate.value = GoalEstimate.make(
-            sex = _sex.value,
-            birthYear = _birthYear.value,
-            heightCm = _heightCm.value?.toDouble(),
-            weightKg = _weightKilograms.value,
-            activityLevel = _activityLevel.value,
-            currentYear = currentYear,
-        )
+        _estimate.value = makeEstimate(inputs)
         if (kcalRangeOfVariants != previousRange) _isKcalOutsideRangeAccepted.value = false
         if (!hadEstimate && _estimate.value != null && !hasActiveGoal && isKcalUntouchedPrefill) {
             onVariantSelected(_selectedVariantIndex.value.toInt())
         }
+        applySuggestedSplit()
+    }
+
+    private val isPercentSplitUntouched: Boolean
+        get() {
+            if (isPercentSplitRescaled) return false
+            val entered = listOf(protein, carbs, fat)
+            val defaults = listOf(DEFAULT_PROTEIN_PERCENT, DEFAULT_CARBS_PERCENT, DEFAULT_FAT_PERCENT)
+            return entered == defaults.map(::parse) || entered == suggestedPercentSplit
+        }
+
+    private fun applySuggestedSplit() {
+        if (isConvertingMacros || !isPercentSplitUntouched) return
+        val split = suggestedPrefillSplit(inputs) ?: return
+        suggestedPercentSplit = split
+        applyPercentTexts(split)
+    }
+
+    private fun suggestedPrefillSplit(inputs: Inputs): List<Double>? {
+        if (hasActiveGoal || hasSwitchedToGrams || _macroMode.value != GoalMacroMode.PERCENT) return null
+        return suggestedSplit(inputs)
+    }
+
+    private fun suggestedSplit(inputs: Inputs): List<Double>? {
+        val estimate = makeEstimate(inputs) ?: return null
+        val weightKg = inputs.weightKilograms ?: return null
+        val heightCm = inputs.heightCm ?: return null
+        val activityLevel = inputs.activityLevel ?: return null
+        val kcal = parse(inputs.kcalText)?.takeIf { it in SaveDailyGoalUseCase.KCAL_RANGE } ?: return null
+        return suggestedSplit(
+            weightKg = weightKg,
+            heightCm = heightCm.toDouble(),
+            activityLevel = activityLevel.shared,
+            isMuscleFocused = inputs.isMuscleFocused,
+            isLosing = isLosingGoal(kcal, estimate.variants.map { it.shared }),
+            kcal = kcal,
+        )
+    }
+
+    private fun makeEstimate(inputs: Inputs): GoalEstimate? = GoalEstimate.make(
+        sex = inputs.sex,
+        birthYear = inputs.birthYear,
+        heightCm = inputs.heightCm?.toDouble(),
+        weightKg = inputs.weightKilograms,
+        activityLevel = inputs.activityLevel,
+        currentYear = currentYear,
+    )
+
+    private fun adopt(split: List<Double>?, initial: Inputs): Inputs {
+        if (split == null) return initial
+        return initial.copy(proteinText = format(split[0]), carbsText = format(split[1]), fatText = format(split[2]))
+    }
+
+    private fun overwriteWithSuggestedSplit() {
+        val split = suggestedSplit(inputs) ?: return
+        val kcal = kcal ?: return
+        onKcalEditingEnded()
+        if (_macroMode.value == GoalMacroMode.PERCENT) {
+            applyPercentTexts(split)
+            if (hasActiveGoal) return
+            suggestedPercentSplit = split
+            isPercentSplitRescaled = false
+            return
+        }
+        gramsSplitAnchor = null
+        isConvertingMacros = true
+        try {
+            applyGramsTexts(kcal, split)
+        } finally {
+            isConvertingMacros = false
+        }
+    }
+
+    private fun adoptMuscleFocusPrefill() {
+        var initial = initialInputs ?: return
+        initial = initial.copy(isMuscleFocused = _isMuscleFocused.value)
+        if (_macroMode.value == GoalMacroMode.PERCENT) initial = adopt(suggestedSplit(initial), initial)
+        initialInputs = initial
+    }
+
+    private fun adoptWeightPrefill(previousKcalText: String, wasSplitUntouched: Boolean) {
+        var initial = initialInputs ?: return
+        initial = initial.copy(weightKilograms = _weightKilograms.value)
+        if (initial.kcalText == previousKcalText && _kcalText.value != previousKcalText) {
+            val variant = makeEstimate(initial)?.variants?.getOrNull(_selectedVariantIndex.value.toInt())
+            if (variant != null) initial = initial.copy(kcalText = format(variant.kcal.toDouble()))
+        }
+        if (wasSplitUntouched) initial = adopt(suggestedPrefillSplit(initial), initial)
+        initialInputs = initial
     }
 
     private val isKcalUntouchedPrefill: Boolean
@@ -628,13 +751,17 @@ class DailyGoalsViewModel(
         gramsSplitAnchor = shares
         isConvertingMacros = true
         try {
-            val (protein, carbs, fat) = gramsTexts(kcal, shares)
-            setProteinText(protein)
-            setCarbsText(carbs)
-            setFatText(fat)
+            applyGramsTexts(kcal, shares)
         } finally {
             isConvertingMacros = false
         }
+    }
+
+    private fun applyGramsTexts(kcal: Double, shares: List<Double>) {
+        val (protein, carbs, fat) = gramsTexts(kcal, shares)
+        setProteinText(protein)
+        setCarbsText(carbs)
+        setFatText(fat)
     }
 
     private fun gramsTexts(kcal: Double, shares: List<Double>): Triple<String, String, String> = Triple(
@@ -654,14 +781,16 @@ class DailyGoalsViewModel(
             return
         }
         applyRoundedPercentSplit(entered.map { it / sum * PERCENT_TOTAL })
+        isPercentSplitRescaled = true
     }
 
-    private fun applyRoundedPercentSplit(shares: List<Double>) {
-        val roundedShares = roundedToHundred(shares)
-        setProteinText(format(roundedShares[0]))
-        setCarbsText(format(roundedShares[1]))
-        setFatText(format(roundedShares[2]))
+    private fun applyPercentTexts(split: List<Double>) {
+        setProteinText(format(split[0]))
+        setCarbsText(format(split[1]))
+        setFatText(format(split[2]))
     }
+
+    private fun applyRoundedPercentSplit(shares: List<Double>) = applyPercentTexts(roundedToHundred(shares))
 
     private fun applyEstimateOrReferenceKcal() {
         if (_estimate.value != null) onVariantSelected(_selectedVariantIndex.value.toInt()) else applyReferenceKcal()

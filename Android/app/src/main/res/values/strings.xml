@@ -255,6 +255,7 @@
     <string name="goals_activity_veryHigh_detail">Physical job plus training</string>
     <string name="goals_button_end">End goal</string>
     <string name="goals_button_save">Set daily goal</string>
+    <string name="goals_editableHint">A value marked with * can be edited by hand.</string>
     <string name="goals_end_message">Tracking stops from today. Past days keep their goal, nothing is deleted.</string>
     <string name="goals_end_title">End goal tracking?</string>
     <string name="goals_error_kcalOutsideVariants">The recommended daily intake is %1$s to %2$s kcal, that is from −10 %% to +10 %%.</string>
@@ -287,6 +288,7 @@
     <string name="goals_macroMode_grams">Grams</string>
     <string name="goals_macroMode_percent">Split</string>
     <string name="goals_macro_percentOfGoal">%1$s of goal</string>
+    <string name="goals_muscleFocus">I train to build or keep muscle</string>
     <string name="goals_navigationTitle">Daily goal</string>
     <string name="goals_save_message">The goal applies from today. Past days keep their goal.</string>
     <string name="goals_save_title">Set daily goal?</string>

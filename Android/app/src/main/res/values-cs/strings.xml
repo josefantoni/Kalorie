@@ -255,6 +255,7 @@
     <string name="goals_activity_veryHigh_detail">Fyzická práce a trénink</string>
     <string name="goals_button_end">Ukončit cíl</string>
     <string name="goals_button_save">Nastavit denní cíl</string>
+    <string name="goals_editableHint">Hodnotu označenou * lze ručně editovat.</string>
     <string name="goals_end_message">Sledování skončí od dneška. Minulé dny si svůj cíl ponechají, nic se nesmaže.</string>
     <string name="goals_end_title">Ukončit sledování cíle?</string>
     <string name="goals_error_kcalOutsideVariants">Doporučený denní příjem je %1$s až %2$s kcal, tedy od −10 %% do +10 %%.</string>
@@ -287,6 +288,7 @@
     <string name="goals_macroMode_grams">Gramy</string>
     <string name="goals_macroMode_percent">Podíl</string>
     <string name="goals_macro_percentOfGoal">%1$s z cíle</string>
+    <string name="goals_muscleFocus">Cvičím, abych nabral/a nebo udržel/a svaly</string>
     <string name="goals_navigationTitle">Denní cíl</string>
     <string name="goals_save_message">Cíl bude platit od dneška. Minulé dny si svůj cíl ponechají.</string>
     <string name="goals_save_title">Nastavit denní cíl?</string>

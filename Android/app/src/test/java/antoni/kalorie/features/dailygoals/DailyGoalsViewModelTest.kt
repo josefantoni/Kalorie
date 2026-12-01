@@ -773,13 +773,13 @@ class DailyGoalsViewModelTest {
     }
 
     @Test
-    fun variantSliderReleased_afterBodyDataMovedTheThumb_appliesTheVariantUnderTheThumb() {
-        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT))))
+    fun variantSliderReleased_afterBodyDataMovedTheThumb_appliesTheVariantUnderTheThumb() = runTest {
+        val sut = makeSUTAwaitingTheLatestWeight(50.0)
         val variants = requireNotNull(sut.estimate.value).variants
         sut.onKcalTextChanged((variants[3].kcal + 10).toString())
         assertEquals(3.0, sut.selectedVariantIndex.value, 0.0)
 
-        sut.onWeightChanged(50.0)
+        sut.onAppear()
         val newVariants = requireNotNull(sut.estimate.value).variants
         assertTrue(requireNotNull(sut.kcal) > newVariants[4].kcal)
         assertEquals(4.0, sut.variantSliderPosition, 0.0)
@@ -983,14 +983,14 @@ class DailyGoalsViewModelTest {
     }
 
     @Test
-    fun kcalOutsideTheVariants_accepted_isClearedWhenBodyDataMovesTheRange() {
-        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT))))
+    fun kcalOutsideTheVariants_accepted_isClearedWhenBodyDataMovesTheRange() = runTest {
+        val sut = makeSUTAwaitingTheLatestWeight(120.0)
         val range = requireNotNull(sut.kcalRangeOfVariants)
         sut.onKcalTextChanged((range.first - 100).toString())
         sut.onKcalOutsideRangeAcceptanceToggled()
         assertTrue(sut.canSave)
 
-        sut.onWeightChanged(120.0)
+        sut.onAppear()
         assertNotEquals(range, sut.kcalRangeOfVariants)
         assertNotNull(sut.kcalRangeExceededByGoal)
         assertFalse(sut.isKcalOutsideRangeAccepted.value)
@@ -1186,13 +1186,58 @@ class DailyGoalsViewModelTest {
     }
 
     @Test
-    fun bodyDataCompleted_afterTypingKcal_keepsTheTypedKcal() {
+    fun bodyDataCompleted_afterTypingKcal_replacesItWithTheEstimate() {
         val sut = makeSUT()
         sut.onKcalTextChanged("1999")
         sut.onBirthYearChanged(1990)
         sut.onHeightChanged(180)
         sut.onWeightChanged(80.0)
-        assertEquals("1999", sut.kcalText.value)
+        assertEquals(sut.selectedVariantIndex.value.toInt(), sut.matchingVariantIndex)
+    }
+
+    @Test
+    fun bodyDataChange_overAnActiveGoalAndATypedKcal_appliesTheVariantUnderTheSlider() {
+        val changes = listOf<(DailyGoalsViewModel) -> Unit>(
+            { it.onWeightChanged(100.0) },
+            { it.onHeightChanged(190) },
+            { it.onBirthYearChanged(1970) },
+        )
+        for (change in changes) {
+            val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT))))
+            sut.onVariantSliderMoved(3)
+            sut.onKcalTextChanged((sut.kcalText.value.toInt() + 1).toString())
+            val previousKcals = sut.estimate.value?.variants?.map { it.kcal }
+
+            change(sut)
+
+            assertNotEquals(previousKcals, sut.estimate.value?.variants?.map { it.kcal })
+            assertEquals(3, sut.matchingVariantIndex)
+        }
+    }
+
+    @Test
+    fun weightMovedFromTheDefault_keepsMaintainingAndSuggestsNoLosingProtein() {
+        val sut = makeSUT()
+        sut.onBirthYearChanged(1990)
+        sut.onHeightChanged(180)
+        sut.onMuscleFocusChanged(true)
+        sut.onWeightTapped()
+
+        sut.onWeightChanged(100.0)
+
+        assertEquals("a goal left behind by the old weight would read as losing", 0, sut.selectedVariant?.percentChange)
+    }
+
+    @Test
+    fun onAppear_latestWeightReplacingTheTappedDefault_movesTheKcalWithIt() = runTest {
+        val sut = makeSUT(fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain("2026-11-01", 100.0))))
+        sut.onBirthYearChanged(1990)
+        sut.onHeightChanged(180)
+        sut.onWeightTapped()
+
+        sut.onAppear()
+
+        assertEquals(0, sut.selectedVariant?.percentChange)
     }
 
     @Test
@@ -1211,7 +1256,360 @@ class DailyGoalsViewModelTest {
         assertEquals("2400", makeSUT().kcalText.value)
     }
 
+    // MARK: - Suggested split
+
+    @Test
+    fun suggestedSplit_beforeTheEstimate_staysAtTheDefaultEvenWhenKcalChanges() {
+        val sut = makeSUT()
+        sut.onKcalTextChanged("1500")
+        sut.onWeightChanged(90.0)
+        assertEquals(listOf("20", "50", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_onceTheEstimateExists_followsWeightActivityAndKcal() {
+        val sut = makeSedentarySUT()
+        sut.onVariantSliderMoved(0)
+        assertEquals("1976", sut.kcalText.value)
+        assertEquals(listOf("21", "49", "30"), splitTexts(sut))
+
+        sut.onKcalTextChanged("1200")
+        assertEquals("a typed kcal goal does not lock the split", listOf("35", "35", "30"), splitTexts(sut))
+
+        sut.onActivityLevelChanged(GoalActivityLevel.VERY_HIGH)
+        sut.onKcalTextChanged("4000")
+        assertEquals(listOf("16", "54", "30"), splitTexts(sut))
+
+        sut.onWeightChanged(60.0)
+        assertEquals(4, sut.matchingVariantIndex)
+        assertEquals(listOf("14", "56", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_whileTheKcalGoalIsOutsideTheStorableRange_keepsTheLastSplit() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        for (text in listOf("", "400", "12000")) {
+            sut.onKcalTextChanged(text)
+            assertEquals(listOf("21", "49", "30"), splitTexts(sut))
+        }
+    }
+
+    @Test
+    fun suggestedSplit_afterAPercentIsStepped_isNotRecomputed() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        sut.onStep(GoalMacro.PROTEIN, direction = 1)
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("22", "49", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_afterAPercentIsTyped_isNotRecomputed() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        sut.onFatTextChanged("25")
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("21", "49", "25"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_afterSwitchingToGramsAndBack_isNotRecomputed() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        sut.onMacroModeChanged(GoalMacroMode.GRAMS)
+        sut.onMacroModeChanged(GoalMacroMode.PERCENT)
+        val split = splitTexts(sut)
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(split, splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_withAnActiveGoal_keepsTheSavedSplit() {
+        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT))))
+        sut.onActivityLevelChanged(GoalActivityLevel.VERY_HIGH)
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("20", "50", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_afterAnEndedGoalWithAProfile_isPrefilledWithoutCountingAsAChange() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(weightKg = 90.0, activityLevel = GoalActivityLevel.VERY_HIGH)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal, DailyGoalDomain.ended(validFrom = "2026-11-05"))))
+        assertNotEquals(listOf("20", "50", "30"), splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun suggestedSplit_prefilledByTheLatestWeight_doesNotCountAsAChange() = runTest {
+        val entry = DailyGoalDomain(
+            "2026-11-01",
+            sex = GoalSex.MALE,
+            birthYear = 1990,
+            heightCm = 180.0,
+            activityLevel = GoalActivityLevel.VERY_HIGH,
+        )
+        val sut = makeSUT(
+            history = DailyGoalHistory(listOf(entry)),
+            fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain("2026-10-01", 90.0))),
+        )
+        sut.onAppear()
+        assertNotEquals(listOf("20", "50", "30"), splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun suggestedSplit_afterAnEditedSplitIsRescaledOntoTheSuggestion_isNotRecomputed() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        sut.onStep(GoalMacro.CARBS, direction = 1)
+        sut.onVariantSliderMoved(0)
+        assertEquals(listOf("21", "49", "30"), splitTexts(sut))
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("21", "49", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_afterARescaledSplitIsSteppedBackToTheSuggestion_isRecomputedAgain() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("1976")
+        sut.onStep(GoalMacro.CARBS, direction = 1)
+        sut.onVariantSliderMoved(0)
+        sut.onStep(GoalMacro.CARBS, direction = 1)
+        sut.onStep(GoalMacro.CARBS, direction = -1)
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("35", "35", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun suggestedSplit_latestWeightArrivingAfterAKcalEdit_isNotAChangeOnceTheEditIsUndone() = runTest {
+        val entry = DailyGoalDomain(
+            "2026-11-01",
+            sex = GoalSex.MALE,
+            birthYear = 1990,
+            heightCm = 180.0,
+            activityLevel = GoalActivityLevel.SEDENTARY,
+        )
+        val fetch = SuspendedFetchBodyWeights(listOf(BodyWeightDomain("2026-10-01", 90.0)))
+        val sut = makeSUT(history = DailyGoalHistory(listOf(entry)), fetchBodyWeights = fetch)
+        val prefilledKcal = sut.kcalText.value
+        val job = launch { sut.onAppear() }
+        runCurrent()
+        sut.onKcalTextChanged("2200")
+        fetch.gate.complete(Unit)
+        job.join()
+        assertTrue(sut.canSave)
+
+        sut.onKcalTextChanged(prefilledKcal)
+        assertNotEquals(listOf("20", "50", "30"), splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun variantSliderMoved_withAMissingPercentAndAnEstimate_restoresTheSuggestedSplit() {
+        val sut = makeSedentarySUT()
+        sut.onFatTextChanged("")
+        sut.onVariantSliderMoved(0)
+        assertEquals(listOf("21", "49", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun muscleFocus_withoutAnActiveGoal_recomputesAnUntouchedSplit() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("2400")
+        assertEquals(listOf("17", "53", "30"), splitTexts(sut))
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("23", "47", "30"), splitTexts(sut))
+
+        sut.onMuscleFocusChanged(false)
+        assertEquals(listOf("17", "53", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun muscleFocus_withoutAnActiveGoal_overwritesAnEditedSplitWhichFollowsTheKcalAgain() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("2400")
+        sut.onFatTextChanged("25")
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("23", "47", "30"), splitTexts(sut))
+
+        sut.onKcalTextChanged("1200")
+        assertEquals(listOf("35", "35", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun muscleFocus_withoutAnActiveGoalInGramsMode_writesTheGrams() {
+        val sut = makeSedentarySUT()
+        sut.onKcalTextChanged("2400")
+        sut.onMacroModeChanged(GoalMacroMode.GRAMS)
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("138", "282", "80"), splitTexts(sut))
+        assertEquals("2400", sut.kcalText.value)
+    }
+
+    @Test
+    fun muscleFocus_withoutAnActiveGoal_isNotAnUnsavedChange() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(weightKg = 90.0)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal, DailyGoalDomain.ended(validFrom = "2026-11-05"))))
+        val before = splitTexts(sut)
+
+        sut.onMuscleFocusChanged(true)
+        assertNotEquals(before, splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_flippedWhileTheWeightIsEdited_isNotAChangeOnceTheEditIsUndone() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(weightKg = 90.0)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal, DailyGoalDomain.ended(validFrom = "2026-11-05"))))
+
+        sut.onWeightChanged(60.0)
+        sut.onMuscleFocusChanged(true)
+        sut.onWeightChanged(90.0)
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_flippedWhileTheKcalIsEmpty_isNotAChangeOnceTheKcalReturns() {
+        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT).copy(kcalGoal = null))))
+        val maintaining = sut.selectedVariantIndex.value.toInt()
+        sut.onKcalTextChanged("")
+
+        sut.onMuscleFocusChanged(true)
+        sut.onVariantSliderMoved(maintaining)
+
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun onAppear_latestWeightAfterAnActivityChange_isNotAChangeOnceTheActivityIsPutBack() = runTest {
+        val entry = DailyGoalDomain("2026-11-01", kcalGoal = null, sex = GoalSex.MALE, birthYear = 1990, heightCm = 180.0)
+        val sut = makeSUT(
+            history = DailyGoalHistory(listOf(entry)),
+            fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain("2026-10-01", 90.0))),
+        )
+        sut.onActivityLevelChanged(GoalActivityLevel.HIGH)
+
+        sut.onAppear()
+        sut.onActivityLevelChanged(GoalActivityLevel.LIGHT)
+
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun heightChange_recomputesAnUntouchedSplit() {
+        val sut = makeSedentarySUT()
+        sut.onVariantSliderMoved(0)
+
+        sut.onHeightChanged(160)
+        assertEquals(listOf("18", "52", "30"), splitTexts(sut))
+    }
+
+    @Test
+    fun muscleFocus_withAnActiveGoal_overwritesAnEditedSplitAndEnablesSave() {
+        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT, kcal = 2800.0))))
+        sut.onFatTextChanged("25")
+        sut.onCarbsTextChanged("55")
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("23", "47", "30"), splitTexts(sut))
+        assertTrue(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_withAnActiveGoalInGramsMode_writesTheGramsAndEnablesSave() {
+        val goal = profileGoal(GoalMacroMode.GRAMS, kcal = 2800.0).copy(proteinGrams = 150.0, carbsGrams = 325.0, fatGrams = 100.0)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal)))
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("161", "329", "93"), splitTexts(sut))
+        assertEquals("the suggestion follows the kcal goal, not the other way round", "2800", sut.kcalText.value)
+        assertTrue(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_ofASavedGoal_isCheckedAndNotAChange() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(isMuscleFocused = true)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal)))
+        assertTrue(sut.isMuscleFocused.value)
+        assertEquals(listOf("20", "50", "30"), splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_afterAnEndedGoal_isTakenFromTheProfileAndUsedByThePrefill() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(weightKg = 90.0, isMuscleFocused = true)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal, DailyGoalDomain.ended(validFrom = "2026-11-05"))))
+        val checked = splitTexts(sut)
+        assertTrue(sut.isMuscleFocused.value)
+
+        sut.onMuscleFocusChanged(false)
+        assertNotEquals(checked, splitTexts(sut))
+        assertFalse(sut.canSave)
+    }
+
+    @Test
+    fun muscleFocus_withAnActiveGoalWithoutAnEstimate_isStillAChange() {
+        val goal = profileGoal(GoalMacroMode.PERCENT).copy(birthYear = null)
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal)))
+
+        sut.onMuscleFocusChanged(true)
+        assertEquals(listOf("20", "50", "30"), splitTexts(sut))
+        assertTrue(sut.canSave)
+    }
+
+    @Test
+    fun save_storesTheMuscleFocus() = runTest {
+        val save = SaveDailyGoalRecorder()
+        val sut = makeSUT(
+            history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT, kcal = 2800.0))),
+            saveDailyGoal = save,
+        )
+        sut.onMuscleFocusChanged(true)
+
+        sut.onSaveTapped()
+        assertEquals(true, save.goals.last().isMuscleFocused)
+    }
+
+    @Test
+    fun activityChange_withAnActiveGoalAndMuscleFocus_leavesTheSplitAlone() {
+        val sut = makeSUT(history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT, kcal = 2800.0))))
+        sut.onMuscleFocusChanged(true)
+        val split = splitTexts(sut)
+
+        sut.onActivityLevelChanged(GoalActivityLevel.SEDENTARY)
+        assertEquals(split, splitTexts(sut))
+    }
+
     // MARK: - Helpers
+
+    private fun makeSedentarySUT(): DailyGoalsViewModel {
+        val sut = makeSUT(now = { Instant.ofEpochSecond(1_780_000_000) })
+        sut.onActivityLevelChanged(GoalActivityLevel.SEDENTARY)
+        sut.onBirthYearChanged(1986)
+        sut.onHeightChanged(180)
+        sut.onWeightChanged(90.0)
+        return sut
+    }
+
+    private fun makeSUTAwaitingTheLatestWeight(kilograms: Double): DailyGoalsViewModel {
+        val sut = makeSUT(
+            history = DailyGoalHistory(listOf(profileGoal(GoalMacroMode.PERCENT).copy(weightKg = null))),
+            fetchBodyWeights = FetchBodyWeightsUseCaseFake(stubbedWeights = listOf(BodyWeightDomain("2026-11-01", kilograms))),
+        )
+        sut.onWeightTapped()
+        return sut
+    }
+
+    private fun splitTexts(sut: DailyGoalsViewModel) = listOf(sut.proteinText.value, sut.carbsText.value, sut.fatText.value)
 
     private fun percentGoalWithoutProfile() = DailyGoalDomain(
         "2026-11-01",
@@ -1258,6 +1656,7 @@ class DailyGoalsViewModelTest {
         saveDailyGoal: SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
         onChanged: (DailyGoalHistory) -> Unit = {},
         alwaysLogsWeight: Boolean = false,
+        now: () -> Instant = { Instant.now() },
     ): DailyGoalsViewModel = DailyGoalsViewModel(
         history = history,
         unit = unit,
@@ -1265,8 +1664,18 @@ class DailyGoalsViewModelTest {
         saveDailyGoal = saveDailyGoal,
         saveBodyWeight = saveBodyWeight,
         alwaysLogsWeight = alwaysLogsWeight,
+        now = now,
         onChanged = onChanged,
     )
+}
+
+private class SaveDailyGoalRecorder : SaveDailyGoalUseCaseProtocol {
+    val goals = mutableListOf<DailyGoalDomain>()
+
+    override suspend fun invoke(goal: DailyGoalDomain): DailyGoalHistory {
+        goals += goal
+        return DailyGoalHistory(listOf(goal))
+    }
 }
 
 private class SuspendedSaveDailyGoal : SaveDailyGoalUseCaseProtocol {
