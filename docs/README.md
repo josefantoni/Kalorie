@@ -10,8 +10,9 @@ is neither a plan nor a description of reality.
 
 | Document | Written | Lifecycle | Lives in |
 |---|---|---|---|
-| **Design doc** | Before implementation | **Frozen** once merged to `main` — a historical record of why we built it this way; living until then | `docs/design/` |
-| **ADR** | When a decision is made | **Immutable** once merged to `main` — never edited, only superseded by a newer ADR; editable until then | `docs/adr/` |
+| **Design doc** | Before implementation | **Frozen** once merged to `main` — a historical record of why we built it this way; living until then. Only its **Status** line may change afterwards | `docs/design/` |
+| **ADR** | When a decision is made | **Immutable** once merged to `main` — never edited except its **Status** line, only superseded by a newer ADR; editable until then | `docs/adr/` |
+| **Architecture overview** | While documenting or changing code | **Living** — the current state; wins over every ADR and design doc it contradicts | `docs/ARCHITECTURE.md` |
 | **Setup / runbook** | When manual configuration exists | **Living** — updated whenever the environment changes | `docs/SETUP.md` |
 | **Code comment** | While writing the code | Lives and dies with the code it explains | Next to the code |
 | **Status, review findings, test counts** | — | Belongs in the commit message or the PR, and dies there | Not in `docs/` |
@@ -45,8 +46,45 @@ where it goes depends on scope:
   there is no supersession chain to maintain.
 
 So a design doc edited after shipping is not itself a finding — check first whether the edit is
-the Outcome section, a marked `iOS`-scoped update, or an undeclared `Backend` /
+the Outcome section, a marked `iOS`-scoped update, a Status line, or an undeclared `Backend` /
 `Cross-platform` decision with no ADR behind it. Only the last of those is the problem.
+
+### Which document wins
+
+Frozen documents describe what was decided **then**. Later work refines them without a new
+decision — a field is renamed, a limit changes, a screen gains a state — and that refinement is
+recorded in `ARCHITECTURE.md` only. So when the sources disagree:
+
+0. **The code** — what actually runs. When `ARCHITECTURE.md` disagrees with it, that is a
+   finding against `ARCHITECTURE.md`: fix the description (or the code, if the description states
+   the intended behaviour), never trust the description over the code.
+1. **`ARCHITECTURE.md`** — the current state as described. It wins over every document below it.
+2. **A later ADR or design doc** — wins over an earlier ADR or design doc it supersedes.
+3. **An earlier ADR or design doc** — still in force for whatever the two above do not contradict,
+   and still the record of *why*.
+
+### Marking a frozen document as outdated
+
+A frozen document that no longer matches the current state is not rewritten, but it must not
+look current either. Its **Status** line is the one thing that may change after merge, and it
+points at what replaced it:
+
+```markdown
+- **Status:** Implemented in `abc1234` — partly outdated, current state: ARCHITECTURE § 3.4
+- **Status:** Superseded in part by [0044](0044-....md)
+```
+
+The rule that keeps this honest: **a commit that changes a section of `ARCHITECTURE.md` so it
+contradicts a document on that section's *Read first:* line updates that document's Status line
+in the same commit**, and the index below with it.
+
+Whether the change also needs an ADR depends on what it is:
+
+- **A refinement** — a new field, a changed limit or copy, a detail the original document did not
+  decide on purpose. `ARCHITECTURE.md` plus the Status line is enough.
+- **A reversal** — the change undoes something the earlier document decided deliberately, or that
+  a reader could plausibly undo again by accident. That is a new decision; for `Backend` or
+  `Cross-platform` scope it gets its own ADR, as above.
 
 ### Documenting code that already exists
 
@@ -72,14 +110,17 @@ grep -rl "food_item_id" docs/
 ```
 
 **Frozen means do not edit, not do not read.** A decision recorded in a shipped design doc is
-still in force, and writing "nobody considered this" or "this needs deciding" about one is wrong
-even when the code really is broken. [ARCHITECTURE.md](ARCHITECTURE.md) is the entry point: each
+still in force unless `ARCHITECTURE.md` or a later ADR or design doc says otherwise (see *Which document wins*),
+and writing "nobody considered this" or "this needs deciding" about one is wrong even when the
+code really is broken. [ARCHITECTURE.md](ARCHITECTURE.md) is the entry point: each
 section opens with a **Read first:** line naming the ADRs and design docs for that area, so one
 section is the whole reading list and nothing else has to be opened.
 
 Two consequences worth stating:
 
-- A conflict between the code and a design doc is a **finding**. The design doc is not corrected.
+- A conflict between the code and a design doc is a **finding** — unless `ARCHITECTURE.md`
+  already describes the code as it is. Then the design doc is merely outdated: mark its Status
+  line, do not correct its body.
 - If a design doc already accepts a risk and names its mitigation, a finding about it is not
   void — but it must say so and narrow to what genuinely remains.
 
@@ -125,7 +166,7 @@ artefact, which is more process than a project this size can keep honest.
 ```markdown
 # Design: <Title>
 
-- **Status:** Draft | Approved | Implemented in `<commit>` | Superseded by <link>
+- **Status:** Draft | Approved | Implemented in `<commit>` | Partly outdated, current state: ARCHITECTURE § <n> | Superseded by <link>
 - **Scope:** Backend | Cross-platform | iOS  (list all that apply)
 - **Date:** YYYY-MM-DD
 
@@ -163,7 +204,7 @@ the document.
 ```markdown
 # NNNN. <Decision, phrased as a statement>
 
-- **Status:** Accepted | Superseded by <link>
+- **Status:** Accepted | Partly outdated, current state: ARCHITECTURE § <n> | Superseded (in part) by <link>
 - **Scope:** Backend | Cross-platform | iOS
 - **Date:** YYYY-MM-DD
 

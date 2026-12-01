@@ -9,8 +9,11 @@ already exists*. The areas below are covered; the audit findings each one produc
 
 **This document is the entry point into `docs/`.** Each section opens with the ADRs and design
 docs covering its area, so reading one section gives the full reading list for that area without
-opening anything else. Design docs are frozen, which means they are not edited — not that they
-are out of date: a decision recorded in one is still in force.
+opening anything else. **Where this document and an ADR or design doc disagree, this document
+wins** — it is the current state, they are the record of why. A frozen document it contradicts
+carries a Status line saying so; changing a section here in a way that contradicts a document on
+its *Read first:* line means updating that Status line in the same commit (`docs/README.md` →
+*Marking a frozen document as outdated*).
 
 ## Contents
 
