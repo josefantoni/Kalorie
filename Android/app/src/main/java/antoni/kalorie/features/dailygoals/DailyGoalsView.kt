@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +44,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -83,7 +83,6 @@ import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.components.AppColors
 import antoni.kalorie.components.BadgeButton
-import antoni.kalorie.components.CheckboxRow
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.NumericRowTextField
 import antoni.kalorie.components.PrimaryButton
@@ -94,6 +93,7 @@ import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
 import antoni.kalorie.components.SectionRowMinHeight
+import antoni.kalorie.components.SwitchRow
 import antoni.kalorie.components.appSegmentedButtonColors
 import antoni.kalorie.components.bottomBarInsetsPadding
 import antoni.kalorie.components.bottomOnly
@@ -595,7 +595,7 @@ private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
                         }
                     }
                 }
-                CheckboxRow(
+                SwitchRow(
                     title = stringResource(R.string.goals_muscleFocus),
                     isChecked = isMuscleFocused,
                     titleStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -687,12 +687,19 @@ private fun KcalOutsideRangeSection(viewModel: DailyGoalsViewModel, range: IntRa
                 )
                 Text(stringResource(R.string.goals_kcalOutsideVariants_advice), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider(color = Color.Black.copy(alpha = 0.2f))
-                CheckboxRow(
+                SwitchRow(
                     title = stringResource(R.string.goals_kcalOutsideVariants_accept),
                     isChecked = isAccepted,
                     titleStyle = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     onCheckedChange = { viewModel.onKcalOutsideRangeAcceptanceToggled() },
-                    colors = CheckboxDefaults.colors(checkedColor = Color.Black, uncheckedColor = Color.Black, checkmarkColor = AppColors.warning),
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Color.Black,
+                        checkedBorderColor = Color.Black,
+                        uncheckedThumbColor = Color.Black,
+                        uncheckedTrackColor = Color.Transparent,
+                        uncheckedBorderColor = Color.Black,
+                    ),
                 )
             }
         }
