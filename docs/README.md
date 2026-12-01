@@ -245,7 +245,7 @@ understanding why.
 | [0009](design/0009-catalogue-moderation.md) | Catalogue moderation | Implemented, partly outdated | Backend, Cross-platform, iOS |
 | [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented, superseded in part by design 0013, partly outdated | Cross-platform |
 | [0011](design/0011-food-measure-grams-or-millilitres.md) | A food measured in grams or millilitres | Implemented, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
-| [0012](design/0012-report-incorrect-catalogue-data.md) | Reporting incorrect data on a catalogue item | Implemented, superseded in part by design 0033 | Backend, Cross-platform, iOS |
+| [0012](design/0012-report-incorrect-catalogue-data.md) | Reporting incorrect data on a catalogue item | Implemented, superseded in part by design 0033, partly outdated | Backend, Cross-platform, iOS |
 | [0013](design/0013-catalogue-item-without-barcode.md) | Manual entry of a catalogue item without a barcode | Implemented | Backend, Cross-platform, iOS |
 | [0014](design/0014-data-export.md) | Exporting consumed food to PDF or Excel | Implemented, partly outdated | Cross-platform, iOS |
 | [0015](design/0015-account-deletion-web-page.md) | Account deletion web page for Google Play | Implemented, superseded in part by design 0033 | Backend |
@@ -253,7 +253,7 @@ understanding why.
 | [0017](design/0017-sign-in-spotlight.md) | Sign-in spotlight | Implemented | Cross-platform, iOS, Android |
 | [0018](design/0018-feedback-by-mail.md) | Feedback by mail | Implemented | Cross-platform, iOS, Android |
 | [0019](design/0019-alcoholic-drink-accuracy-hint.md) | Alcoholic-drink accuracy hint | Implemented | Backend, Cross-platform, iOS, Android |
-| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented, superseded in part by ADR 0042 | Backend, Cross-platform, iOS, Android |
+| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented, superseded in part by ADR 0042 and ADR 0044 | Backend, Cross-platform, iOS, Android |
 | [0021](design/0021-privacy-policy.md) | Privacy policy | Implemented | Cross-platform, Backend, iOS, Android |
 | [0022](design/0022-food-photos.md) | Food photos | Implemented, superseded in part by design 0031 and ADR 0049 | Backend, Cross-platform, iOS, Android |
 | [0023](design/0023-support-development-tips.md) | Support development with in-app tips | Proposed, implemented and switched off | Cross-platform, iOS, Android |
@@ -270,7 +270,7 @@ understanding why.
 | [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Implemented, partly outdated | Backend, Cross-platform, iOS, Android |
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Implemented, superseded in part by ADR 0050 | Cross-platform, iOS, Android |
 | [0036](design/0036-onboarding.md) | Onboarding | Implemented | Cross-platform, iOS, Android |
-| [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented | Cross-platform |
+| [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented, partly outdated | Cross-platform |
 
 ### Decision records
 

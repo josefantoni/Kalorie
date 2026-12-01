@@ -1,6 +1,6 @@
 # Design: Default macro split by weight and activity
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated (the muscle checkbox is a switch), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.3
 - **Scope:** Cross-platform
 - **Date:** 2026-11-30
 
