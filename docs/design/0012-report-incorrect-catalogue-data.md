@@ -1,6 +1,6 @@
 # Design: Reporting incorrect data on a catalogue item
 
-- **Status:** Implemented — superseded in part by [design 0033](0033-user-notifications-for-own-reports-and-photos.md) (reports are kept tickets)
+- **Status:** Implemented — superseded in part by [design 0033](0033-user-notifications-for-own-reports-and-photos.md) (reports are kept tickets); partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 7.6
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-09-17
 
