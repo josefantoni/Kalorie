@@ -1,6 +1,6 @@
 # Design: Pre-filling the food form from a photo of the packaging
 
-- **Status:** Implemented, including the *Revision — live scan* on both clients (2026-10-03) — superseded in part by [design 0013](0013-catalogue-item-without-barcode.md) (manual entry of a new item)
+- **Status:** Implemented, including the *Revision — live scan* on both clients (2026-10-03) — superseded in part by [design 0013](0013-catalogue-item-without-barcode.md) (manual entry of a new item); partly outdated, current state: ARCHITECTURE § 7.5
 - **Scope:** Cross-platform
 - **Date:** 2026-09-13
 

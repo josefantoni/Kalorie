@@ -243,7 +243,7 @@ understanding why.
 | [0007](design/0007-crash-reporting-and-logging.md) | Crash reporting and structured logging | Implemented, superseded in part by ADR 0053 | iOS, Android |
 | [0008](design/0008-food-portions.md) | Food portions | Implemented, partly outdated, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
 | [0009](design/0009-catalogue-moderation.md) | Catalogue moderation | Implemented, partly outdated | Backend, Cross-platform, iOS |
-| [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented, superseded in part by design 0013 | Cross-platform |
+| [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented, superseded in part by design 0013, partly outdated | Cross-platform |
 | [0011](design/0011-food-measure-grams-or-millilitres.md) | A food measured in grams or millilitres | Implemented, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
 | [0012](design/0012-report-incorrect-catalogue-data.md) | Reporting incorrect data on a catalogue item | Implemented, superseded in part by design 0033 | Backend, Cross-platform, iOS |
 | [0013](design/0013-catalogue-item-without-barcode.md) | Manual entry of a catalogue item without a barcode | Implemented | Backend, Cross-platform, iOS |

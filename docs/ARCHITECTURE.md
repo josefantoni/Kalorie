@@ -2263,15 +2263,13 @@ A submission needs a product photo ([design 0022](design/0022-food-photos.md)). 
 `FoodItemFormPhoto` (`none` / `local(Data)` / `remote(URL)`); a picked or captured image is first
 reduced by `FoodPhotoProcessing` (square crop, 1080 px, JPEG 0.7, EXIF dropped). Picking the source
 (camera with its permission prompt, or the library), processing and the failure alerts live in one
-`foodPhotoSource` modifier, which `FoodPhotoPicker` and the photo-suggestion pill (§ 7.7) share. Submit, resubmit,
-withdraw and approve all go through `FoodItemSubmissionWriter` and the Upload/DeleteFoodPhoto use
-cases. Submit and resubmit share `FoodItemSubmissionWriter`: validate → upload → Firestore write → on
+`foodPhotoSource` modifier, which `FoodPhotoPicker` and the photo-suggestion pill (§ 7.7) share. Submit and resubmit share `FoodItemSubmissionWriter`: validate → upload → Firestore write → on
 failure delete the just uploaded object, on success delete the replaced one. Approve uploads its own catalogue
 copy first, then re-reads the submission, creates the item and deletes the submission with its photo; withdraw
 deletes the document and then the photo. A missing photo raises `photoMissing`, a Storage
 failure `photoUploadFailed`; both have their own alert instead of the generic one. Approve and the
 catalogue editor write `catalogPhotos`, and `DeleteAccountUseCase` lists and deletes the user's
-`submissionPhotos` first and aborts when that listing fails, so the deletion can be retried.
+`submissionPhotos` and aborts before deleting the Auth user when that listing fails, so the deletion can be retried.
 
 The user's own submissions are the fourth list folded into `displayedResults` (§ 2.2) and — with an
 empty search — their own always-visible section, `mySubmissions`, fetched once in `onAppear`
@@ -2301,8 +2299,8 @@ the reports screen (§ 7.6) and the photo suggestions screen (§ 7.7) are three 
 `SettingsView`'s maintainer section — none nested inside another — since a row of each means something different
 and goes somewhere else:
 
-- **`ModerationQueueView`** — `FetchPendingSubmissionsUseCase`'s list, each row concurrently
-  checked against `FetchFoodItemByBarcodeUseCase` so an already-collided barcode shows a marker
+- **`ModerationQueueView`** — `FetchPendingSubmissionsUseCase`'s list, its barcodes checked in a
+  batched `FetchFoodItemByBarcodeUseCase` lookup so an already-collided barcode shows a marker
   before the maintainer opens it (an affordance; `ApproveSubmissionUseCase`'s own existence check
   in `CreateFoodItemUseCase` is the actual guard). A toolbar button pushes the catalogue editor.
 - **`ModerationReviewView`** — one submission, every field editable via the same
@@ -2323,9 +2321,7 @@ and goes somewhere else:
 
 Per design 0009's Non-goals: no push notification of the outcome and no `delete` on `foodItems` for
 anyone including the maintainer (the packaging photo that was a third non-goal shipped with
-[design 0022](design/0022-food-photos.md), § 7.2). Both are tracked
-in `TODO.md`, not here, per this document's own rule that open work lives in the backlog, not in the
-description of what exists. The fourth item design
+[design 0022](design/0022-food-photos.md), § 7.2). The fourth item design
 0009 listed here — a report-a-problem channel for an existing catalogue item — is no longer a gap;
 see § 7.6.
 
@@ -2337,13 +2333,14 @@ three screens (`AddFoodSheetView`'s new-item tab, `ModerationReviewView`, `Moder
 the editor offers no scan when it is opened from a report).
 The pipeline lives in `Core/NutritionLabelRecognition/`: live text items become
 `[RecognizedTextLine]`, `NutritionLabelParser` turns the EU-regulation nutrition declaration into a
-`NutritionLabelReading` through a multilingual keyword dictionary, tried two ways: row/column
-geometry for the table format most labels use, and a keyword-position fallback (bounded to the text
+`NutritionLabelReading` through a multilingual keyword dictionary: row/column
+geometry for the table format most labels use, then two fallbacks, a pairing of labels and values in
+reading order and, if that finds nothing either, a keyword-position pass (bounded to the text
 after a nutrition-section cue, when one is found) for the **linear** format small packages are
-legally allowed to use instead — one sentence, no table at all. The fallback only runs when the
-table pass found none of the five macro fields, so a label with neither format present still
-correctly fills nothing. `fixtures/nutrition-label-parsing-cases.json` pins `NutritionLabelParser.parse`
-on both clients: an OCR line list in, the reading's twelve fields out, read by `NutritionLabelParserTests`
+legally allowed to use instead — one sentence, no table at all. The fallbacks only run when the
+table pass found none of the five macro fields and the text has a nutrition-section cue or a per-100
+mention, so a label with no nutrition declaration still fills nothing. `fixtures/nutrition-label-parsing-cases.json` pins `NutritionLabelParser.parse`
+on both clients: an OCR line list in, the reading's eleven fields out, read by `NutritionLabelParserTests`
 and by the Android port's `NutritionLabelParserTest`
 ([ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md)). The same pass also sets the reading's `measure` — from the per-100
 column header if it names `ml` or `g`, else from the linear fallback's own header test, else from
@@ -2351,8 +2348,8 @@ the package-weight unit, else `nil` (the package weight itself is never copied i
 `measure` from it only while the form is still at its `.grams` default, per the same
 still-at-default rule as every other field. See
 [design 0011](design/0011-food-measure-grams-or-millilitres.md). Only when `SystemLanguageModel.default.availability == .available` does
-`FoundationModelExtractor` fill what neither deterministic pass can (name,
-portions), grounded against the OCR text and never overriding a value either pass already found.
+`FoundationModelExtractor` fill what the parser
+left empty (including name and portions), grounded against the OCR text and never overriding a value either pass already found.
 
 **The new-item tab is camera-first.** `AddFoodSheetMode.newItem` opens on a capture prompt, not a
 form. A secondary *add manually* button, shown in every camera state, opens the same review form empty
