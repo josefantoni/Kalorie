@@ -1,6 +1,6 @@
 # 0005. Each sign-in provider gets its own use case, with no shared abstraction over them
 
-- **Status:** Accepted — partly outdated (the profile write is now shared and the Google path can call `updateDisplayName`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.4
+- **Status:** Accepted — partly outdated (the profile write is now shared and the Google path can call `updateDisplayName`; both adapters now share a `signIn()` shape on iOS), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.1, § 6.4
 - **Scope:** iOS
 - **Date:** 2026-08-08
 
