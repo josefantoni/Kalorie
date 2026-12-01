@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
@@ -71,6 +72,7 @@ data class DailyGoalEntryDTO(
     val heightCm: Double?,
     val weightKg: Double?,
     val activityLevel: String?,
+    val isMuscleFocused: Boolean?,
     val hasUnreadableDecisiveField: Boolean = false,
 ) {
 
@@ -91,6 +93,7 @@ data class DailyGoalEntryDTO(
         heightCm = goal.heightCm,
         weightKg = goal.weightKg,
         activityLevel = goal.activityLevel?.rawValue,
+        isMuscleFocused = goal.isMuscleFocused,
     )
 
     // MARK: - Functions
@@ -114,6 +117,7 @@ data class DailyGoalEntryDTO(
             heightCm = heightCm,
             weightKg = weightKg,
             activityLevel = activityLevel?.let(GoalActivityLevel::fromRawValue),
+            isMuscleFocused = isMuscleFocused,
         )
     }
 
@@ -123,7 +127,7 @@ data class DailyGoalEntryDTO(
 
         fun decode(element: JsonElement): DailyGoalEntryDTO {
             val obj = element as? JsonObject
-                ?: return DailyGoalEntryDTO(null, null, null, null, null, null, null, null, null, null, null, null, null, null, true)
+                ?: return DailyGoalEntryDTO(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true)
             val kcalGoal = obj.number("kcal_goal")
             val macroMode = obj.string("macro_mode")
             return DailyGoalEntryDTO(
@@ -141,6 +145,7 @@ data class DailyGoalEntryDTO(
                 heightCm = obj.number("height_cm"),
                 weightKg = obj.number("weight_kg"),
                 activityLevel = obj.string("activity_level"),
+                isMuscleFocused = obj.boolean("is_muscle_focused"),
                 hasUnreadableDecisiveField = (kcalGoal == null && obj.isPresentAndNotNull("kcal_goal")) ||
                     (macroMode == null && obj.isPresentAndNotNull("macro_mode")),
             )
@@ -149,6 +154,8 @@ data class DailyGoalEntryDTO(
         private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
 
         private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+        private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 
         private fun JsonObject.isPresentAndNotNull(key: String): Boolean = containsKey(key) && this[key] !is JsonNull
     }
@@ -185,6 +192,7 @@ object DailyGoalEntryDTOSerializer : KSerializer<DailyGoalEntryDTO> {
                 value.heightCm?.let { put("height_cm", it) }
                 value.weightKg?.let { put("weight_kg", it) }
                 value.activityLevel?.let { put("activity_level", it) }
+                value.isMuscleFocused?.let { put("is_muscle_focused", it) }
             },
         )
     }

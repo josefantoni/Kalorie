@@ -19,15 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import antoni.kalorie.core.extensions.keepAboveKeyboardDone
 
@@ -45,6 +49,7 @@ fun NumericRowTextField(
     suffix: (@Composable () -> Unit)? = null,
     fieldAlignment: Alignment = Alignment.Center,
     textAlign: TextAlign = TextAlign.End,
+    isMarkedEditable: Boolean = false,
 ) {
     // MARK: - Properties
 
@@ -91,10 +96,27 @@ fun NumericRowTextField(
                             )
                         }
                         innerTextField()
+                        if (isMarkedEditable) EditableMarker(value.ifEmpty { placeholder.orEmpty() })
                     }
                     suffix?.invoke()
                 }
             }
         },
     )
+}
+
+@Composable
+private fun EditableMarker(value: String) {
+    Box(modifier = Modifier.clearAndSetSemantics {}) {
+        Text(text = value, style = MaterialTheme.typography.bodyLarge, maxLines = 1, modifier = Modifier.alpha(0f))
+        Text(
+            text = "*",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.align(Alignment.TopStart).layout { measurable, _ ->
+                val placeable = measurable.measure(Constraints())
+                layout(0, placeable.height) { placeable.place(-placeable.width, 0) }
+            },
+        )
+    }
 }

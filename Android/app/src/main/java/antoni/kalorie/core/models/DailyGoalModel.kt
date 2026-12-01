@@ -1,6 +1,7 @@
 package antoni.kalorie.core.models
 
 import antoni.kalorie.macrokit.ActivityLevel
+import antoni.kalorie.macrokit.GoalVariantKcal
 import antoni.kalorie.macrokit.basalMetabolicRate
 import antoni.kalorie.macrokit.goalPercentChanges
 import antoni.kalorie.macrokit.goalVariants
@@ -39,12 +40,15 @@ enum class GoalActivityLevel(val rawValue: String) {
     // MARK: - Properties
 
     val factor: Double
+        get() = shared.factor
+
+    val shared: ActivityLevel
         get() = when (this) {
-            SEDENTARY -> ActivityLevel.SEDENTARY.factor
-            LIGHT -> ActivityLevel.LIGHT.factor
-            MODERATE -> ActivityLevel.MODERATE.factor
-            HIGH -> ActivityLevel.HIGH.factor
-            VERY_HIGH -> ActivityLevel.VERY_HIGH.factor
+            SEDENTARY -> ActivityLevel.SEDENTARY
+            LIGHT -> ActivityLevel.LIGHT
+            MODERATE -> ActivityLevel.MODERATE
+            HIGH -> ActivityLevel.HIGH
+            VERY_HIGH -> ActivityLevel.VERY_HIGH
         }
 
     companion object {
@@ -78,6 +82,7 @@ data class DailyGoalDomain(
     val heightCm: Double? = null,
     val weightKg: Double? = null,
     val activityLevel: GoalActivityLevel? = null,
+    val isMuscleFocused: Boolean? = null,
 ) {
 
     // MARK: - Properties
@@ -147,6 +152,9 @@ data class GoalVariant(
     // MARK: - Properties
 
     val id: Int get() = percentChange
+
+    val shared: GoalVariantKcal
+        get() = GoalVariantKcal(percentChange = percentChange, kcal = kcal, isRaisedToBasalRate = isRaisedToBasalRate)
 }
 
 data class GoalEstimate(

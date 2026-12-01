@@ -82,6 +82,7 @@ class SaveDailyGoalUseCase(
                 heightCm = sameDay.heightCm,
                 weightKg = sameDay.weightKg,
                 activityLevel = sameDay.activityLevel,
+                isMuscleFocused = sameDay.isMuscleFocused,
             )
         }
         val history = current.replacing(entry)
