@@ -1,6 +1,6 @@
 # Design: User authentication
 
-- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 6.1, § 6.2
+- **Status:** Implemented — partly outdated (the merge covers more than food entries: favourites, created meals, personal portions, body weights and settings), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 6.1, § 6.2
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-08-07
 
