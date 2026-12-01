@@ -1138,7 +1138,7 @@ The slider thumb shows where the kcal goal lies between the variants
 activity applies the nearest one. In split mode, moving or stepping the slider also repairs a split that does not sum to 100
 (`onVariantSliderMoved`): three entered percents are scaled
 to 100 in the same ratio, and a missing one or an all-zero split restores the default 20 / 50 / 30. A change of
-sex or activity leaves an edited split as typed. Without an active goal and once the estimate exists, an untouched
+sex or activity leaves an edited split as typed. Without an active goal, before any switch to grams and once the estimate exists, an untouched
 split follows the kcal goal, the weight, the height and the activity, so there the suggested split replaces a restored default
 at once. Flipping the muscle switch overwrites the macros with the suggested split in every state, an edited split,
 the grams mode and an active goal included
