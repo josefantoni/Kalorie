@@ -340,7 +340,8 @@ day it applies), `kcal_goal` (absent means the goal was **ended** from that day)
 `fat_g`, and the calculator inputs `sex` (`"male"` / `"female"`), `birth_year`, `height_cm`, `weight_kg`
 and `activity_level` (`"sedentary"`, `"light"`, `"moderate"`, `"high"`, `"very_high"`), and `is_muscle_focused`
 (bool, the muscle switch, [design 0037](design/0037-default-macro-split-by-weight-and-activity.md)). Every field is
-optional on read, an unknown enum value or a wrong-typed field reads as absent and an unreadable entry is skipped; an entry whose `kcal_goal` or `macro_mode` is present but wrong-typed is unreadable too, because absence would change what it means. The goal valid on a day is the entry with the
+optional on read, an unknown enum value or a wrong-typed field reads as absent and an unreadable entry is skipped; an entry whose `kcal_goal` or `macro_mode` is present but wrong-typed, or whose `macro_mode` is
+an unknown value, is unreadable too, because absence would change what it means. The goal valid on a day is the entry with the
 latest `valid_from` not after that day (`DailyGoalHistory.goal(onDayKey:)`); an ended entry yields no goal,
 so earlier days keep theirs. Saving stamps today as `valid_from`, replaces an entry of the same day and
 writes the whole list through `mergeAsync`. The list lives in one document because goals change a few
@@ -926,7 +927,7 @@ repeated callbacks VisionKit fires while a barcode stays in frame. It is reset w
 next scan starts with a fresh coordinator anyway; the reset is for the one path that leaves it open.
 
 Scanning is stopped while a lookup is in flight (`isSearching` → `stopScanning()`), and a
-`ProgressView` over `.ultraThinMaterial` covers the camera preview.
+`LoaderIndicator` over `.ultraThinMaterial` covers the camera preview.
 
 Every lookup outcome other than a cancelled one closes the scanner, on both platforms, in
 `AddFoodSheetViewModel` and `MyCreatedMealEditorViewModel`: a hit closes it and opens the item, and
@@ -2013,9 +2014,8 @@ provider re-authenticates and the Apple token revocation.
 
 ### 6.1 Reading vs. mutating auth state
 
-`AuthProviderProtocol` (`AuthProvider.swift`) is read-only — `userId`, `isAnonymous`,
-`displayName`, `linkedProviderKinds`, `currentSessionProviderKind()` and
-`currentAuthenticationDate()` — all derived straight from `Auth.auth().currentUser`. `AuthCommandProviderProtocol` (`AuthCommandProvider.swift`) holds every
+`AuthProviderProtocol` (`AuthProvider.swift`) is read-only, everything on it derived straight from
+`Auth.auth().currentUser`. `AuthCommandProviderProtocol` (`AuthCommandProvider.swift`) holds every
 mutation: `link`, `signIn`, `reauthenticate`, `signOut`, `updateDisplayName`,
 `deleteCurrentUser`, `revokeAppleToken`. The split exists so the persistence use cases that only ever need a
 `userId` keep depending on the narrow read-only protocol instead of carrying auth mutations they
@@ -2031,10 +2031,8 @@ Each provider gets its own sign-in adapter with no shared protocol above them:
 `AppleSignInProvider` wraps a delegate-driven `ASAuthorizationController`, generating and hashing
 its own nonce via `NonceGenerator`; `GoogleSignInProvider` wraps `GIDSignIn`, resolving the client
 ID from `FirebaseApp.app()?.options.clientID` rather than duplicating it in `Info.plist`. Per
-[ADR 0005](adr/0005-no-shared-sign-in-provider-abstraction.md) the two signatures are irreducibly
-different — Apple hands back `(ASAuthorization, nonce)` through a delegate callback, Google's SDK
-drives its own flow and takes nothing — so a shared protocol above them would unify a couple of
-lines at the cost of a lowest-common-denominator signature. Both adapters are `@MainActor`, since
+[ADR 0005](adr/0005-no-shared-sign-in-provider-abstraction.md) the only shared seam is the
+`AuthCredential` both results carry. Both adapters are `@MainActor`, since
 both need a live presenting window; on `GoogleSignInProvider` that inference extends to the whole
 struct including its synthesized initializer, which is why the initializer is marked `nonisolated`
 by hand on both it and its `Fake` — an implementation detail design 0002's Outcome section flags as
@@ -2044,8 +2042,8 @@ Firebase forgetting the user does not make the Google SDK forget its cached sess
 0002 requires that signing out actually offers the account chooser again.
 
 `ReauthenticateUseCase`, added 2026-09-01 and not covered by designs 0001 and 0002 (design 0025
-describes its provider choice), is a third consumer of
-the same two adapters: it re-runs the provider of the current session (`currentSessionProviderKind()`,
+describes its provider choice), also uses
+the two adapters: it re-runs the provider of the current session (`currentSessionProviderKind()`,
 or the only linked provider when the session provider is not linked), then feeds the resulting credential to `authCommandProvider.reauthenticate(with:)`. See
 § 6.3 for why it exists.
 
@@ -2146,10 +2144,8 @@ off this flag.
 
 ### 6.3 The account screen and deleting an account
 
-`AccountConfigurator.createView()` wires one `AuthCommandProvider`, one `PendingMergeSnapshotStore`
-and one `LinkOrMergeCredentialUseCase` into `SignOutUseCase`, both sign-in use cases,
-`DeleteAccountUseCase` and `ReauthenticateUseCase` — the only feature configurator assembling this
-many use cases around one shared pair of providers. `AccountViewModel.State` is `idle` / `linking`
+`AccountConfigurator.createView()` shares one `AuthCommandProvider` and one `PendingMergeSnapshotStore`
+among the account use cases. `AccountViewModel.State` is `idle` / `linking`
 / `deletingAccount`, driving the same `View.loader(_:)` overlay every other feature uses (§ 5.2).
 
 On a signed-in account the screen shows the display name with an info button. Its popover holds one tile per
@@ -2183,9 +2179,8 @@ the cleanup script still find the abandoned anonymous accounts after the target 
 alone is wrapped in `Log.error` rather than rethrown, since a stray profile document left behind is
 not the kind of correctness problem an orphaned collection would be.
 
-`AccountViewModel.onReauthenticateConfirmed` is what turns the guard into a usable flow: it shows
-an alert naming the reauthenticate button, calls `ReauthenticateUseCase` (§ 6.1) — which resigns in
-through whichever provider is already linked — and on success calls `performDelete()` again with
+`AccountViewModel.onReauthenticateConfirmed` is what turns the guard into a usable flow: confirmed from
+the re-authentication alert, it calls `ReauthenticateUseCase` (§ 6.1) and on success calls `performDelete()` again with
 `isDataAlreadyWiped` carried over from the first attempt. Designs 0001 and 0002 do not describe any of
 this, and design 0025 only the provider it re-authenticates with;
 it was added afterward specifically to close the gap the guard above exposes.
