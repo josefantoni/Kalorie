@@ -1,6 +1,6 @@
 # 0038. The Android client is native Kotlin mirroring the iOS architecture, sharing only pure logic
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated (alerts are `PromptAlert`, not `AlertDialog`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 5.2
 - **Scope:** Android
 - **Date:** 2026-09-21
 

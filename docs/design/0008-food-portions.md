@@ -1,6 +1,6 @@
 # Design: Food portions
 
-- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 1.6, § 4.2; superseded in part by [ADR 0047](../adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) (OpenFoodFacts portions)
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 1.6, § 4.2; superseded in part by [ADR 0043](../adr/0043-portion-names-are-localized-and-normalized-at-render-time.md) (displayed portion name) and [ADR 0047](../adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) (OpenFoodFacts portions)
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-09-09
 

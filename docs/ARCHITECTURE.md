@@ -1215,8 +1215,9 @@ needs no overlap validation: it only ever receives a permutation of an already-v
 
 ### 3.5 Day selection and the month cache
 
-The month-at-a-time caching strategy, its invalidation rule and its costs are recorded in
-[ADR 0015](adr/0015-dashboard-caches-a-month-and-derives-the-day.md).
+The month-at-a-time caching strategy and its costs are recorded in
+[ADR 0015](adr/0015-dashboard-caches-a-month-and-derives-the-day.md); its invalidation rule was
+replaced by [ADR 0041](adr/0041-dashboard-reloads-only-the-affected-day-after-a-write-or-foreground.md) (§ 3.6).
 
 What matters at the call sites is that `selectedDay` is not just a day — it is a full `Date`,
 and **its time-of-day is what a newly logged food inherits**. `DashboardView` passes

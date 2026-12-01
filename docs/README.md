@@ -241,7 +241,7 @@ understanding why.
 | [0005](design/0005-meal-window-and-html-entity-decoding.md) | Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
 | [0006](design/0006-own-daily-meals.md) | My created meals | Implemented, partly outdated | Backend, Cross-platform, iOS |
 | [0007](design/0007-crash-reporting-and-logging.md) | Crash reporting and structured logging | Implemented, superseded in part by ADR 0053 | iOS, Android |
-| [0008](design/0008-food-portions.md) | Food portions | Implemented, partly outdated, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
+| [0008](design/0008-food-portions.md) | Food portions | Implemented, partly outdated, superseded in part by ADR 0043 and ADR 0047 | Backend, Cross-platform, iOS |
 | [0009](design/0009-catalogue-moderation.md) | Catalogue moderation | Implemented, partly outdated | Backend, Cross-platform, iOS |
 | [0010](design/0010-nutrition-label-photo-prefill.md) | Pre-filling the food form from a photo of the packaging | Implemented, superseded in part by design 0013, partly outdated | Cross-platform |
 | [0011](design/0011-food-measure-grams-or-millilitres.md) | A food measured in grams or millilitres | Implemented, superseded in part by ADR 0047 | Backend, Cross-platform, iOS |
@@ -313,7 +313,7 @@ understanding why.
 | [0035](adr/0035-meal-type-creation-rules-are-a-cross-platform-contract.md) | Meal-type creation rules — trimmed case-insensitive names, 30-minute minimum window — are a cross-platform contract | Accepted | Cross-platform |
 | [0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md) | The name shown for a food is chosen by device language at render time, never stored | Partly outdated | Cross-platform |
 | [0037](adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md) | Shared KMP modules target iOS and JVM and are consumed by composite build | Accepted | Cross-platform |
-| [0038](adr/0038-android-client-mirrors-the-ios-architecture-natively.md) | The Android client is native Kotlin mirroring the iOS architecture, sharing only pure logic | Accepted | Android |
+| [0038](adr/0038-android-client-mirrors-the-ios-architecture-natively.md) | The Android client is native Kotlin mirroring the iOS architecture, sharing only pure logic | Partly outdated | Android |
 | [0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) | Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures | Partly outdated | Cross-platform, Backend |
 | [0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) | Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters | Partly outdated, superseded in part by 0042 | Backend, Cross-platform, iOS, Android |
 | [0041](adr/0041-dashboard-reloads-only-the-affected-day-after-a-write-or-foreground.md) | The Dashboard reloads only the affected day after a write or on returning to the foreground | Accepted | iOS, Android |
