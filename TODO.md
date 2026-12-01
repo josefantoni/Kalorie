@@ -45,3 +45,11 @@
     the dialog opens. The onboarding goal step needs the focus one too, or a typed goal rescales the grams only on a
     macro step, the mode control or Save. No unit test covers the views.
   - Afterwards run the tests on both platforms and check the onboarding goal step by hand with a goal outside the range.
+- **Merged anonymous account cleanup misses photo suggestions** — `scripts/cleanup-merged-anonymous-accounts.js`
+  deletes the abandoned account's submissions, reports and `submissionPhotos`, but handles neither `photoSuggestions`
+  (author in `suggested_by`) nor the files under the `photoSuggestions/{uid}/` Storage folder. Before fixing, check
+  what account deletion does with them, as some records may have to be anonymised (`author_deleted`) rather than
+  deleted.
+- **Android moderation queue shows the loader on pull to refresh** — `ModerationQueueViewModel.onRefresh()` calls
+  `onAppear()`, which sets `LoadingState.Loading`, so the full-screen loader appears on top of the pull indicator. iOS
+  `onRefresh()` calls a private `load()` that leaves the state alone. Do the same on Android and cover it with a test.

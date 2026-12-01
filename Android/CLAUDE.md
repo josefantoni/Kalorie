@@ -120,7 +120,7 @@ text is not white.
 
 A round accent button with a white icon is `BadgeButton` (`components/BadgeButton.kt`): by default a
 36 dp `FilledIconButton` with a 20 dp icon, with `icon`, `enabled`, `contentDescription` and `size`
-parameters (the icon scales with `size`; only the weight badge on the Dashboard passes a smaller one).
+parameters (the icon scales with `size`).
 It mirrors the iOS component of the same name. Never call `FilledIconButton` or
 `Icons.Outlined.AddCircle` directly for this.
 
