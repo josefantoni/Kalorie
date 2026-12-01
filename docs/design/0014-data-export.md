@@ -1,6 +1,6 @@
 # Design: Exporting consumed food to PDF or Excel
 
-- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 8
+- **Status:** Implemented — partly outdated (each day label also carries the body weight valid on it, [design 0028](0028-body-weight-tracking.md), so the Non-goal of exporting only `foodConsumed` no longer holds; Android has its own client chain), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 8
 - **Scope:** Cross-platform, iOS
 - **Date:** 2026-09-19
 

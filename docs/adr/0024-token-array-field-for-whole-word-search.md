@@ -1,6 +1,6 @@
 # 0024. A per-word prefix array closes the "second word" gap in catalogue search
 
-- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2; superseded in part by [0040](0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) and [0046](0046-search-words-are-trimmed-of-edge-punctuation.md)
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2; superseded in part by [0040](0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md), [0042](0042-search-matches-the-displayed-name-only.md), [0046](0046-search-words-are-trimmed-of-edge-punctuation.md) and [design 0034](../design/0034-slovak-catalogue-names.md) (a third `sk_name_search_terms` field, and only the device language's fields are queried, so two queries, not six; results are cut to the displayed name)
 - **Scope:** Backend, Cross-platform
 - **Date:** 2026-09-07
 

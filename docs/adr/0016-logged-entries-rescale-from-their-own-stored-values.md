@@ -1,6 +1,6 @@
 # 0016. A logged entry is rescaled from its own stored values, never from the catalogue
 
-- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 4.4
+- **Status:** Accepted — partly outdated (`foodConsumed` now stores `calories_per_hundred_grams`, the fix the third Consequence anticipated without reopening the decision: the rescale still uses the entry's own snapshot), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 4.4
 - **Scope:** Cross-platform
 - **Date:** 2026-08-27
 

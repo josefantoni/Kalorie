@@ -1,6 +1,6 @@
 # Design: Catalogue contribution hint
 
-- **Status:** Implemented in `e926b349` (iOS) and `533b4e7e` (Android) — superseded in part by [ADR 0050](../adr/0050-the-tinted-card-colour-is-opaque.md) (card colour); partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.1
+- **Status:** Implemented in `e926b349` (iOS) and `533b4e7e` (Android) — superseded in part by [ADR 0050](../adr/0050-the-tinted-card-colour-is-opaque.md) (card colour); partly outdated (the store is `HintVisibilityStore`, not `ContributionHintStore`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.1
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-10-30
 

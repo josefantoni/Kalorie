@@ -2,7 +2,11 @@
 
 - **Status:** Superseded by [ADR 0022](0022-meal-assignment-may-be-pinned-by-the-user.md)
   (the "alone, never by anything else" part of the Decision only — time of day remains how
-  every entry is assigned unless the user has pinned it, and every Consequence below still holds)
+  every entry is assigned unless the user has pinned it, and the Consequences about wraparound and
+  the tie-break still hold); partly outdated (`MealTypeDomain` carries `startMinutes` / `endMinutes`
+  and no `Date`, so the Context's `startTime: Date`, the "date part must never be compared" and the
+  `FetchMealTypesUseCase` daylight-saving Consequences no longer apply; the predicates run through
+  `MealKit.resolvedMealWindowId`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.2
 - **Scope:** Cross-platform
 - **Date:** 2026-08-27
 
