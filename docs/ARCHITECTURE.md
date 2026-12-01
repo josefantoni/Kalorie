@@ -326,7 +326,8 @@ an array of entries. An entry is a complete record of a goal as saved: `valid_fr
 day it applies), `kcal_goal` (absent means the goal was **ended** from that day), `macro_mode`
 (`"percent"` / `"grams"`) with either `carbs_pct`, `protein_pct`, `fat_pct` or `carbs_g`, `protein_g`,
 `fat_g`, and the calculator inputs `sex` (`"male"` / `"female"`), `birth_year`, `height_cm`, `weight_kg`
-and `activity_level` (`"sedentary"`, `"light"`, `"moderate"`, `"high"`, `"very_high"`). Every field is
+and `activity_level` (`"sedentary"`, `"light"`, `"moderate"`, `"high"`, `"very_high"`), and `is_muscle_focused`
+(bool, the muscle checkbox, [design 0037](design/0037-default-macro-split-by-weight-and-activity.md)). Every field is
 optional on read, an unknown enum value or a wrong-typed field reads as absent and an unreadable entry is skipped; an entry whose `kcal_goal` or `macro_mode` is present but wrong-typed is unreadable too, because absence would change what it means. The goal valid on a day is the entry with the
 latest `valid_from` not after that day (`DailyGoalHistory.goal(onDayKey:)`); an ended entry yields no goal,
 so earlier days keep theirs. Saving stamps today as `valid_from`, replaces an entry of the same day and
@@ -983,7 +984,8 @@ day — § 3.8),
 [design 0024](design/0024-move-entry-between-meals-by-drag.md) (moving an entry to another meal by
 dragging it — § 3.7a),
 [design 0030](design/0030-daily-goals.md) (the optional daily goal, its ring, macro bars and goals
-screen — § 3.3, § 3.6, § 3.9).
+screen — § 3.3, § 3.6, § 3.9),
+[design 0037](design/0037-default-macro-split-by-weight-and-activity.md) (the suggested macro split — § 3.3).
 
 ### 3.1 What the Dashboard is
 
@@ -1081,8 +1083,11 @@ MacroKit's own types, not domain types, so ADR 0039 decision 1 is stretched by t
 `GoalActivityLevel` onto `ActivityLevel`. The screen is the goals screen pushed from the ring:
 the goal being saved, the calculator inputs and one slider with the five variants, which writes the
 variant's kcal into the kcal field at once (nothing is saved until Save, which asks for a confirmation first,
-as ending the goal does). A change of the activity level applies
-the variant the slider shows again (`DailyGoalsViewModel.activityLevel`). In grams mode any change of the kcal
+as ending the goal does). A change of the sex, the birth year, the height,
+the weight or the activity level applies the variant the slider shows again, over a typed kcal goal and an active
+goal too (`DailyGoalsViewModel`). The latest body weight prefilled on appearing is not such a change: it leaves a
+saved or typed kcal goal as it is. The exception is a kcal goal equal to a variant of the default 70 kg of a weight
+wheel the user opened but has not moved: it follows to the new weight. In grams mode any change of the kcal
 goal, typed by hand or written by the calculator, rescales the three grams in the same energy ratio, and a changed
 gram value moves the kcal goal to the grams' kcal (`DailyGoalsViewModel`). A goal written by the calculator or the
 slider rescales at once. A typed one does so only when the editing ends: the field loses focus, or the user taps a
@@ -1092,11 +1097,16 @@ Android, hiding the keyboard with the back gesture can leave the field focused, 
 values until one of those happens. This replaces design 0030's rule that a typed kcal goal leaves the grams
 unchanged. Goals saved earlier can still differ; they keep the info line until the kcal goal or a macro is edited.
 The slider thumb shows where the kcal goal lies between the variants
-(`variantSliderPosition`), while dragging it still snaps to one of the five; a change of sex or activity applies the
-nearest one. In split mode, moving or stepping the slider also repairs a split that does not sum to 100
+(`variantSliderPosition`), while dragging it still snaps to one of the five; a change of the body data or the
+activity applies the nearest one. In split mode, moving or stepping the slider also repairs a split that does not sum to 100
 (`onVariantSliderMoved`): three entered percents are scaled
 to 100 in the same ratio, and a missing one or an all-zero split restores the default 20 / 50 / 30. A change of
-sex or activity leaves the split as typed. A split that does not sum to 100 does not block a switch to grams,
+sex or activity leaves an edited split as typed. Without an active goal and once the estimate exists, an untouched
+split follows the kcal goal, the weight, the height and the activity, so there the suggested split replaces a restored default
+at once. Flipping the muscle checkbox overwrites the macros with the suggested split in every state, an edited split,
+the grams mode and an active goal included
+([design 0037](design/0037-default-macro-split-by-weight-and-activity.md), `MacroKit.suggestedSplit`,
+`DailyGoalsViewModel.applySuggestedSplit`). A split that does not sum to 100 does not block a switch to grams,
 which replaces design 0030's rejection: the typed percents are converted as they are and the kcal goal moves to
 the grams' kcal, so a switch back reads a split of 100 that matches the grams. With a split of 100 the kcal goal
 stays as typed. With an estimate, a kcal goal below the −10 % or above the +10 % variant shows an error with the
