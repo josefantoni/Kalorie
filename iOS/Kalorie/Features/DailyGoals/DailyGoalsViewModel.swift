@@ -28,17 +28,18 @@ final class DailyGoalsViewModel: ObservableObject {
                 }
             }
             clearResolvedMacroModeRejection()
+            applySuggestedSplit()
         }
     }
     @Published private(set) var macroMode: GoalMacroMode
     @Published var proteinText: String {
-        didSet { macroTextDidChange() }
+        didSet { macroTextDidChange(isChanged: proteinText != oldValue) }
     }
     @Published var carbsText: String {
-        didSet { macroTextDidChange() }
+        didSet { macroTextDidChange(isChanged: carbsText != oldValue) }
     }
     @Published var fatText: String {
-        didSet { macroTextDidChange() }
+        didSet { macroTextDidChange(isChanged: fatText != oldValue) }
     }
     @Published var sex: GoalSex? {
         willSet {
@@ -52,10 +53,26 @@ final class DailyGoalsViewModel: ObservableObject {
         }
     }
     @Published var birthYear: Int? {
-        didSet { updateEstimate() }
+        willSet {
+            guard newValue != birthYear else { return }
+            syncSelectedVariant()
+        }
+        didSet {
+            guard birthYear != oldValue else { return }
+            updateEstimate()
+            onVariantSelected(Int(selectedVariantIndex))
+        }
     }
     @Published var heightCm: Int? {
-        didSet { updateEstimate() }
+        willSet {
+            guard newValue != heightCm else { return }
+            syncSelectedVariant()
+        }
+        didSet {
+            guard heightCm != oldValue else { return }
+            updateEstimate()
+            onVariantSelected(Int(selectedVariantIndex))
+        }
     }
     @Published var weightKilograms: Double? {
         didSet { updateEstimate() }
@@ -72,6 +89,15 @@ final class DailyGoalsViewModel: ObservableObject {
             guard activityLevel != oldValue else { return }
             updateEstimate()
             onVariantSelected(Int(selectedVariantIndex))
+        }
+    }
+    @Published var isMuscleFocused: Bool {
+        didSet {
+            guard isMuscleFocused != oldValue else { return }
+            if !hasActiveGoal {
+                adoptMuscleFocusPrefill()
+            }
+            overwriteWithSuggestedSplit()
         }
     }
     @Published var selectedVariantIndex = Double(GoalEstimate.percentChanges.firstIndex(of: 0) ?? 0)
@@ -99,6 +125,9 @@ final class DailyGoalsViewModel: ObservableObject {
     private var initialInputs: Inputs?
     private var isConvertingMacros = false
     private var hasPendingKcalRescale = false
+    private var suggestedPercentSplit: [Double]?
+    private var isPercentSplitRescaled = false
+    private var hasSwitchedToGrams = false
     private var isWeightDefaulted = false
     private let alwaysLogsWeight: Bool
     private let fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol
@@ -155,6 +184,7 @@ final class DailyGoalsViewModel: ObservableObject {
         heightCm = profile?.heightCm.map { Int($0.rounded()) }
         weightKilograms = profile?.weightKg
         activityLevel = profile?.activityLevel ?? .light
+        isMuscleFocused = profile?.isMuscleFocused ?? false
         isBodyDataRemembered = profile?.sex != nil
             && profile?.birthYear != nil
             && profile?.heightCm != nil
@@ -184,6 +214,7 @@ final class DailyGoalsViewModel: ObservableObject {
         var heightCm: Int?
         var weightKilograms: Double?
         var activityLevel: GoalActivityLevel?
+        var isMuscleFocused: Bool
     }
 
     // MARK: - Functions
@@ -199,7 +230,8 @@ final class DailyGoalsViewModel: ObservableObject {
             birthYear: birthYear,
             heightCm: heightCm,
             weightKilograms: weightKilograms,
-            activityLevel: activityLevel
+            activityLevel: activityLevel,
+            isMuscleFocused: isMuscleFocused
         )
     }
 
@@ -281,14 +313,7 @@ final class DailyGoalsViewModel: ObservableObject {
     private func updateEstimate() {
         let hadEstimate = estimate != nil
         let previousRange = kcalRangeOfVariants
-        estimate = GoalEstimate(
-            sex: sex,
-            birthYear: birthYear,
-            heightCm: heightCm.map(Double.init),
-            weightKg: weightKilograms,
-            activityLevel: activityLevel,
-            currentYear: currentYear
-        )
+        estimate = makeEstimate(for: inputs)
         if kcalRangeOfVariants != previousRange {
             isKcalOutsideRangeAccepted = false
         }
@@ -300,6 +325,102 @@ final class DailyGoalsViewModel: ObservableObject {
         {
             onVariantSelected(Int(selectedVariantIndex))
         }
+        applySuggestedSplit()
+    }
+
+    private var isPercentSplitUntouched: Bool {
+        guard !isPercentSplitRescaled else { return false }
+        let entered = [protein, carbs, fat]
+        let defaults = [Self.defaultPercentSplit.protein, Self.defaultPercentSplit.carbs, Self.defaultPercentSplit.fat]
+        return entered == defaults.map(Self.parse) || entered == suggestedPercentSplit
+    }
+
+    private func applySuggestedSplit() {
+        guard
+            !isConvertingMacros,
+            isPercentSplitUntouched,
+            let split = suggestedPrefillSplit(for: inputs)
+        else { return }
+        suggestedPercentSplit = split
+        applyPercentTexts(split)
+    }
+
+    private func suggestedPrefillSplit(for inputs: Inputs) -> [Double]? {
+        guard
+            !hasActiveGoal,
+            !hasSwitchedToGrams,
+            macroMode == .percent
+        else { return nil }
+        return suggestedSplit(for: inputs)
+    }
+
+    private func suggestedSplit(for inputs: Inputs) -> [Double]? {
+        guard
+            let estimate = makeEstimate(for: inputs),
+            let weightKg = inputs.weightKilograms,
+            let heightCm = inputs.heightCm,
+            let activityLevel = inputs.activityLevel,
+            let kcal = Self.parse(inputs.kcalText),
+            SaveDailyGoalUseCase.kcalRange.contains(kcal)
+        else { return nil }
+        return GoalsKt.suggestedSplit(
+            weightKg: weightKg,
+            heightCm: Double(heightCm),
+            activityLevel: activityLevel.shared,
+            isMuscleFocused: inputs.isMuscleFocused,
+            isLosing: GoalsKt.isLosingGoal(kcal: kcal, variants: estimate.variants.map(\.shared)),
+            kcal: kcal
+        )
+        .map(\.doubleValue)
+    }
+
+    private func makeEstimate(for inputs: Inputs) -> GoalEstimate? {
+        GoalEstimate(
+            sex: inputs.sex,
+            birthYear: inputs.birthYear,
+            heightCm: inputs.heightCm.map(Double.init),
+            weightKg: inputs.weightKilograms,
+            activityLevel: inputs.activityLevel,
+            currentYear: currentYear
+        )
+    }
+
+    private func adopt(_ split: [Double]?, into initial: inout Inputs) {
+        guard let split else { return }
+        (initial.proteinText, initial.carbsText, initial.fatText) = (
+            Self.format(split[0]),
+            Self.format(split[1]),
+            Self.format(split[2])
+        )
+    }
+
+    private func overwriteWithSuggestedSplit() {
+        guard
+            let split = suggestedSplit(for: inputs),
+            let kcal
+        else { return }
+        onKcalEditingEnded()
+        switch macroMode {
+        case .percent:
+            applyPercentTexts(split)
+            guard !hasActiveGoal else { return }
+            suggestedPercentSplit = split
+            isPercentSplitRescaled = false
+        case .grams:
+            gramsSplitAnchor = nil
+            isConvertingMacros = true
+            defer { isConvertingMacros = false }
+            (proteinText, carbsText, fatText) = gramsTexts(kcal: kcal, shares: split)
+        }
+    }
+
+    private func adoptMuscleFocusPrefill() {
+        guard var initial = initialInputs else { return }
+        initial.isMuscleFocused = isMuscleFocused
+        if macroMode == .percent {
+            adopt(suggestedSplit(for: initial), into: &initial)
+        }
+        initialInputs = initial
     }
 
     private var isKcalUntouchedPrefill: Bool {
@@ -363,7 +484,10 @@ final class DailyGoalsViewModel: ObservableObject {
         }
     }
 
-    private func macroTextDidChange() {
+    private func macroTextDidChange(isChanged: Bool) {
+        if isChanged {
+            isPercentSplitRescaled = false
+        }
         if !isConvertingMacros {
             gramsSplitAnchor = nil
         }
@@ -441,13 +565,17 @@ final class DailyGoalsViewModel: ObservableObject {
             return
         }
         applyRoundedPercentSplit(entered.map { $0 / sum * 100 })
+        isPercentSplitRescaled = true
+    }
+
+    private func applyPercentTexts(_ split: [Double]) {
+        proteinText = Self.format(split[0])
+        carbsText = Self.format(split[1])
+        fatText = Self.format(split[2])
     }
 
     private func applyRoundedPercentSplit(_ shares: [Double]) {
-        let rounded = GoalsKt.roundedToHundred(values: shares.map { KotlinDouble(value: $0) }).map(\.doubleValue)
-        proteinText = Self.format(rounded[0])
-        carbsText = Self.format(rounded[1])
-        fatText = Self.format(rounded[2])
+        applyPercentTexts(GoalsKt.roundedToHundred(values: shares.map { KotlinDouble(value: $0) }).map(\.doubleValue))
     }
 
     private func applyEstimateOrReferenceKcal() {
@@ -501,17 +629,41 @@ final class DailyGoalsViewModel: ObservableObject {
             guard let latest = try await fetchBodyWeights(upTo: now()).first else { return }
             if weightKilograms == nil || isWeightDefaulted {
                 let wasUntouched = inputs == initialInputs
+                let previousKcalText = kcalText
+                let wasSplitUntouched = isPercentSplitUntouched
+                let isKcalFollowingDefaultWeight = isWeightDefaulted && matchingVariantIndex != nil
                 weightKilograms = latest.kilograms
+                if isKcalFollowingDefaultWeight {
+                    onVariantSelected(Int(selectedVariantIndex))
+                }
                 if wasUntouched {
                     initialInputs = inputs
                 } else {
-                    initialInputs?.weightKilograms = latest.kilograms
+                    adoptWeightPrefill(previousKcalText: previousKcalText, wasSplitUntouched: wasSplitUntouched)
                 }
                 isWeightDefaulted = false
             }
         } catch {
             Log.warning(error, category: Constants.LogCategory.dailyGoals)
         }
+    }
+
+    private func adoptWeightPrefill(previousKcalText: String, wasSplitUntouched: Bool) {
+        guard var initial = initialInputs else { return }
+        initial.weightKilograms = weightKilograms
+        let variantIndex = Int(selectedVariantIndex)
+        if
+            initial.kcalText == previousKcalText,
+            kcalText != previousKcalText,
+            let variants = makeEstimate(for: initial)?.variants,
+            variants.indices.contains(variantIndex)
+        {
+            initial.kcalText = Self.format(Double(variants[variantIndex].kcal))
+        }
+        if wasSplitUntouched {
+            adopt(suggestedPrefillSplit(for: initial), into: &initial)
+        }
+        initialInputs = initial
     }
 
     var macroModeHint: String? {
@@ -541,6 +693,9 @@ final class DailyGoalsViewModel: ObservableObject {
         rejectedMacroMode = nil
         rejectedMacroModeBlock = nil
         gramsSplitAnchor = nil
+        if mode == .grams {
+            hasSwitchedToGrams = true
+        }
         let isKcalFollowingGrams = mode == .grams && isPercentSumInvalid
         isConvertingMacros = true
         defer {
@@ -610,15 +765,15 @@ final class DailyGoalsViewModel: ObservableObject {
 
     func onWeightTapped() {
         if weightKilograms == nil {
-            weightKilograms = Constants.BodyWeight.defaultKilograms
             isWeightDefaulted = true
+            changeWeight(to: Constants.BodyWeight.defaultKilograms)
         }
         isWeightPickerVisible = true
     }
 
     func onWeightChanged(_ kilograms: Double) {
-        weightKilograms = kilograms
         isWeightDefaulted = false
+        changeWeight(to: kilograms)
     }
 
     func onBodyDataToggled() {
@@ -652,6 +807,7 @@ final class DailyGoalsViewModel: ObservableObject {
     func onVariantSliderMoved(_ index: Int) {
         onVariantSelected(index)
         rebalanceInvalidPercentSplit()
+        applySuggestedSplit()
     }
 
     func onVariantSelected(_ index: Int) {
@@ -682,7 +838,8 @@ final class DailyGoalsViewModel: ObservableObject {
             birthYear: birthYear,
             heightCm: heightCm.map(Double.init),
             weightKg: weightKilograms,
-            activityLevel: activityLevel
+            activityLevel: activityLevel,
+            isMuscleFocused: isMuscleFocused
         )
         switch macroMode {
         case .percent:
@@ -707,6 +864,13 @@ final class DailyGoalsViewModel: ObservableObject {
     }
 
     // MARK: - Private
+
+    private func changeWeight(to kilograms: Double) {
+        guard kilograms != weightKilograms else { return }
+        syncSelectedVariant()
+        weightKilograms = kilograms
+        onVariantSelected(Int(selectedVariantIndex))
+    }
 
     @MainActor
     private func save(_ goal: DailyGoalDomain, loggingWeight kilograms: Double?) async {

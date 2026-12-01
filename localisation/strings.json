@@ -2164,6 +2164,16 @@
     "en": "The goal could not be saved.",
     "sk": "Cieľ sa nepodarilo uložiť."
   },
+  "goals_muscleFocus": {
+    "cs": "Cvičím, abych nabral/a nebo udržel/a svaly",
+    "en": "I train to build or keep muscle",
+    "sk": "Cvičím, aby som nabral/a alebo udržal/a svaly"
+  },
+  "goals_editableHint": {
+    "cs": "Hodnotu označenou * lze ručně editovat.",
+    "en": "A value marked with * can be edited by hand.",
+    "sk": "Hodnotu označenú * možno ručne upraviť."
+  },
   "settings_dailyGoal_show": {
     "cs": "Zobrazit denní cíl na přehledu",
     "en": "Show daily goal on overview",

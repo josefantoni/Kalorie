@@ -8,6 +8,20 @@
 import XCTest
 @testable import Kalorie
 
+final class SaveDailyGoalRecorder: SaveDailyGoalUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private(set) var goals: [DailyGoalDomain] = []
+
+    // MARK: - Functions
+
+    func callAsFunction(_ goal: DailyGoalDomain) async throws -> DailyGoalHistory {
+        goals.append(goal)
+        return DailyGoalHistory(entries: [goal])
+    }
+}
+
 final class SuspendedSaveDailyGoal: SaveDailyGoalUseCaseProtocol {
     private(set) var goals: [DailyGoalDomain] = []
     private var continuation: CheckedContinuation<Void, Never>?

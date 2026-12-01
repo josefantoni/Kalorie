@@ -104,6 +104,7 @@ struct SaveDailyGoalUseCase: SaveDailyGoalUseCaseProtocol {
             entry.heightCm = sameDay.heightCm
             entry.weightKg = sameDay.weightKg
             entry.activityLevel = sameDay.activityLevel
+            entry.isMuscleFocused = sameDay.isMuscleFocused
         }
         let history = current.replacing(entry)
         try await dataProvider.mergeAsync(

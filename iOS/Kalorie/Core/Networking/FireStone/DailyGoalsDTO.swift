@@ -64,6 +64,7 @@ struct DailyGoalEntryDTO: Codable, Equatable {
     let heightCm: Double?
     let weightKg: Double?
     let activityLevel: String?
+    let isMuscleFocused: Bool?
     let hasUnreadableDecisiveField: Bool
 
     // MARK: - Coding keys
@@ -83,6 +84,7 @@ struct DailyGoalEntryDTO: Codable, Equatable {
         case heightCm = "height_cm"
         case weightKg = "weight_kg"
         case activityLevel = "activity_level"
+        case isMuscleFocused = "is_muscle_focused"
     }
 
     // MARK: - Init
@@ -102,6 +104,7 @@ struct DailyGoalEntryDTO: Codable, Equatable {
         heightCm = goal.heightCm
         weightKg = goal.weightKg
         activityLevel = goal.activityLevel?.rawValue
+        isMuscleFocused = goal.isMuscleFocused
         hasUnreadableDecisiveField = false
     }
 
@@ -121,6 +124,7 @@ struct DailyGoalEntryDTO: Codable, Equatable {
         heightCm = try? container.decodeIfPresent(Double.self, forKey: .heightCm)
         weightKg = try? container.decodeIfPresent(Double.self, forKey: .weightKg)
         activityLevel = try? container.decodeIfPresent(String.self, forKey: .activityLevel)
+        isMuscleFocused = try? container.decodeIfPresent(Bool.self, forKey: .isMuscleFocused)
         hasUnreadableDecisiveField = (kcalGoal == nil && Self.isPresentAndNotNull(container, .kcalGoal))
             || (macroMode == nil && Self.isPresentAndNotNull(container, .macroMode))
     }
@@ -151,7 +155,8 @@ struct DailyGoalEntryDTO: Codable, Equatable {
             birthYear: birthYear,
             heightCm: heightCm,
             weightKg: weightKg,
-            activityLevel: activityLevel.flatMap(GoalActivityLevel.init(rawValue:))
+            activityLevel: activityLevel.flatMap(GoalActivityLevel.init(rawValue:)),
+            isMuscleFocused: isMuscleFocused
         )
     }
 

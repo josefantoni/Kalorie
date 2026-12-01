@@ -27,13 +27,15 @@ enum GoalActivityLevel: String, CaseIterable {
 
     // MARK: - Properties
 
-    var factor: Double {
+    var factor: Double { shared.factor }
+
+    var shared: ActivityLevel {
         switch self {
-        case .sedentary: ActivityLevel.sedentary.factor
-        case .light: ActivityLevel.light.factor
-        case .moderate: ActivityLevel.moderate.factor
-        case .high: ActivityLevel.high.factor
-        case .veryHigh: ActivityLevel.veryHigh.factor
+        case .sedentary: .sedentary
+        case .light: .light
+        case .moderate: .moderate
+        case .high: .high
+        case .veryHigh: .veryHigh
         }
     }
 }
@@ -69,6 +71,7 @@ struct DailyGoalDomain: Equatable {
     var heightCm: Double?
     var weightKg: Double?
     var activityLevel: GoalActivityLevel?
+    var isMuscleFocused: Bool?
 
     var isActive: Bool { kcalGoal != nil }
 
@@ -156,6 +159,10 @@ struct GoalVariant: Equatable, Identifiable {
     let isRaisedToBasalRate: Bool
 
     var id: Int { percentChange }
+
+    var shared: GoalVariantKcal {
+        GoalVariantKcal(percentChange: Int32(percentChange), kcal: Int32(kcal), isRaisedToBasalRate: isRaisedToBasalRate)
+    }
 }
 
 struct GoalEstimate: Equatable {

@@ -635,8 +635,6 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertTrue(sut.canSave)
     }
 
-    // MARK: - Helpers
-
     // MARK: - Collapsible sections
 
     func test_sections_withStoredBodyDataAndActivity_startCollapsedAndToggle() {
@@ -701,13 +699,13 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.matchingVariantIndex, index)
     }
 
-    func test_variantSliderReleased_afterBodyDataMovedTheThumb_appliesTheVariantUnderTheThumb() throws {
-        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent)]))
+    func test_variantSliderReleased_afterBodyDataMovedTheThumb_appliesTheVariantUnderTheThumb() async throws {
+        let sut = makeSUTAwaitingTheLatestWeight(50)
         let variants = try XCTUnwrap(sut.estimate?.variants)
         sut.kcalText = String(variants[3].kcal + 10)
         XCTAssertEqual(sut.selectedVariantIndex, 3)
 
-        sut.weightKilograms = 50
+        await sut.onAppear()
         let newVariants = try XCTUnwrap(sut.estimate?.variants)
         XCTAssertGreaterThan(try XCTUnwrap(sut.kcal), Double(newVariants[4].kcal))
         XCTAssertEqual(sut.variantSliderPosition, 4)
@@ -890,14 +888,14 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertFalse(sut.canSave)
     }
 
-    func test_kcalOutsideTheVariants_accepted_isClearedWhenBodyDataMovesTheRange() throws {
-        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent)]))
+    func test_kcalOutsideTheVariants_accepted_isClearedWhenBodyDataMovesTheRange() async throws {
+        let sut = makeSUTAwaitingTheLatestWeight(120)
         let range = try XCTUnwrap(sut.kcalRangeOfVariants)
         sut.kcalText = String(range.lowerBound - 100)
         sut.onKcalOutsideRangeAcceptanceToggled()
         XCTAssertTrue(sut.canSave)
 
-        sut.weightKilograms = 120
+        await sut.onAppear()
         XCTAssertNotEqual(sut.kcalRangeOfVariants, range)
         XCTAssertNotNil(sut.kcalRangeExceededByGoal)
         XCTAssertFalse(sut.isKcalOutsideRangeAccepted)
@@ -1108,13 +1106,57 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.matchingVariantIndex, index)
     }
 
-    func test_bodyDataCompleted_afterTypingKcal_keepsTheTypedKcal() {
+    func test_bodyDataCompleted_afterTypingKcal_replacesItWithTheEstimate() throws {
         let sut = makeSUT()
         sut.kcalText = "1999"
         sut.birthYear = 1990
         sut.heightCm = 180
-        sut.weightKilograms = 80
-        XCTAssertEqual(sut.kcalText, "1999")
+        sut.onWeightChanged(80)
+        XCTAssertEqual(sut.matchingVariantIndex, Int(sut.selectedVariantIndex))
+    }
+
+    func test_bodyDataChange_overAnActiveGoalAndATypedKcal_appliesTheVariantUnderTheSlider() throws {
+        let changes: [(DailyGoalsViewModel) -> Void] = [
+            { $0.onWeightChanged(100) },
+            { $0.heightCm = 190 },
+            { $0.birthYear = 1970 }
+        ]
+        for change in changes {
+            let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent)]))
+            sut.onVariantSliderMoved(3)
+            sut.kcalText = "\(try XCTUnwrap(sut.kcal) + 1)"
+            let previousEstimate = sut.estimate
+
+            change(sut)
+
+            XCTAssertNotEqual(sut.estimate?.variants.map(\.kcal), previousEstimate?.variants.map(\.kcal))
+            XCTAssertEqual(sut.matchingVariantIndex, 3)
+        }
+    }
+
+    func test_weightMovedFromTheDefault_keepsMaintainingAndSuggestsNoLosingProtein() throws {
+        let sut = makeSUT()
+        sut.birthYear = 1990
+        sut.heightCm = 180
+        sut.isMuscleFocused = true
+        sut.onWeightTapped()
+
+        sut.onWeightChanged(100)
+
+        XCTAssertEqual(sut.selectedVariant?.percentChange, 0, "a goal left behind by the old weight would read as losing")
+    }
+
+    func test_onAppear_latestWeightReplacingTheTappedDefault_movesTheKcalWithIt() async {
+        let sut = makeSUT(fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [
+            BodyWeightDomain(dayKey: "2026-11-01", kilograms: 100)
+        ]))
+        sut.birthYear = 1990
+        sut.heightCm = 180
+        sut.onWeightTapped()
+
+        await sut.onAppear()
+
+        XCTAssertEqual(sut.selectedVariant?.percentChange, 0)
     }
 
     func test_bodyDataCompleted_inGramsMode_scalesTheGramsWithTheNewKcal() throws {
@@ -1130,6 +1172,351 @@ final class DailyGoalsViewModelTests: XCTestCase {
     func test_init_withoutAnyProfile_prefillsTheReference() {
         let sut = makeSUT()
         XCTAssertEqual(sut.kcalText, "2400")
+    }
+
+    // MARK: - Suggested split
+
+    func test_suggestedSplit_beforeTheEstimate_staysAtTheDefaultEvenWhenKcalChanges() {
+        let sut = makeSUT()
+        sut.kcalText = "1500"
+        sut.onWeightChanged(90)
+        XCTAssertEqual(splitTexts(of: sut), ["20", "50", "30"])
+    }
+
+    func test_suggestedSplit_onceTheEstimateExists_followsWeightActivityAndKcal() {
+        let sut = makeSedentarySUT()
+        sut.onVariantSliderMoved(0)
+        XCTAssertEqual(sut.kcalText, "1976")
+        XCTAssertEqual(splitTexts(of: sut), ["21", "49", "30"])
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["35", "35", "30"], "a typed kcal goal does not lock the split")
+
+        sut.activityLevel = .veryHigh
+        sut.kcalText = "4000"
+        XCTAssertEqual(splitTexts(of: sut), ["16", "54", "30"])
+
+        sut.onWeightChanged(60)
+        XCTAssertEqual(sut.matchingVariantIndex, 4)
+        XCTAssertEqual(splitTexts(of: sut), ["14", "56", "30"])
+    }
+
+    func test_suggestedSplit_whileTheKcalGoalIsOutsideTheStorableRange_keepsTheLastSplit() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        for text in ["", "400", "12000"] {
+            sut.kcalText = text
+            XCTAssertEqual(splitTexts(of: sut), ["21", "49", "30"])
+        }
+    }
+
+    func test_suggestedSplit_afterAPercentIsStepped_isNotRecomputed() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        sut.onStep(.protein, direction: 1)
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["22", "49", "30"])
+    }
+
+    func test_suggestedSplit_afterAPercentIsTyped_isNotRecomputed() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        sut.fatText = "25"
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["21", "49", "25"])
+    }
+
+    func test_suggestedSplit_afterSwitchingToGramsAndBack_isNotRecomputed() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        sut.onMacroModeChanged(.grams)
+        sut.onMacroModeChanged(.percent)
+        let split = splitTexts(of: sut)
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), split)
+    }
+
+    func test_suggestedSplit_withAnActiveGoal_keepsTheSavedSplit() {
+        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent)]))
+        sut.activityLevel = .veryHigh
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["20", "50", "30"])
+    }
+
+    func test_suggestedSplit_afterAnEndedGoalWithAProfile_isPrefilledWithoutCountingAsAChange() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.weightKg = 90
+        goal.activityLevel = .veryHigh
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal, .ended(validFrom: "2026-11-05")]))
+        XCTAssertNotEqual(splitTexts(of: sut), ["20", "50", "30"])
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_suggestedSplit_prefilledByTheLatestWeight_doesNotCountAsAChange() async {
+        var entry = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: nil)
+        entry.sex = .male
+        entry.birthYear = 1990
+        entry.heightCm = 180
+        entry.activityLevel = .veryHigh
+        let sut = makeSUT(
+            history: DailyGoalHistory(entries: [entry]),
+            fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [BodyWeightDomain(dayKey: "2026-10-01", kilograms: 90)])
+        )
+        await sut.onAppear()
+        XCTAssertNotEqual(splitTexts(of: sut), ["20", "50", "30"])
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_suggestedSplit_afterAnEditedSplitIsRescaledOntoTheSuggestion_isNotRecomputed() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        sut.onStep(.carbs, direction: 1)
+        sut.onVariantSliderMoved(0)
+        XCTAssertEqual(splitTexts(of: sut), ["21", "49", "30"])
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["21", "49", "30"])
+    }
+
+    func test_suggestedSplit_afterARescaledSplitIsSteppedBackToTheSuggestion_isRecomputedAgain() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "1976"
+        sut.onStep(.carbs, direction: 1)
+        sut.onVariantSliderMoved(0)
+        sut.onStep(.carbs, direction: 1)
+        sut.onStep(.carbs, direction: -1)
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["35", "35", "30"])
+    }
+
+    func test_suggestedSplit_latestWeightArrivingAfterAKcalEdit_isNotAChangeOnceTheEditIsUndone() async {
+        var entry = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: nil)
+        entry.sex = .male
+        entry.birthYear = 1990
+        entry.heightCm = 180
+        entry.activityLevel = .sedentary
+        let fetch = SuspendedFetchBodyWeights(weights: [BodyWeightDomain(dayKey: "2026-10-01", kilograms: 90)])
+        let sut = makeSUT(history: DailyGoalHistory(entries: [entry]), fetchBodyWeights: fetch)
+        let prefilledKcal = sut.kcalText
+        let task = Task { await sut.onAppear() }
+        await fetch.waitUntilRequested()
+        sut.kcalText = "2200"
+        fetch.resume()
+        await task.value
+        XCTAssertTrue(sut.canSave)
+
+        sut.kcalText = prefilledKcal
+        XCTAssertNotEqual(splitTexts(of: sut), ["20", "50", "30"])
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_variantSliderMoved_withAMissingPercentAndAnEstimate_restoresTheSuggestedSplit() {
+        let sut = makeSedentarySUT()
+        sut.fatText = ""
+        sut.onVariantSliderMoved(0)
+        XCTAssertEqual(splitTexts(of: sut), ["21", "49", "30"])
+    }
+
+    func test_muscleFocus_withoutAnActiveGoal_recomputesAnUntouchedSplit() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "2400"
+        XCTAssertEqual(splitTexts(of: sut), ["17", "53", "30"])
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["23", "47", "30"])
+
+        sut.isMuscleFocused = false
+        XCTAssertEqual(splitTexts(of: sut), ["17", "53", "30"])
+    }
+
+    func test_muscleFocus_withoutAnActiveGoal_overwritesAnEditedSplitWhichFollowsTheKcalAgain() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "2400"
+        sut.fatText = "25"
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["23", "47", "30"])
+
+        sut.kcalText = "1200"
+        XCTAssertEqual(splitTexts(of: sut), ["35", "35", "30"])
+    }
+
+    func test_muscleFocus_withoutAnActiveGoalInGramsMode_writesTheGrams() {
+        let sut = makeSedentarySUT()
+        sut.kcalText = "2400"
+        sut.onMacroModeChanged(.grams)
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["138", "282", "80"])
+        XCTAssertEqual(sut.kcalText, "2400")
+    }
+
+    func test_muscleFocus_withoutAnActiveGoal_isNotAnUnsavedChange() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.weightKg = 90
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal, .ended(validFrom: "2026-11-05")]))
+        let before = splitTexts(of: sut)
+
+        sut.isMuscleFocused = true
+        XCTAssertNotEqual(splitTexts(of: sut), before)
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_muscleFocus_flippedWhileTheWeightIsEdited_isNotAChangeOnceTheEditIsUndone() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.weightKg = 90
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal, .ended(validFrom: "2026-11-05")]))
+
+        sut.onWeightChanged(60)
+        sut.isMuscleFocused = true
+        sut.onWeightChanged(90)
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_muscleFocus_flippedWhileTheKcalIsEmpty_isNotAChangeOnceTheKcalReturns() {
+        var entry = profileGoal(macroMode: .percent)
+        entry.kcalGoal = nil
+        let sut = makeSUT(history: DailyGoalHistory(entries: [entry]))
+        let maintaining = Int(sut.selectedVariantIndex)
+        sut.kcalText = ""
+
+        sut.isMuscleFocused = true
+        sut.onVariantSliderMoved(maintaining)
+
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_onAppear_latestWeightAfterAnActivityChange_isNotAChangeOnceTheActivityIsPutBack() async {
+        var entry = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: nil)
+        entry.sex = .male
+        entry.birthYear = 1990
+        entry.heightCm = 180
+        let sut = makeSUT(
+            history: DailyGoalHistory(entries: [entry]),
+            fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [
+                BodyWeightDomain(dayKey: "2026-10-01", kilograms: 90)
+            ])
+        )
+        sut.activityLevel = .high
+
+        await sut.onAppear()
+        sut.activityLevel = .light
+
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_heightChange_recomputesAnUntouchedSplit() {
+        let sut = makeSedentarySUT()
+        sut.onVariantSliderMoved(0)
+
+        sut.heightCm = 160
+        XCTAssertEqual(splitTexts(of: sut), ["18", "52", "30"])
+    }
+
+    func test_muscleFocus_withAnActiveGoal_overwritesAnEditedSplitAndEnablesSave() {
+        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent, kcal: 2800)]))
+        sut.fatText = "25"
+        sut.carbsText = "55"
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["23", "47", "30"])
+        XCTAssertTrue(sut.canSave)
+    }
+
+    func test_muscleFocus_withAnActiveGoalInGramsMode_writesTheGramsAndEnablesSave() {
+        var goal = profileGoal(macroMode: .grams, kcal: 2800)
+        goal.proteinGrams = 150
+        goal.carbsGrams = 325
+        goal.fatGrams = 100
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal]))
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["161", "329", "93"])
+        XCTAssertEqual(sut.kcalText, "2800", "the suggestion follows the kcal goal, not the other way round")
+        XCTAssertTrue(sut.canSave)
+    }
+
+    func test_muscleFocus_ofASavedGoal_isCheckedAndNotAChange() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.isMuscleFocused = true
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal]))
+        XCTAssertTrue(sut.isMuscleFocused)
+        XCTAssertEqual(splitTexts(of: sut), ["20", "50", "30"])
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_muscleFocus_afterAnEndedGoal_isTakenFromTheProfileAndUsedByThePrefill() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.weightKg = 90
+        goal.isMuscleFocused = true
+        let history = DailyGoalHistory(entries: [goal, .ended(validFrom: "2026-11-05")])
+        let sut = makeSUT(history: history)
+        let checked = splitTexts(of: sut)
+        XCTAssertTrue(sut.isMuscleFocused)
+
+        sut.isMuscleFocused = false
+        XCTAssertNotEqual(splitTexts(of: sut), checked)
+        XCTAssertFalse(sut.canSave)
+    }
+
+    func test_muscleFocus_withAnActiveGoalWithoutAnEstimate_isStillAChange() {
+        var goal = profileGoal(macroMode: .percent)
+        goal.birthYear = nil
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal]))
+
+        sut.isMuscleFocused = true
+        XCTAssertEqual(splitTexts(of: sut), ["20", "50", "30"])
+        XCTAssertTrue(sut.canSave)
+    }
+
+    func test_save_storesTheMuscleFocus() async {
+        let save = SaveDailyGoalRecorder()
+        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent, kcal: 2800)]), saveDailyGoal: save)
+        sut.isMuscleFocused = true
+
+        await sut.onSaveTapped()
+        XCTAssertEqual(save.goals.last?.isMuscleFocused, true)
+    }
+
+    func test_activityChange_withAnActiveGoalAndMuscleFocus_leavesTheSplitAlone() {
+        let sut = makeSUT(history: DailyGoalHistory(entries: [profileGoal(macroMode: .percent, kcal: 2800)]))
+        sut.isMuscleFocused = true
+        let split = splitTexts(of: sut)
+
+        sut.activityLevel = .sedentary
+        XCTAssertEqual(splitTexts(of: sut), split)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSedentarySUT() -> DailyGoalsViewModel {
+        let sut = makeSUT { Date(timeIntervalSince1970: 1_780_000_000) }
+        sut.activityLevel = .sedentary
+        sut.birthYear = 1986
+        sut.heightCm = 180
+        sut.onWeightChanged(90)
+        return sut
+    }
+
+    private func makeSUTAwaitingTheLatestWeight(_ kilograms: Double) -> DailyGoalsViewModel {
+        var goal = profileGoal(macroMode: .percent)
+        goal.weightKg = nil
+        let sut = makeSUT(
+            history: DailyGoalHistory(entries: [goal]),
+            fetchBodyWeights: FetchBodyWeightsUseCaseFake(stubbedWeights: [
+                BodyWeightDomain(dayKey: "2026-11-01", kilograms: kilograms)
+            ])
+        )
+        sut.onWeightTapped()
+        return sut
+    }
+
+    private func splitTexts(of sut: DailyGoalsViewModel) -> [String] {
+        [sut.proteinText, sut.carbsText, sut.fatText]
     }
 
     private func gramsHistory(kcal: Double) -> DailyGoalHistory {
@@ -1161,7 +1548,8 @@ final class DailyGoalsViewModelTests: XCTestCase {
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
-        alwaysLogsWeight: Bool = false
+        alwaysLogsWeight: Bool = false,
+        now: @escaping () -> Date = Date.init
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
             history: history,
@@ -1169,7 +1557,8 @@ final class DailyGoalsViewModelTests: XCTestCase {
             fetchBodyWeights: fetchBodyWeights,
             saveDailyGoal: saveDailyGoal,
             saveBodyWeight: saveBodyWeight,
-            alwaysLogsWeight: alwaysLogsWeight
+            alwaysLogsWeight: alwaysLogsWeight,
+            now: now
         ) { _ in }
     }
 }

@@ -5872,6 +5872,29 @@
         }
       }
     },
+    "goals_editableHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodnotu označenou * lze ručně editovat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A value marked with * can be edited by hand."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodnotu označenú * možno ručne upraviť."
+          }
+        }
+      }
+    },
     "goals_end_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6604,6 +6627,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podiel"
+          }
+        }
+      }
+    },
+    "goals_muscleFocus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičím, abych nabral/a nebo udržel/a svaly"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I train to build or keep muscle"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičím, aby som nabral/a alebo udržal/a svaly"
           }
         }
       }
