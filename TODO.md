@@ -36,8 +36,8 @@
   in `iOS/Kalorie/Features/DailyGoals/DailyGoalsView.swift` and
   `Android/app/src/main/java/antoni/kalorie/features/dailygoals/DailyGoalsView.kt`. While resolving, on both platforms:
   - The onboarding goal step MUST show the out-of-range section (`kcalOutsideRangeSection` /
-    `KcalOutsideRangeSection`) with its checkbox. The step shows only the goal card and a pinned Save, so without the
-    section a goal outside the −10 % to +10 % variants leaves Save disabled with nothing to tick.
+    `KcalOutsideRangeSection`) with its switch. The step shows only the goal card and a pinned Save, so without the
+    section a goal outside the −10 % to +10 % variants leaves Save disabled with nothing to turn on.
   - Decide whether the onboarding Save asks for the confirmation too. Its button calls `onSaveTapped` directly, while
     the pushed screen opens the dialog (`isSaveConfirmationVisible`). Recommendation, not yet confirmed by the owner:
     no dialog in the onboarding. If it gets one, the iOS alert has to be attached to the list the onboarding shows.
