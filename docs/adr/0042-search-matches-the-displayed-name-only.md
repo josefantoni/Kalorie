@@ -1,6 +1,6 @@
 # 0042. Search matches the displayed name only
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2
 - **Scope:** Cross-platform
 - **Date:** 2026-10-11
 

@@ -1,6 +1,6 @@
 # Design: Catalogue moderation
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 1.6, § 2.2, § 2.6, § 7.2, § 7.4
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-09-10
 

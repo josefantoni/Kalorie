@@ -1,6 +1,6 @@
 # Design: User notifications for own reports and photo suggestions
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-11-14
 

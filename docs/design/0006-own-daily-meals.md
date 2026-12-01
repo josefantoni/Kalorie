@@ -1,6 +1,6 @@
 # Design: My created meals
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.2, § 1.4, § 2.2
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-08-20
 

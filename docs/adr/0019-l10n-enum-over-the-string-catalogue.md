@@ -1,6 +1,6 @@
 # 0019. Localized strings are reached through a hand-written `L10n` enum
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 5.3
 - **Scope:** iOS
 - **Date:** 2026-08-27
 

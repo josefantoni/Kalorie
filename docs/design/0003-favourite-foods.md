@@ -1,6 +1,6 @@
 # Design: Favourite foods
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 2.2, § 4.5, § 4.6
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-08-10
 

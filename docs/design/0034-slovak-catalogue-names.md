@@ -1,6 +1,6 @@
 # Design: Slovak catalogue names
 
-- **Status:** Draft
+- **Status:** Implemented — partly outdated (blank names in the rules, copies renamed on approval), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.3, § 1.6, § 2.6
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-11-21
 

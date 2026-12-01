@@ -1,6 +1,6 @@
 # Design: Body weight tracking
 
-- **Status:** Proposed
+- **Status:** Implemented — partly outdated (today's empty day shows the weight circle), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.6
 - **Scope:** Cross-platform
 - **Date:** 2026-10-27
 

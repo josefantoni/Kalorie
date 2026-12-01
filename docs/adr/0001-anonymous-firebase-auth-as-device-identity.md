@@ -1,6 +1,6 @@
 # 0001. Anonymous Firebase Auth is the device identity for signed-out users
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.2
 - **Scope:** Cross-platform
 - **Date:** 2026-08-07
 

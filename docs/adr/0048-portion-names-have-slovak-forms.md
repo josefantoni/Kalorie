@@ -1,6 +1,6 @@
 # 0048. Portion names have Slovak forms and follow the app's resolved language
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [design 0034](../design/0034-slovak-catalogue-names.md) (search folding covers the Slovak letters)
 - **Scope:** Cross-platform
 - **Date:** 2026-10-31
 

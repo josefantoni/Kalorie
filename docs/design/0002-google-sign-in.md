@@ -1,6 +1,6 @@
 # Design: Google sign-in as a second provider
 
-- **Status:** Implemented
+- **Status:** Implemented — superseded in part by [design 0025](0025-linking-a-second-sign-in-provider.md) and [ADR 0045](../adr/0045-signed-in-users-may-link-the-other-provider.md) (linking both providers); partly outdated (profile writes on Google sign-in), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.4
 - **Scope:** Cross-platform, iOS
 - **Date:** 2026-08-08
 

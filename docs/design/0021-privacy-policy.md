@@ -1,6 +1,6 @@
 # Design: Privacy policy
 
-- **Status:** Proposed
+- **Status:** Implemented in `d6fd2055` (page), `7b934750` (iOS) and `da4e38ee` (Android)
 - **Scope:** Cross-platform, Backend, iOS, Android
 - **Date:** 2026-10-06
 

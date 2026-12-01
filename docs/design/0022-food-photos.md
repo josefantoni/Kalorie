@@ -1,6 +1,6 @@
 # Design: Food photos
 
-- **Status:** Approved
+- **Status:** Implemented — superseded in part by [design 0031](0031-community-product-photos-and-notification-bell.md) (community photo suggestions) and [ADR 0049](../adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) (photo changes propagate into snapshots)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-08
 

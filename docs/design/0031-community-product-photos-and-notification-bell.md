@@ -1,6 +1,6 @@
 # Design: Community product photos and the notification bell
 
-- **Status:** Draft
+- **Status:** Implemented in `89712614` (iOS) and `909ff384` (Android) — superseded in part by [design 0033](0033-user-notifications-for-own-reports-and-photos.md) and [ADR 0049](../adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) (snapshot photos are refreshed)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-11-07
 

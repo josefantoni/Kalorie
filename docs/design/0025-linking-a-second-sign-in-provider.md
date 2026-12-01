@@ -1,6 +1,6 @@
 # Design: Linking a second sign-in provider to one account
 
-- **Status:** Approved
+- **Status:** Implemented — partly outdated (account screen), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 6.3
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-10-15
 

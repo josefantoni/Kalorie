@@ -1,6 +1,6 @@
 # 0049. Catalogue names and photos propagate into users' copies
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [design 0034](../design/0034-slovak-catalogue-names.md) (`sk_name` propagates too)
 - **Scope:** Backend
 - **Date:** 2026-11-08
 

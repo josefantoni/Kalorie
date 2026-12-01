@@ -1,6 +1,6 @@
 # Design: Alcoholic-drink accuracy hint
 
-- **Status:** Implemented in `ae98641` (backend), `482f658` (KMP), `efde8dc` (localisation), `85a3e9f` (iOS) and `b940384` (Android)
+- **Status:** Implemented in `0e2c3e72` (backend), `c5ac6951` (KMP), `54b61713` (localisation), `241280f6` (iOS) and `ce28579d` (Android)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-01
 

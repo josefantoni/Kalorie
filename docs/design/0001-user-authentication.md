@@ -1,6 +1,6 @@
 # Design: User authentication
 
-- **Status:** Implemented in `ce6bb65`
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 6.1, § 6.2
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-08-07
 

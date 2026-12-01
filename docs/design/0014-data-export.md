@@ -1,6 +1,6 @@
 # Design: Exporting consumed food to PDF or Excel
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 8
 - **Scope:** Cross-platform, iOS
 - **Date:** 2026-09-19
 

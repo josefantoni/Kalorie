@@ -1,6 +1,6 @@
 # Design: Search results ranked by how often the user logs each food
 
-- **Status:** Implemented in `c44ee51` (iOS) and `6cc77c0` (Android)
+- **Status:** Implemented in `e5daf83e` (iOS) and `8bcbaa72` (Android) — superseded in part by [ADR 0042](../adr/0042-search-matches-the-displayed-name-only.md)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-06
 

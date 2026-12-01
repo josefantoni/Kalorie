@@ -1,6 +1,6 @@
 # Design: Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform)
 
-- **Status:** Implemented
+- **Status:** Implemented — partly outdated (a window may wrap midnight, [ADR 0014](../adr/0014-meal-assignment-by-time-of-day-only.md); meal resolution and default windows moved to `MealKit`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 3.2, § 3.4
 - **Scope:** Cross-platform, iOS
 - **Date:** 2026-08-13
 
