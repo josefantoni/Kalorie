@@ -472,6 +472,8 @@ enum L10n {
         static var endTitle: String { String(localized: "goals_end_title") }
         static var endMessage: String { String(localized: "goals_end_message") }
         static var errorSaveFailed: String { String(localized: "goals_error_saveFailed") }
+        static var muscleFocus: String { String(localized: "goals_muscleFocus") }
+        static var editableHint: String { String(localized: "goals_editableHint") }
         static func macroPercentOfGoal(_ value: String) -> String {
             String(format: String(localized: "goals_macro_percentOfGoal"), value)
         }

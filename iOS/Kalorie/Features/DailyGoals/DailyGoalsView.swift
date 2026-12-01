@@ -157,14 +157,7 @@ struct DailyGoalsView: View {
                 VStack(alignment: .leading, spacing: 12){
                     valueRow(title: L10n.Goals.estimateExpenditure, value: kcalString(estimate.expenditure))
                     valueRow(title: L10n.Goals.estimateBmr, value: kcalString(estimate.basalRate))
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.accentColor)
-                            .frame(width: 8, height: 8)
-                        Text(L10n.Goals.estimateDisclaimer)
-                            .font(.caption)
-                            .foregroundStyle(Color.secondary)
-                    }
+                    dotCaption(Text(L10n.Goals.estimateDisclaimer))
                 }
                 VStack(alignment: .leading, spacing: 10){
                     variantSlider(estimate.variants)
@@ -196,20 +189,15 @@ struct DailyGoalsView: View {
                 macroRow(title: L10n.FoodQuantity.protein, macro: .protein, text: $viewModel.proteinText, grams: viewModel.gramsInPercentMode?.protein)
                 macroRow(title: L10n.FoodQuantity.carbs, macro: .carbs, text: $viewModel.carbsText, grams: viewModel.gramsInPercentMode?.carbs)
                 macroRow(title: L10n.FoodQuantity.fat, macro: .fat, text: $viewModel.fatText, grams: viewModel.gramsInPercentMode?.fat)
+                dotCaption(Text(editableHint))
+                    .accessibilityHidden(true)
                 if viewModel.isPercentSumInvalid {
                     Text(L10n.Goals.errorPercentSum)
                         .font(.caption)
                         .foregroundStyle(Color.error)
                 }
                 if let kcal = viewModel.kcalOfEnteredGramsDifferingFromGoal {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.accentColor)
-                            .frame(width: 8, height: 8)
-                        Text(L10n.Goals.gramsKcal(Int(kcal.rounded()).formatted()))
-                            .font(.caption)
-                            .foregroundStyle(Color.secondary)
-                    }
+                    dotCaption(Text(L10n.Goals.gramsKcal(Int(kcal.rounded()).formatted())))
                 }
             }
         }
@@ -334,6 +322,10 @@ struct DailyGoalsView: View {
             )
             .accessibilityValue(viewModel.activityLevel?.title ?? "")
             activityDetail
+            CheckboxRow(title: L10n.Goals.muscleFocus, isChecked: $viewModel.isMuscleFocused)
+                .font(.footnote)
+                .foregroundStyle(Color.secondary)
+                .padding(.top, 8)
         }
     }
 
@@ -534,27 +526,15 @@ struct DailyGoalsView: View {
             .fixedSize(horizontal: false, vertical: true)
             Divider()
                 .overlay(Color.black.opacity(0.2))
-            Button {
-                viewModel.onKcalOutsideRangeAcceptanceToggled()
-            } label: {
-                HStack(spacing: 12) {
-                    Text(L10n.Goals.kcalOutsideVariantsAccept)
-                        .fontWeight(.semibold)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    BaseImage(
-                        imageName: viewModel.isKcalOutsideRangeAccepted ? .checkboxChecked : .checkboxEmpty,
-                        imageSize: 22,
-                        imageWeight: .regular
-                    )
-                }
-                .padding(.vertical, 2)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isToggle)
-            .accessibilityAddTraits(viewModel.isKcalOutsideRangeAccepted ? .isSelected : [])
+            CheckboxRow(
+                title: L10n.Goals.kcalOutsideVariantsAccept,
+                isChecked: Binding(
+                    get: { viewModel.isKcalOutsideRangeAccepted },
+                    set: { _ in viewModel.onKcalOutsideRangeAcceptanceToggled() }
+                ),
+                checkboxColor: .black
+            )
+            .fontWeight(.semibold)
         }
         .font(.footnote)
         .foregroundStyle(.black)
@@ -583,6 +563,7 @@ struct DailyGoalsView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .focused($isKcalFocused)
+                .editableMarker(value: text.wrappedValue.isEmpty ? placeholder : text.wrappedValue, alignment: .trailing)
             Text(L10n.Common.unitKcal)
                 .foregroundStyle(Color.secondary)
         }
@@ -602,6 +583,7 @@ struct DailyGoalsView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
                 .frame(width: 52)
+                .editableMarker(value: text.wrappedValue, alignment: .center)
             stepButton(.plusCircle, macro: macro, direction: 1)
             Text(viewModel.macroMode == .percent ? "%" : L10n.Common.unitGrams)
                 .foregroundStyle(Color.secondary)
@@ -620,6 +602,27 @@ struct DailyGoalsView: View {
         .buttonStyle(.borderless)
     }
 
+    private var editableHint: AttributedString {
+        var hint = AttributedString(L10n.Goals.editableHint)
+        if let marker = hint.range(of: "*") {
+            hint[marker].foregroundColor = Color.accentColor
+        }
+        return hint
+    }
+
+    private func dotCaption(_ text: Text) -> some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(Color.accentColor)
+                .frame(width: 8, height: 8)
+            text
+                .font(.caption)
+                .foregroundStyle(Color.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func infoRow(_ text: String) -> some View {
         Text(text)
             .font(.footnote)
@@ -632,6 +635,27 @@ struct DailyGoalsView: View {
             Spacer()
             Text(value)
                 .foregroundStyle(Color.secondary)
+        }
+    }
+}
+
+private extension View {
+
+    // MARK: - Functions
+
+    func editableMarker(value: String, alignment: Alignment) -> some View {
+        overlay(alignment: alignment) {
+            Text(value)
+                .lineLimit(1)
+                .hidden()
+                .overlay(alignment: .topLeading) {
+                    Text(verbatim: "*")
+                        .foregroundStyle(Color.accentColor)
+                        .fixedSize()
+                        .alignmentGuide(.leading) { $0[.trailing] }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

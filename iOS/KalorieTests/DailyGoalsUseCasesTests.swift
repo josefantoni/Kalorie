@@ -81,6 +81,7 @@ final class DailyGoalsUseCasesTests: XCTestCase {
         goal.sex = .female
         goal.birthYear = 1990
         goal.activityLevel = .veryHigh
+        goal.isMuscleFocused = true
         let history = DailyGoalHistory(entries: [goal])
         XCTAssertEqual(DailyGoalsDTO(history: history).asDomain(), history)
     }
@@ -88,7 +89,7 @@ final class DailyGoalsUseCasesTests: XCTestCase {
     func test_dto_wrongTypedFieldReadsAsAbsentAndKeepsTheEntry() throws {
         let json = """
         {"goals":[
-            {"valid_from":"2026-01-01","kcal_goal":2000,"birth_year":1990.5,"weight_kg":80},
+            {"valid_from":"2026-01-01","kcal_goal":2000,"birth_year":1990.5,"weight_kg":80,"is_muscle_focused":"yes"},
             {"valid_from":"2026-02-01","kcal_goal":1800}
         ]}
         """
@@ -96,6 +97,7 @@ final class DailyGoalsUseCasesTests: XCTestCase {
         XCTAssertEqual(history.entries.map(\.validFrom), ["2026-01-01", "2026-02-01"])
         XCTAssertEqual(history.entries[0].kcalGoal, 2000)
         XCTAssertNil(history.entries[0].birthYear)
+        XCTAssertNil(history.entries[0].isMuscleFocused)
         XCTAssertEqual(history.entries[0].weightKg, 80)
         XCTAssertEqual(history.entries[1].kcalGoal, 1800)
     }
@@ -265,6 +267,7 @@ final class DailyGoalsUseCasesTests: XCTestCase {
         saved.heightCm = 170
         saved.weightKg = 65
         saved.activityLevel = .moderate
+        saved.isMuscleFocused = true
         dataProvider.storedGoals = DailyGoalsDTO(history: DailyGoalHistory(entries: [saved]))
         let history = try await sut(.ended(validFrom: ""))
         XCTAssertNil(history.goal(onDayKey: "2026-11-06"))
@@ -272,6 +275,7 @@ final class DailyGoalsUseCasesTests: XCTestCase {
         XCTAssertEqual(profile.birthYear, 1990)
         XCTAssertEqual(profile.heightCm, 170)
         XCTAssertEqual(profile.activityLevel, .moderate)
+        XCTAssertEqual(profile.isMuscleFocused, true)
         XCTAssertNil(profile.kcalGoal)
     }
 
