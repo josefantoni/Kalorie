@@ -17,6 +17,7 @@ final class NotificationsViewModel: ObservableObject {
             case report(FoodItemReportDomain)
             case photoSuggestion(PhotoSuggestionDomain)
             case userNotification(UserNotificationDomain)
+            case announcement(Announcement, isUnread: Bool)
         }
 
         let id: String
@@ -25,11 +26,21 @@ final class NotificationsViewModel: ObservableObject {
         let date: Date
 
         var isHideable: Bool {
-            guard case .userNotification = kind else { return false }
-            return true
+            switch kind {
+            case .userNotification, .announcement: true
+            case .submission, .report, .photoSuggestion: false
+            }
         }
 
         var isUnread: Bool {
+            switch kind {
+            case .userNotification(let notification): notification.isUnread
+            case .announcement(_, let isUnread): isUnread
+            case .submission, .report, .photoSuggestion: false
+            }
+        }
+
+        var isUnreadTicket: Bool {
             guard case .userNotification(let notification) = kind else { return false }
             return notification.isUnread
         }
@@ -57,6 +68,8 @@ final class NotificationsViewModel: ObservableObject {
     private let hideUserNotification: any HideUserNotificationUseCaseProtocol
     private let withdrawUserNotification: any WithdrawUserNotificationUseCaseProtocol
     private let notificationsStore: any UserNotificationsStoreProtocol
+    private let fetchVisibleAnnouncements: any FetchVisibleAnnouncementsUseCaseProtocol
+    private let announcementsStore: any AnnouncementsStoreProtocol
 
     // MARK: - Init
 
@@ -70,7 +83,9 @@ final class NotificationsViewModel: ObservableObject {
         markUserNotificationSeen: any MarkUserNotificationSeenUseCaseProtocol,
         hideUserNotification: any HideUserNotificationUseCaseProtocol,
         withdrawUserNotification: any WithdrawUserNotificationUseCaseProtocol,
-        notificationsStore: any UserNotificationsStoreProtocol
+        notificationsStore: any UserNotificationsStoreProtocol,
+        fetchVisibleAnnouncements: any FetchVisibleAnnouncementsUseCaseProtocol,
+        announcementsStore: any AnnouncementsStoreProtocol
     ) {
         self.fetchPendingSubmissions = fetchPendingSubmissions
         self.fetchFoodItemReports = fetchFoodItemReports
@@ -82,6 +97,8 @@ final class NotificationsViewModel: ObservableObject {
         self.hideUserNotification = hideUserNotification
         self.withdrawUserNotification = withdrawUserNotification
         self.notificationsStore = notificationsStore
+        self.fetchVisibleAnnouncements = fetchVisibleAnnouncements
+        self.announcementsStore = announcementsStore
     }
 
     // MARK: - Functions
@@ -106,8 +123,14 @@ final class NotificationsViewModel: ObservableObject {
 
     @MainActor
     func onDetailShown(id: String) async {
+        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
+        if case .announcement(let announcement, let isUnread) = rows[index].kind {
+            guard isUnread else { return }
+            announcementsStore.seenIds.insert(announcement.id)
+            rows[index].kind = .announcement(announcement, isUnread: false)
+            return
+        }
         guard
-            let index = rows.firstIndex(where: { $0.id == id }),
             case .userNotification(let notification) = rows[index].kind,
             notification.isUnread
         else { return }
@@ -136,16 +159,19 @@ final class NotificationsViewModel: ObservableObject {
             return .failed
         }
         rows.removeAll { $0.id == id }
-        notificationsStore.mayHaveUnread = rows.contains(where: \.isUnread)
+        notificationsStore.mayHaveUnread = rows.contains(where: \.isUnreadTicket)
         return .withdrawn
     }
 
     @MainActor
     func onHideTapped(id: String) async {
-        guard
-            let index = rows.firstIndex(where: { $0.id == id }),
-            case .userNotification(let notification) = rows[index].kind
-        else { return }
+        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
+        if case .announcement(let announcement, _) = rows[index].kind {
+            announcementsStore.hiddenIds.insert(announcement.id)
+            rows.remove(at: index)
+            return
+        }
+        guard case .userNotification(let notification) = rows[index].kind else { return }
         let row = rows.remove(at: index)
         do {
             try await hideUserNotification(notification)
@@ -155,7 +181,7 @@ final class NotificationsViewModel: ObservableObject {
             alertItem = AlertItem(title: L10n.Common.errorUnknown)
             return
         }
-        notificationsStore.mayHaveUnread = rows.contains(where: \.isUnread)
+        notificationsStore.mayHaveUnread = rows.contains(where: \.isUnreadTicket)
     }
 
     // MARK: - Private
@@ -168,7 +194,7 @@ final class NotificationsViewModel: ObservableObject {
         else { return }
         seen.seenAt = .now
         rows[index].kind = .userNotification(seen)
-        if !rows.contains(where: \.isUnread) {
+        if !rows.contains(where: \.isUnreadTicket) {
             notificationsStore.mayHaveUnread = false
         }
     }
@@ -191,14 +217,38 @@ final class NotificationsViewModel: ObservableObject {
         } catch {
             Log.error(error, category: Constants.LogCategory.moderation)
             alertItem = AlertItem(title: L10n.Common.errorUnknown)
+            let ticketRows = rows.filter { row in
+                guard case .userNotification = row.kind else { return false }
+                return true
+            }
+            rows = sortedNewestFirst(ticketRows + announcementRows())
             return
         }
         notificationsStore.recordFetch(notifications, startedAt: startedAt)
         let items = (try? await fetchFoodItemByBarcode(barcodes: Array(Set(notifications.map(\.itemId))))) ?? []
         let namesById = Dictionary(items.map { ($0.id, $0.displayName) }) { first, _ in first }
-        rows = notifications.map {
+        let ticketRows = notifications.map {
             Row(id: $0.rowId, kind: .userNotification($0), title: namesById[$0.itemId] ?? $0.itemId, date: $0.lastEventAt)
         }
+        rows = sortedNewestFirst(ticketRows + announcementRows())
+    }
+
+    private func announcementRows() -> [Row] {
+        let seenIds = announcementsStore.seenIds
+        return fetchVisibleAnnouncements().map {
+            Row(
+                id: $0.rowId,
+                kind: .announcement($0, isUnread: !seenIds.contains($0.id)),
+                title: $0.title,
+                date: $0.publishedAt
+            )
+        }
+    }
+
+    private func sortedNewestFirst(_ rows: [Row]) -> [Row] {
+        rows.enumerated()
+            .sorted { $0.element.date == $1.element.date ? $0.offset < $1.offset : $0.element.date > $1.element.date }
+            .map(\.element)
     }
 
     @MainActor
@@ -227,7 +277,7 @@ final class NotificationsViewModel: ObservableObject {
             case .submission: fetchedSubmissions == nil
             case .report: fetchedReports == nil
             case .photoSuggestion: fetchedSuggestions == nil
-            case .userNotification: false
+            case .userNotification, .announcement: false
             }
         }
         rows = (Self.rows(submissions: submissions, reports: reports, suggestions: suggestions, namesById: namesById) + keptRows)

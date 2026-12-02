@@ -141,7 +141,11 @@ struct DashboardView: View {
                 }
             }
             .navigationDestination(isPresented: $viewModel.isGoalsScreenPushed) {
-                router.makeDailyGoalsView(history: viewModel.goalHistory, unit: viewModel.appSettings.bodyWeightUnit) { history in
+                router.makeDailyGoalsView(
+                    history: viewModel.goalHistory,
+                    unit: viewModel.appSettings.bodyWeightUnit,
+                    highlightsMuscleFocus: viewModel.highlightsMuscleFocus
+                ) { history in
                     Task { await viewModel.onGoalsChanged(history) }
                 }
             }
@@ -204,10 +208,14 @@ struct DashboardView: View {
                 }
             }
             .sheet(isPresented: $notificationBell.isSheetVisible) {
+                viewModel.onNotificationsDismissed()
                 Task { await notificationBell.onSheetDismissed() }
             } content: {
-                router.makeNotificationsView(isMaintainer: notificationBell.isMaintainer)
-                    .dynamicTypeLimit()
+                router.makeNotificationsView(isMaintainer: notificationBell.isMaintainer) {
+                    viewModel.onNotificationsOpenGoalsRequested()
+                    notificationBell.isSheetVisible = false
+                }
+                .dynamicTypeLimit()
             }
             .sheet(isPresented: $viewModel.showSettings) {
                 viewModel.onSettingsDismissed()

@@ -907,6 +907,50 @@ final class DashboardViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func test_onNotificationsOpenGoalsRequested_opensGoalsOnlyOnceTheSheetIsDismissed() {
+        let sut = makeSUT()
+
+        sut.onNotificationsOpenGoalsRequested()
+        XCTAssertFalse(sut.isGoalsScreenPushed, "pushing while the sheet is still on screen would be lost")
+
+        sut.onNotificationsDismissed()
+        XCTAssertTrue(sut.isGoalsScreenPushed)
+        XCTAssertTrue(sut.highlightsMuscleFocus)
+    }
+
+    @MainActor
+    func test_highlightsMuscleFocus_endsWhenTheGoalsScreenIsLeft() {
+        let sut = makeSUT()
+        sut.onNotificationsOpenGoalsRequested()
+        sut.onNotificationsDismissed()
+
+        sut.isGoalsScreenPushed = false
+
+        XCTAssertFalse(sut.highlightsMuscleFocus, "opening the goals by hand later must not show the bubble")
+    }
+
+    @MainActor
+    func test_onNotificationsDismissed_withoutARequest_doesNotOpenGoals() {
+        let sut = makeSUT()
+
+        sut.onNotificationsDismissed()
+
+        XCTAssertFalse(sut.isGoalsScreenPushed)
+    }
+
+    @MainActor
+    func test_onNotificationsDismissed_afterTheGoalsWereOpened_doesNotOpenThemAgain() {
+        let sut = makeSUT()
+        sut.onNotificationsOpenGoalsRequested()
+        sut.onNotificationsDismissed()
+        sut.isGoalsScreenPushed = false
+
+        sut.onNotificationsDismissed()
+
+        XCTAssertFalse(sut.isGoalsScreenPushed)
+    }
+
+    @MainActor
     func test_onSignInSpotlightSignInTapped_hidesSpotlightAndOpensAccountSheet() async {
         let sut = makeSpotlightSUT()
         await sut.onAppear()

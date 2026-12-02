@@ -27,11 +27,12 @@ struct DailyGoalsConfigurator {
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
         presentation: DailyGoalsPresentation = .pushed,
+        highlightsMuscleFocus: Bool = false,
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsView {
         DailyGoalsView(
             presentation: presentation,
-            viewModel: createViewModel(history: history, unit: unit, onChanged: onChanged)
+            viewModel: createViewModel(history: history, unit: unit, highlightsMuscleFocus: highlightsMuscleFocus, onChanged: onChanged)
         )
     }
 
@@ -39,6 +40,7 @@ struct DailyGoalsConfigurator {
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
         alwaysLogsWeight: Bool = false,
+        highlightsMuscleFocus: Bool = false,
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
@@ -52,6 +54,7 @@ struct DailyGoalsConfigurator {
             ),
             saveBodyWeight: SaveBodyWeightUseCase(dataProvider: dataProvider, authProvider: authProvider),
             alwaysLogsWeight: alwaysLogsWeight,
+            highlightsMuscleFocus: highlightsMuscleFocus,
             onChanged: onChanged
         )
     }

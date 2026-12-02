@@ -15,6 +15,8 @@ struct NotificationsConfigurator {
     private let maintainerClaimCache: MaintainerClaimCache
     private let moderationConfigurator: ModerationConfigurator
     private let notificationsStore: any UserNotificationsStoreProtocol
+    private let announcementsStore: any AnnouncementsStoreProtocol
+    private let fetchVisibleAnnouncements: any FetchVisibleAnnouncementsUseCaseProtocol
 
     // MARK: - Init
 
@@ -30,6 +32,12 @@ struct NotificationsConfigurator {
         self.maintainerClaimCache = maintainerClaimCache
         self.moderationConfigurator = ModerationConfigurator(dataProvider: dataProvider, authProvider: authProvider)
         self.notificationsStore = UserNotificationsStore(authProvider: authProvider)
+        let announcementsStore = AnnouncementsStore()
+        self.announcementsStore = announcementsStore
+        self.fetchVisibleAnnouncements = FetchVisibleAnnouncementsUseCase(
+            store: announcementsStore,
+            authProvider: authProvider
+        )
     }
 
     // MARK: - Functions
@@ -39,11 +47,13 @@ struct NotificationsConfigurator {
             fetchMaintainerClaim: FetchMaintainerClaimUseCase(authProvider: authProvider, cache: maintainerClaimCache, forcesRefresh: false),
             fetchHasPendingNotifications: FetchHasPendingNotificationsUseCase(dataProvider: dataProvider),
             fetchUserNotifications: FetchUserNotificationsUseCase(dataProvider: dataProvider, authProvider: authProvider),
-            notificationsStore: notificationsStore
+            notificationsStore: notificationsStore,
+            fetchVisibleAnnouncements: fetchVisibleAnnouncements,
+            announcementsStore: announcementsStore
         )
     }
 
-    func createView(isMaintainer: Bool) -> NotificationsView {
+    func createView(isMaintainer: Bool, onOpenGoals: @escaping () -> Void) -> NotificationsView {
         NotificationsView(
             viewModel: NotificationsViewModel(
                 fetchPendingSubmissions: FetchPendingSubmissionsUseCase(dataProvider: dataProvider, authProvider: authProvider),
@@ -59,7 +69,9 @@ struct NotificationsConfigurator {
                     authProvider: authProvider,
                     storageProvider: storageProvider
                 ),
-                notificationsStore: notificationsStore
+                notificationsStore: notificationsStore,
+                fetchVisibleAnnouncements: fetchVisibleAnnouncements,
+                announcementsStore: announcementsStore
             ),
             makeSubmissionView: { [moderationConfigurator] submission, onResolved in
                 moderationConfigurator.makeReviewView(submission: submission, onResolved: onResolved)
@@ -69,7 +81,8 @@ struct NotificationsConfigurator {
             },
             makePhotoSuggestionView: { [moderationConfigurator] suggestion, onResolved in
                 moderationConfigurator.makePhotoSuggestionView(suggestion: suggestion, onResolved: onResolved)
-            }
+            },
+            onOpenGoals: onOpenGoals
         )
     }
 }

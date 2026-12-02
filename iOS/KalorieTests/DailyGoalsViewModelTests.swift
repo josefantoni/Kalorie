@@ -656,6 +656,36 @@ final class DailyGoalsViewModelTests: XCTestCase {
         XCTAssertFalse(sut.isActivityCollapsed)
     }
 
+    func test_highlightingTheMuscleFocus_expandsARememberedActivitySectionAndShowsTheSpotlight() {
+        var goal = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: 2_000, macroMode: .percent)
+        goal.activityLevel = .light
+
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal]), highlightsMuscleFocus: true)
+
+        XCTAssertTrue(sut.isActivityRemembered)
+        XCTAssertFalse(sut.isActivityCollapsed, "the switch the bubble points at is hidden while the section is collapsed")
+        XCTAssertTrue(sut.isMuscleFocusSpotlightVisible)
+    }
+
+    func test_withoutHighlightingTheMuscleFocus_aRememberedActivitySectionStaysCollapsedWithoutASpotlight() {
+        var goal = DailyGoalDomain(validFrom: "2026-11-01", kcalGoal: 2_000, macroMode: .percent)
+        goal.activityLevel = .light
+
+        let sut = makeSUT(history: DailyGoalHistory(entries: [goal]))
+
+        XCTAssertTrue(sut.isActivityCollapsed)
+        XCTAssertFalse(sut.isMuscleFocusSpotlightVisible)
+    }
+
+    func test_onMuscleFocusSpotlightDismissed_hidesTheSpotlightWithoutTouchingTheSwitch() {
+        let sut = makeSUT(highlightsMuscleFocus: true)
+
+        sut.onMuscleFocusSpotlightDismissed()
+
+        XCTAssertFalse(sut.isMuscleFocusSpotlightVisible)
+        XCTAssertFalse(sut.isMuscleFocused, "flipping it rewrites the macros, so only the user may do that")
+    }
+
     func test_sections_withoutStoredValues_areNotCollapsible() {
         let sut = makeSUT()
         XCTAssertFalse(sut.isBodyDataRemembered)
@@ -1549,6 +1579,7 @@ final class DailyGoalsViewModelTests: XCTestCase {
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
         alwaysLogsWeight: Bool = false,
+        highlightsMuscleFocus: Bool = false,
         now: @escaping () -> Date = Date.init
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
@@ -1558,6 +1589,7 @@ final class DailyGoalsViewModelTests: XCTestCase {
             saveDailyGoal: saveDailyGoal,
             saveBodyWeight: saveBodyWeight,
             alwaysLogsWeight: alwaysLogsWeight,
+            highlightsMuscleFocus: highlightsMuscleFocus,
             now: now
         ) { _ in }
     }

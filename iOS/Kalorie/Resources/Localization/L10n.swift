@@ -325,6 +325,9 @@ enum L10n {
     }
 
     enum Notifications {
+        static var announcementGoals202612Action: String { String(localized: "notifications_announcement_goals_2026_12_action") }
+        static var announcementGoals202612Title: String { String(localized: "notifications_announcement_goals_2026_12_title") }
+        static var announcementGoals202612Body: String { String(localized: "notifications_announcement_goals_2026_12_body") }
         static var bellAccessibility: String { String(localized: "notifications_bell_accessibility") }
         static var title: String { String(localized: "notifications_title") }
         static var empty: String { String(localized: "notifications_empty") }
@@ -473,6 +476,8 @@ enum L10n {
         static var endMessage: String { String(localized: "goals_end_message") }
         static var errorSaveFailed: String { String(localized: "goals_error_saveFailed") }
         static var muscleFocus: String { String(localized: "goals_muscleFocus") }
+        static var muscleFocusSpotlightTitle: String { String(localized: "goals_muscleFocusSpotlight_title") }
+        static var muscleFocusSpotlightMessage: String { String(localized: "goals_muscleFocusSpotlight_message") }
         static var editableHint: String { String(localized: "goals_editableHint") }
         static func macroPercentOfGoal(_ value: String) -> String {
             String(format: String(localized: "goals_macro_percentOfGoal"), value)

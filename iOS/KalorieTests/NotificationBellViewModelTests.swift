@@ -254,7 +254,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: FetchMaintainerClaimFake(result: .success(true)),
             fetchHasPendingNotifications: pendingFake,
             fetchUserNotifications: FetchUserNotificationsUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")
@@ -287,7 +289,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: claim,
             fetchHasPendingNotifications: FetchHasPendingFake(result: true),
             fetchUserNotifications: userFake,
-            notificationsStore: store
+            notificationsStore: store,
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")
@@ -319,7 +323,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: FetchMaintainerClaimFake(result: .success(false)),
             fetchHasPendingNotifications: FetchHasPendingFake(result: false),
             fetchUserNotifications: userFetch,
-            notificationsStore: store
+            notificationsStore: store,
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")
@@ -347,7 +353,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: FetchMaintainerClaimFake(result: claim),
             fetchHasPendingNotifications: FetchHasPendingFake(result: hasPending),
             fetchUserNotifications: userFake,
-            notificationsStore: store
+            notificationsStore: store,
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")
@@ -360,7 +368,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: claimFake,
             fetchHasPendingNotifications: FetchHasPendingFake(result: true),
             fetchUserNotifications: FetchUserNotificationsUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")
@@ -383,7 +393,9 @@ final class NotificationBellViewModelTests: XCTestCase {
             fetchMaintainerClaim: claimFake,
             fetchHasPendingNotifications: pendingFake,
             fetchUserNotifications: FetchUserNotificationsUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")

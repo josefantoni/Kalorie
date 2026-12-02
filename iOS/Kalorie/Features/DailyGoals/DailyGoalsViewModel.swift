@@ -112,6 +112,7 @@ final class DailyGoalsViewModel: ObservableObject {
     @Published private(set) var kcalFocusRequestCount = 0
     @Published private(set) var isBodyDataCollapsed: Bool
     @Published private(set) var isActivityCollapsed: Bool
+    @Published private(set) var isMuscleFocusSpotlightVisible: Bool
 
     let unit: BodyWeightUnit
     let hasActiveGoal: Bool
@@ -145,6 +146,7 @@ final class DailyGoalsViewModel: ObservableObject {
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol,
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol,
         alwaysLogsWeight: Bool = false,
+        highlightsMuscleFocus: Bool = false,
         now: @escaping () -> Date = Date.init,
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) {
@@ -191,7 +193,8 @@ final class DailyGoalsViewModel: ObservableObject {
             && profile?.weightKg != nil
         isActivityRemembered = profile?.activityLevel != nil
         isBodyDataCollapsed = isBodyDataRemembered
-        isActivityCollapsed = isActivityRemembered
+        isActivityCollapsed = isActivityRemembered && !highlightsMuscleFocus
+        isMuscleFocusSpotlightVisible = highlightsMuscleFocus
         if active == nil {
             let reference = Self.referenceKcal(isMale: (profile?.sex ?? .male) == .male)
             kcalText = reference
@@ -782,6 +785,10 @@ final class DailyGoalsViewModel: ObservableObject {
 
     func onActivityToggled() {
         isActivityCollapsed.toggle()
+    }
+
+    func onMuscleFocusSpotlightDismissed() {
+        isMuscleFocusSpotlightVisible = false
     }
 
     func onKcalOutsideRangeAcceptanceToggled() {

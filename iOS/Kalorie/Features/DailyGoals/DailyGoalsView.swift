@@ -22,6 +22,9 @@ struct DailyGoalsView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isKcalFocused: Bool
     private static let kcalRowID = "kcalRow"
+    private static let muscleFocusRowID = "muscleFocusRow"
+    @State private var muscleFocusFrame: CGRect = .zero
+    @State private var isMuscleFocusSpotlightReady = false
 
     // MARK: - Init
 
@@ -35,6 +38,29 @@ struct DailyGoalsView: View {
     var body: some View {
         ScrollViewReader { proxy in
             list
+                .overlay {
+                    if viewModel.isMuscleFocusSpotlightVisible && isMuscleFocusSpotlightReady {
+                        SpotlightView(
+                            targetFrame: muscleFocusFrame,
+                            cutoutShape: .roundedRectangle(cornerRadius: 12),
+                            title: L10n.Goals.muscleFocusSpotlightTitle,
+                            message: L10n.Goals.muscleFocusSpotlightMessage,
+                            autoDismissSeconds: 15,
+                            onDismiss: viewModel.onMuscleFocusSpotlightDismissed
+                        )
+                        .transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: isMuscleFocusSpotlightReady)
+                .task {
+                    guard viewModel.isMuscleFocusSpotlightVisible else { return }
+                    try? await Task.sleep(for: .milliseconds(600))
+                    withAnimation {
+                        proxy.scrollTo(Self.muscleFocusRowID, anchor: .center)
+                    }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    isMuscleFocusSpotlightReady = true
+                }
                 .onChange(of: isKcalFocused) { _, isFocused in
                     if !isFocused {
                         viewModel.onKcalEditingEnded()
@@ -326,6 +352,8 @@ struct DailyGoalsView: View {
                 .tint(.accentColor)
                 .font(.footnote)
                 .foregroundStyle(Color.secondary)
+                .id(Self.muscleFocusRowID)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { muscleFocusFrame = $0 }
                 .padding(.top, 8)
         }
     }

@@ -111,7 +111,13 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var goalHistory = DailyGoalHistory.empty
     @Published private(set) var hasLoadedGoals = false
     @Published var isGoalInfoVisible = false
-    @Published var isGoalsScreenPushed = false
+    @Published var isGoalsScreenPushed = false {
+        didSet {
+            if !isGoalsScreenPushed { highlightsMuscleFocus = false }
+        }
+    }
+    @Published private(set) var highlightsMuscleFocus = false
+    private var isGoalsRequestedFromNotifications = false
     @Published var isWeightPopoverVisible = false
     @Published var isWeightHistoryPushed = false
     @Published var weightPickerKilograms = Constants.BodyWeight.defaultKilograms
@@ -418,6 +424,17 @@ final class DashboardViewModel: ObservableObject {
     func onSignInSpotlightSignInTapped() {
         isSignInSpotlightVisible = false
         showAccountSheet = true
+    }
+
+    func onNotificationsOpenGoalsRequested() {
+        isGoalsRequestedFromNotifications = true
+    }
+
+    func onNotificationsDismissed() {
+        guard isGoalsRequestedFromNotifications else { return }
+        isGoalsRequestedFromNotifications = false
+        highlightsMuscleFocus = true
+        isGoalsScreenPushed = true
     }
 
     func onSignInSpotlightDismissed() {
