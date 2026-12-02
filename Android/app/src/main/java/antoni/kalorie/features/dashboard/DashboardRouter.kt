@@ -5,6 +5,7 @@ import antoni.kalorie.core.models.AppSettingsDomain
 import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.DailyGoalHistory
 import antoni.kalorie.core.models.FoodConsumedDomain
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.models.MealTypeDomain
 import antoni.kalorie.features.account.AccountConfigurator
 import antoni.kalorie.features.addfoodsheet.AddFoodSheetConfigurator
@@ -86,16 +87,21 @@ class DashboardRouter(
     @Composable
     fun makeDailyGoalsView(
         history: DailyGoalHistory,
-        unit: BodyWeightUnit,
+        appSettings: AppSettingsDomain,
         highlightsMuscleFocus: Boolean,
         onBack: () -> Unit,
+        onUnitChanged: (BodyWeightUnit) -> Unit,
+        onHeightUnitChanged: (HeightUnit) -> Unit,
         onChanged: (DailyGoalHistory) -> Unit,
     ) {
         dailyGoalsConfigurator.createView(
             history = history,
-            unit = unit,
+            unit = appSettings.bodyWeightUnit,
+            heightUnit = appSettings.heightUnit,
             presentation = DailyGoalsPresentation.Pushed(onBack),
             highlightsMuscleFocus = highlightsMuscleFocus,
+            onUnitChanged = onUnitChanged,
+            onHeightUnitChanged = onHeightUnitChanged,
             onChanged = onChanged,
         )
     }

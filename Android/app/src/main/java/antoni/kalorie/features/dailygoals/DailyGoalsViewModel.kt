@@ -2,6 +2,7 @@ package antoni.kalorie.features.dailygoals
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.BodyWeightUnit
@@ -14,10 +15,13 @@ import antoni.kalorie.core.models.GoalMacroGrams
 import antoni.kalorie.core.models.GoalMacroMode
 import antoni.kalorie.core.models.GoalSex
 import antoni.kalorie.core.models.GoalVariant
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.usecases.FetchBodyWeightsUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveBodyWeightUnitUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCase
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveHeightUnitUseCaseProtocol
 import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.Log
@@ -32,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.time.Instant
@@ -46,18 +51,27 @@ enum class GoalMacro {
 
 class DailyGoalsViewModel(
     history: DailyGoalHistory,
-    val unit: BodyWeightUnit,
+    unit: BodyWeightUnit,
+    heightUnit: HeightUnit,
     private val fetchBodyWeights: FetchBodyWeightsUseCaseProtocol,
     private val saveDailyGoal: SaveDailyGoalUseCaseProtocol,
     private val saveBodyWeight: SaveBodyWeightUseCaseProtocol,
+    private val saveBodyWeightUnit: SaveBodyWeightUnitUseCaseProtocol,
+    private val saveHeightUnit: SaveHeightUnitUseCaseProtocol,
     private val alwaysLogsWeight: Boolean = false,
     highlightsMuscleFocus: Boolean = false,
     private val now: () -> Instant = { Instant.now() },
+    private val onUnitChanged: (BodyWeightUnit) -> Unit = {},
+    private val onHeightUnitChanged: (HeightUnit) -> Unit = {},
     private val onChanged: (DailyGoalHistory) -> Unit,
 ) : ViewModel() {
 
     // MARK: - Properties
 
+    private val _unit = MutableStateFlow(unit)
+    val unit: StateFlow<BodyWeightUnit> = _unit
+    private val _heightUnit = MutableStateFlow(heightUnit)
+    val heightUnit: StateFlow<HeightUnit> = _heightUnit
     private val _kcalText = MutableStateFlow("")
     val kcalText: StateFlow<String> = _kcalText
     private val _macroMode = MutableStateFlow(GoalMacroMode.PERCENT)
@@ -336,11 +350,53 @@ class DailyGoalsViewModel(
 
     // MARK: - Functions
 
-    fun heightLabel(cm: Int): String = when (unit) {
-        BodyWeightUnit.KG -> "$cm cm"
-        BodyWeightUnit.LB -> {
-            val totalInches = (cm / CENTIMETRES_PER_INCH).roundToInt()
-            "${totalInches / INCHES_PER_FOOT}′ ${totalInches % INCHES_PER_FOOT}″"
+    fun heightLabel(cm: Int): String = _heightUnit.value.label(cm)
+
+    val heightWheelOptions: List<Int>
+        get() = GoalLimits.heightRangeCm.distinctBy { heightLabel(it) }
+
+    fun heightWheelSelection(cm: Int): Int {
+        val label = heightLabel(cm)
+        return heightWheelOptions.firstOrNull { heightLabel(it) == label } ?: cm
+    }
+
+    fun onUnitSelected(newUnit: BodyWeightUnit) {
+        if (newUnit == _unit.value) return
+        val previous = _unit.value
+        _unit.value = newUnit
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) {
+                    saveBodyWeightUnit(newUnit, _heightUnit.value)
+                    onUnitChanged(newUnit)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.error(error, Constants.LogCategory.DAILY_GOALS)
+                _unit.value = previous
+                alertItem.value = AlertItem(titleRes = R.string.settings_error_saveFailed)
+            }
+        }
+    }
+
+    fun onHeightUnitSelected(newUnit: HeightUnit) {
+        if (newUnit == _heightUnit.value) return
+        val previous = _heightUnit.value
+        _heightUnit.value = newUnit
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) {
+                    saveHeightUnit(newUnit)
+                    onHeightUnitChanged(newUnit)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.error(error, Constants.LogCategory.DAILY_GOALS)
+                _heightUnit.value = previous
+                alertItem.value = AlertItem(titleRes = R.string.settings_error_saveFailed)
+            }
         }
     }
 
@@ -558,8 +614,9 @@ class DailyGoalsViewModel(
             activityLevel = _activityLevel.value,
             isMuscleFocused = _isMuscleFocused.value,
         )
+        val weightUnit = _unit.value
         val isWeightEdited = !isWeightDefaulted &&
-            goal.weightKg?.let(unit::tenths) != initialInputs?.weightKilograms?.let(unit::tenths)
+            goal.weightKg?.let(weightUnit::tenths) != initialInputs?.weightKilograms?.let(weightUnit::tenths)
         val shouldLogWeight = alwaysLogsWeight || isWeightEdited
         save(goal, loggingWeight = if (shouldLogWeight) goal.weightKg else null)
     }
@@ -880,8 +937,6 @@ class DailyGoalsViewModel(
         private const val DEFAULT_AGE = 30
         private const val DEFAULT_HEIGHT_FEMALE_CM = 165
         private const val DEFAULT_HEIGHT_MALE_CM = 178
-        private const val CENTIMETRES_PER_INCH = 2.54
-        private const val INCHES_PER_FOOT = 12
 
         private fun referenceKcalText(isMale: Boolean): String = referenceKcal(isMale).toString()
 

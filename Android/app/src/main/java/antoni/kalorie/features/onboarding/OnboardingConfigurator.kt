@@ -30,11 +30,14 @@ class OnboardingConfigurator(
         val viewModel = viewModel(key = key) {
             OnboardingViewModel(
                 context = context,
-                makeGoalsViewModel = { onChanged ->
+                makeGoalsViewModel = { onUnitChanged, onHeightUnitChanged, onChanged ->
                     DailyGoalsConfigurator(dataProvider, authProvider).makeViewModel(
                         history = context.history,
                         unit = context.appSettings.bodyWeightUnit,
+                        heightUnit = context.appSettings.heightUnit,
                         alwaysLogsWeight = true,
+                        onUnitChanged = onUnitChanged,
+                        onHeightUnitChanged = onHeightUnitChanged,
                         onChanged = onChanged,
                     )
                 },

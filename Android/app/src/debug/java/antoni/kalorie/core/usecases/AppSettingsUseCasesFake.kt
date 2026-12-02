@@ -1,6 +1,8 @@
 package antoni.kalorie.core.usecases
 
 import antoni.kalorie.core.models.AppSettingsDomain
+import antoni.kalorie.core.models.BodyWeightUnit
+import antoni.kalorie.core.models.HeightUnit
 
 data class FetchAppSettingsUseCaseFake(
     val stubbedSettings: AppSettingsDomain = AppSettingsDomain.defaults,
@@ -22,6 +24,28 @@ data class SaveAppSettingsUseCaseFake(
     // MARK: - Functions
 
     override suspend fun invoke(settings: AppSettingsDomain) {
+        if (shouldThrow) throw RuntimeException("unknown")
+    }
+}
+
+data class SaveBodyWeightUnitUseCaseFake(
+    val shouldThrow: Boolean = false,
+) : SaveBodyWeightUnitUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(unit: BodyWeightUnit, heightUnit: HeightUnit) {
+        if (shouldThrow) throw RuntimeException("unknown")
+    }
+}
+
+data class SaveHeightUnitUseCaseFake(
+    val shouldThrow: Boolean = false,
+) : SaveHeightUnitUseCaseProtocol {
+
+    // MARK: - Functions
+
+    override suspend fun invoke(unit: HeightUnit) {
         if (shouldThrow) throw RuntimeException("unknown")
     }
 }

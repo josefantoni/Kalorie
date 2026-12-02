@@ -12,10 +12,12 @@ import antoni.kalorie.core.auth.MergeStatusReporting
 import antoni.kalorie.core.models.AppSettingsDomain
 import antoni.kalorie.core.models.BodyWeightDayKey
 import antoni.kalorie.core.models.BodyWeightDomain
+import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.BodyWeightWindow
 import antoni.kalorie.core.models.DailyGoalDomain
 import antoni.kalorie.core.models.DailyGoalHistory
 import antoni.kalorie.core.models.FoodConsumedDomain
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.models.MealTypeDomain
 import antoni.kalorie.core.models.mealType
 import antoni.kalorie.core.models.resolvedMealTypeId
@@ -639,6 +641,14 @@ class DashboardViewModel(
         settingsChangeCount += 1
         _appSettings.value = settings
         _hasLoadedSettings.value = true
+    }
+
+    fun onBodyWeightUnitChanged(unit: BodyWeightUnit) {
+        onAppSettingsChanged(_appSettings.value.copy(bodyWeightUnit = unit))
+    }
+
+    fun onHeightUnitChanged(unit: HeightUnit) {
+        onAppSettingsChanged(_appSettings.value.copy(heightUnit = unit))
     }
 
     suspend fun onCalendarMonthChanged(month: Instant) {
