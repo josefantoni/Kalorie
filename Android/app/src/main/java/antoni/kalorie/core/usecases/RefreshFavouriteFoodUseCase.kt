@@ -5,10 +5,11 @@ import antoni.kalorie.core.auth.AuthProviderProtocol
 import antoni.kalorie.core.models.FoodItemDomain
 import antoni.kalorie.core.models.FoodItemKind
 import antoni.kalorie.core.networking.FavouriteFoodDTO
+import antoni.kalorie.core.networking.FavouritesDocumentDTO
 import antoni.kalorie.core.networking.FirestoreDataProviderProtocol
 import antoni.kalorie.core.networking.FoodItemDTO
 import antoni.kalorie.core.networking.loadAsync
-import antoni.kalorie.core.networking.setAsync
+import antoni.kalorie.core.networking.setEntriesAsync
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.instantFromEpochSeconds
 
@@ -29,10 +30,16 @@ class RefreshFavouriteFoodUseCase(
         val catalogueDTO: FoodItemDTO? = dataProvider.loadAsync(id = item.id, from = Constants.Firestore.FOOD_ITEMS)
         val fresh = catalogueDTO?.asDomain()
         if (fresh == null || fresh == item) return item
-        val collection = Constants.Firestore.favouriteFoods(userId)
-        val existing: FavouriteFoodDTO = dataProvider.loadAsync(id = item.id, from = collection) ?: return fresh
-        val dto = FavouriteFoodDTO(item = fresh, favouritedAt = instantFromEpochSeconds(existing.favouritedAt))
-        dataProvider.setAsync(dto, id = item.id, inCollection = collection)
+        val collection = Constants.Firestore.stats(userId)
+        val documentId = Constants.Firestore.FAVOURITES_DOCUMENT_ID
+        val document: FavouritesDocumentDTO? = dataProvider.loadAsync(id = documentId, from = collection)
+        val existing = document?.decodedEntries()?.get(item.id) ?: return fresh
+        val dto = FavouriteFoodDTO(
+            item = fresh,
+            favouritedAt = existing.favouritedAt?.let(::instantFromEpochSeconds),
+            recommendedOrder = existing.recommendedOrder,
+        )
+        dataProvider.setEntriesAsync(listOf(dto to item.id), documentId = documentId, inCollection = collection)
         return fresh
     }
 }

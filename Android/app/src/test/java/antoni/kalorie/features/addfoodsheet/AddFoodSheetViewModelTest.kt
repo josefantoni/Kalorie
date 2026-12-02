@@ -1238,6 +1238,61 @@ class AddFoodSheetViewModelTest {
     }
 
     @Test
+    fun visibleRecommendedFoods_withFewerThanFiveFavourites_listsRecommendationsInOrderWithoutTheFavouritedOnes() = runTest {
+        val egg = makeFoodItem(id = "egg", czName = "Vejce")
+        val oats = makeFoodItem(id = "oats", czName = "Ovesné vločky")
+        val banana = makeFoodItem(id = "banana", czName = "Banán")
+        val sut = makeSUT(fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(stubbedItems = listOf(oats), stubbedRecommended = listOf(egg, oats, banana)))
+
+        sut.onAppear()
+
+        assertEquals(listOf("egg", "banana"), sut.visibleRecommendedFoods.map { it.id })
+    }
+
+    @Test
+    fun visibleRecommendedFoods_withFiveFavourites_isEmpty() = runTest {
+        val favourites = (1..5).map { makeFoodItem(id = "fav$it", czName = "Jídlo $it") }
+        val sut = makeSUT(
+            fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(stubbedItems = favourites, stubbedRecommended = listOf(makeFoodItem(id = "egg", czName = "Vejce"))),
+        )
+
+        sut.onAppear()
+
+        assertEquals(emptyList<FoodItemDomain>(), sut.visibleRecommendedFoods)
+    }
+
+    @Test
+    fun visibleRecommendedFoods_whenTheHeartIsRemovedFromARecommendation_bringsItBack() = runTest {
+        val egg = makeFoodItem(id = "egg", czName = "Vejce")
+        val sut = makeSUT(fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(stubbedRecommended = listOf(egg)))
+        sut.onAppear()
+
+        sut.onFavouriteChanged(id = "egg", isFavourite = true, item = egg)
+        assertEquals(listOf(egg), sut.favouriteFoods.value)
+        assertEquals(emptyList<FoodItemDomain>(), sut.visibleRecommendedFoods)
+
+        sut.onFavouriteChanged(id = "egg", isFavourite = false, item = egg)
+        assertEquals(emptyList<FoodItemDomain>(), sut.favouriteFoods.value)
+        assertEquals(listOf(egg), sut.visibleRecommendedFoods)
+    }
+
+    @Test
+    fun onSelectFavouriteFood_onARecommendation_replacesItWithTheFreshItem() = runTest {
+        val stale = makeFoodItem(id = "egg", czName = "Vejce")
+        val corrected = makeFoodItem(id = "egg", czName = "Vejce slepičí")
+        val sut = makeSUT(
+            fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(stubbedRecommended = listOf(stale)),
+            refreshFavouriteFood = RefreshFavouriteFoodUseCaseFake(stubbedItem = corrected),
+        )
+        sut.onAppear()
+
+        sut.onSelectFavouriteFood(stale)
+
+        assertEquals(corrected, sut.selectedFoodItem.value)
+        assertEquals(listOf(corrected), sut.visibleRecommendedFoods)
+    }
+
+    @Test
     fun onSelectFavouriteFood_whenRefreshFails_stillSelectsTheStoredSnapshot() = runTest {
         val stale = makeFoodItem(id = "fav", czName = "Ovar")
         val sut = makeSUT(refreshFavouriteFood = RefreshFavouriteFoodUseCaseFake(shouldThrow = true))

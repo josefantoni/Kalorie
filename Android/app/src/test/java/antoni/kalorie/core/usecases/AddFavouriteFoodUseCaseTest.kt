@@ -6,9 +6,11 @@ import antoni.kalorie.core.models.FoodItemDomain
 import antoni.kalorie.core.models.FoodItemKind
 import antoni.kalorie.core.models.FoodMeasure
 import antoni.kalorie.core.networking.FavouriteFoodDTO
-import antoni.kalorie.core.networking.FirestoreDataProviderFake
+import antoni.kalorie.core.networking.FavouritesDocumentDataProviderFake
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 import java.time.Instant
@@ -29,14 +31,15 @@ class AddFavouriteFoodUseCaseTest {
     }
 
     @Test
-    fun addFavouriteFood_setsDocumentIdToBarcode() = runTest {
+    fun addFavouriteFood_writesTheEntryIntoTheUsersFavouritesDocument() = runTest {
         val (sut, dataProvider) = makeSUT(userId = "user-123")
 
         sut(makeItem(id = "12345"))
 
-        assertEquals("users/user-123/favouriteFoods", dataProvider.setSavedCollection)
-        assertEquals("12345", dataProvider.setSavedId)
-        assertEquals("12345", dataProvider.savedDTO?.id)
+        assertEquals("users/user-123/stats", dataProvider.writtenCollection)
+        assertEquals("favourites", dataProvider.writtenDocumentId)
+        assertEquals(listOf("12345"), dataProvider.writtenEntries.map { it.id })
+        assertNotNull(dataProvider.writtenEntries.first().favouritedAt)
     }
 
     @Test
@@ -45,7 +48,7 @@ class AddFavouriteFoodUseCaseTest {
 
         sut(makeItem(kind = FoodItemKind.EXTERNAL))
 
-        assertEquals(FoodItemKind.EXTERNAL, dataProvider.savedDTO?.foodItemKind)
+        assertEquals(FoodItemKind.EXTERNAL, dataProvider.writtenEntries.first().foodItemKind)
     }
 
     @Test
@@ -54,16 +57,36 @@ class AddFavouriteFoodUseCaseTest {
 
         sut(makeItem(measure = FoodMeasure.MILLILITRES))
 
-        assertEquals("millilitres", dataProvider.savedDTO?.measureUnit)
+        assertEquals("millilitres", dataProvider.writtenEntries.first().measureUnit)
+    }
+
+    @Test
+    fun addFavouriteFood_whenTheFoodIsRecommended_keepsItsRecommendedOrder() = runTest {
+        val recommendation = FavouriteFoodDTO(makeItem(), favouritedAt = null, recommendedOrder = 3)
+        val (sut, dataProvider) = makeSUT(entries = listOf(recommendation))
+
+        sut(makeItem())
+
+        assertEquals("without the order, removing the heart later would not bring the food back among the recommendations", 3, dataProvider.writtenEntries.first().recommendedOrder)
+        assertNotNull(dataProvider.writtenEntries.first().favouritedAt)
+    }
+
+    @Test
+    fun addFavouriteFood_whenTheFoodIsNotRecommended_writesNoRecommendedOrder() = runTest {
+        val (sut, dataProvider) = makeSUT(entries = emptyList())
+
+        sut(makeItem())
+
+        assertNull(dataProvider.writtenEntries.first().recommendedOrder)
     }
 
     // MARK: - Helpers
 
-    private val FirestoreDataProviderFake.savedDTO: FavouriteFoodDTO?
-        get() = setSavedItem as? FavouriteFoodDTO
-
-    private fun makeSUT(userId: String? = "test-user"): Pair<AddFavouriteFoodUseCase, FirestoreDataProviderFake> {
-        val dataProvider = FirestoreDataProviderFake()
+    private fun makeSUT(
+        userId: String? = "test-user",
+        entries: List<FavouriteFoodDTO>? = null,
+    ): Pair<AddFavouriteFoodUseCase, FavouritesDocumentDataProviderFake> {
+        val dataProvider = FavouritesDocumentDataProviderFake(entries = entries)
         return AddFavouriteFoodUseCase(dataProvider, AuthProviderFake(userId = userId)) to dataProvider
     }
 

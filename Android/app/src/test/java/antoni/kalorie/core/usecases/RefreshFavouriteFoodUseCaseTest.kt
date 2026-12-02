@@ -6,9 +6,8 @@ import antoni.kalorie.core.models.FoodItemDomain
 import antoni.kalorie.core.models.FoodItemKind
 import antoni.kalorie.core.models.FoodPortionDomain
 import antoni.kalorie.core.networking.FavouriteFoodDTO
-import antoni.kalorie.core.networking.FirestoreDataProviderFake
+import antoni.kalorie.core.networking.FavouritesDocumentDataProviderFake
 import antoni.kalorie.core.networking.FoodItemDTO
-import antoni.kalorie.core.utils.Constants
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -32,8 +31,8 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(stored)
 
         assertEquals(corrected, result)
-        assertEquals("users/test-user/favouriteFoods", dataProvider.setSavedCollection)
-        assertEquals(140.0, dataProvider.savedDTO?.caloriesPerHundredGrams)
+        assertEquals("users/test-user/stats", dataProvider.writtenCollection)
+        assertEquals(140.0, dataProvider.writtenEntries.firstOrNull()?.caloriesPerHundredGrams)
     }
 
     @Test
@@ -46,7 +45,22 @@ class RefreshFavouriteFoodUseCaseTest {
 
         sut(stored)
 
-        assertEquals(1_000.0, dataProvider.savedDTO?.favouritedAt)
+        assertEquals(1_000.0, dataProvider.writtenEntries.firstOrNull()?.favouritedAt)
+    }
+
+    @Test
+    fun refresh_whenTheFoodIsRecommended_keepsItsRecommendedOrderAndStaysUnfavourited() = runTest {
+        val stored = makeItem(calories = 155.0)
+        val (sut, dataProvider) = makeSUT(
+            catalogue = FoodItemDTO(makeItem(calories = 140.0)),
+            favourite = FavouriteFoodDTO(stored, favouritedAt = null, recommendedOrder = 4),
+        )
+
+        sut(stored)
+
+        assertEquals(4, dataProvider.writtenEntries.first().recommendedOrder)
+        assertNull(dataProvider.writtenEntries.first().favouritedAt)
+        assertEquals(140.0, dataProvider.writtenEntries.first().caloriesPerHundredGrams, 0.0)
     }
 
     @Test
@@ -57,7 +71,7 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(stored)
 
         assertEquals(stored, result)
-        assertNull(dataProvider.savedDTO)
+        assertEquals(0, dataProvider.writtenEntries.size)
     }
 
     @Test
@@ -73,9 +87,9 @@ class RefreshFavouriteFoodUseCaseTest {
 
         assertEquals(FoodItemKind.CATALOGUE, result.kind)
         assertEquals(portions, result.portions)
-        assertEquals("users/test-user/favouriteFoods", dataProvider.setSavedCollection)
-        assertEquals(FoodItemKind.CATALOGUE, dataProvider.savedDTO?.foodItemKind)
-        assertEquals(1_000.0, dataProvider.savedDTO?.favouritedAt)
+        assertEquals("users/test-user/stats", dataProvider.writtenCollection)
+        assertEquals(FoodItemKind.CATALOGUE, dataProvider.writtenEntries.firstOrNull()?.foodItemKind)
+        assertEquals(1_000.0, dataProvider.writtenEntries.firstOrNull()?.favouritedAt)
     }
 
     @Test
@@ -86,7 +100,7 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(external)
 
         assertEquals(external, result)
-        assertNull(dataProvider.savedDTO)
+        assertEquals(0, dataProvider.writtenEntries.size)
     }
 
     @Test
@@ -97,8 +111,8 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(meal)
 
         assertEquals(meal, result)
-        assertEquals(emptyList<String>(), dataProvider.loadedIdCollections)
-        assertNull(dataProvider.savedDTO)
+        assertEquals(emptyList<String>(), dataProvider.loadedCollections)
+        assertEquals(0, dataProvider.writtenEntries.size)
     }
 
     @Test
@@ -109,7 +123,7 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(stored)
 
         assertEquals(stored, result)
-        assertNull(dataProvider.savedDTO)
+        assertEquals(0, dataProvider.writtenEntries.size)
     }
 
     @Test
@@ -120,7 +134,7 @@ class RefreshFavouriteFoodUseCaseTest {
         val result = sut(makeItem(calories = 155.0))
 
         assertEquals(corrected, result)
-        assertNull(dataProvider.savedDTO)
+        assertEquals(0, dataProvider.writtenEntries.size)
     }
 
     @Test
@@ -136,20 +150,12 @@ class RefreshFavouriteFoodUseCaseTest {
 
     // MARK: - Helpers
 
-    private val FirestoreDataProviderFake.savedDTO: FavouriteFoodDTO?
-        get() = setSavedItem as? FavouriteFoodDTO
-
     private fun makeSUT(
         catalogue: FoodItemDTO?,
         favourite: FavouriteFoodDTO?,
         userId: String? = "test-user",
-    ): Pair<RefreshFavouriteFoodUseCase, FirestoreDataProviderFake> {
-        val dataProvider = FirestoreDataProviderFake().apply {
-            stubbedDocumentByCollection = mapOf(
-                Constants.Firestore.FOOD_ITEMS to catalogue,
-                Constants.Firestore.favouriteFoods("test-user") to favourite,
-            )
-        }
+    ): Pair<RefreshFavouriteFoodUseCase, FavouritesDocumentDataProviderFake> {
+        val dataProvider = FavouritesDocumentDataProviderFake(entries = listOfNotNull(favourite), catalogue = catalogue)
         return RefreshFavouriteFoodUseCase(dataProvider, AuthProviderFake(userId = userId)) to dataProvider
     }
 

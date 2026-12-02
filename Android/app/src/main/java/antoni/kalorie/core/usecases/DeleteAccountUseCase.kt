@@ -112,6 +112,7 @@ class DeleteAccountUseCase(
         dataProvider.batchDeleteAsync(ids = foodItemPortionIds, from = Constants.Firestore.foodItemPortions(userId))
         wipeBodyWeightData(userId)
         dataProvider.deleteAsync(id = Constants.Firestore.FOOD_FREQUENCY_DOCUMENT_ID, from = Constants.Firestore.stats(userId))
+        dataProvider.deleteAsync(id = Constants.Firestore.FAVOURITES_DOCUMENT_ID, from = Constants.Firestore.stats(userId))
         val submissionIds = dataProvider.loadDocumentIdsAsync(
             from = Constants.Firestore.FOOD_ITEM_SUBMISSIONS,
             field = Constants.Firestore.Field.SUBMITTED_BY,
