@@ -22,40 +22,74 @@ final class FetchFavouriteFoodsUseCaseTests: XCTestCase {
         }
     }
 
-    func test_fetchFavouriteFoods_queriesUserSpecificCollectionOrderedByFavouritedAtDescending() async throws {
+    func test_fetchFavouriteFoods_readsTheUsersFavouritesDocument() async throws {
         let (sut, dataProvider) = makeSUT(userId: "user-123")
         _ = try await sut()
-        XCTAssertEqual(dataProvider.queriedCollection, "users/user-123/favouriteFoods")
-        XCTAssertEqual(dataProvider.queriedOrderByField, "favourited_at")
-        XCTAssertEqual(dataProvider.queriedDescending, true)
-        XCTAssertEqual(dataProvider.queriedLimit, 50)
+        XCTAssertEqual(dataProvider.loadedCollection, "users/user-123/stats")
+        XCTAssertEqual(dataProvider.loadedId, "favourites")
     }
 
-    func test_fetchFavouriteFoods_mapsStubbedDTOsToDomains() async throws {
-        let (sut, dataProvider) = makeSUT()
-        dataProvider.stubbedDTOs = [makeDTO(id: "12345", czName: "Tvaroh")]
+    func test_fetchFavouriteFoods_whenDocumentMissing_returnsNothing() async throws {
+        let (sut, _) = makeSUT()
         let result = try await sut()
-        XCTAssertEqual(result.map(\.id), ["12345"])
-        XCTAssertEqual(result.map(\.czName), ["Tvaroh"])
+        XCTAssertEqual(result, FavouriteFoodsDomain(favourites: [], recommended: []))
+    }
+
+    func test_fetchFavouriteFoods_ordersFavouritesByFavouritedAtDescending() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedDocument = try makeDocument([
+            makeDTO(id: "old", czName: "Tvaroh", favouritedAt: Date(timeIntervalSince1970: 100)),
+            makeDTO(id: "new", czName: "Jogurt", favouritedAt: Date(timeIntervalSince1970: 200))
+        ])
+        let result = try await sut()
+        XCTAssertEqual(result.favourites.map(\.id), ["new", "old"])
+        XCTAssertEqual(result.favourites.map(\.czName), ["Jogurt", "Tvaroh"])
+    }
+
+    func test_fetchFavouriteFoods_ordersRecommendationsByTheirOrderAndKeepsFavouritedOnesAmongThem() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedDocument = try makeDocument([
+            makeDTO(id: "oats", czName: "Ovesné vločky", recommendedOrder: 2),
+            makeDTO(id: "egg", czName: "Vejce", favouritedAt: Date(timeIntervalSince1970: 100), recommendedOrder: 0),
+            makeDTO(id: "chicken", czName: "Kuřecí prsa", recommendedOrder: 1)
+        ])
+        let result = try await sut()
+        // A favourited recommendation is a favourite, and stays in the recommended list so that
+        // removing the heart brings it back among the recommendations.
+        XCTAssertEqual(result.favourites.map(\.id), ["egg"])
+        XCTAssertEqual(result.recommended.map(\.id), ["egg", "chicken", "oats"])
     }
 
     func test_fetchFavouriteFoods_whenFatSaturatedAndFiberMissingFromStoredDocument_stayNilInsteadOfZero() async throws {
         let (sut, dataProvider) = makeSUT()
-        dataProvider.stubbedDTOs = [try makeDTOMissingFatSaturatedAndFiber(id: "12345", czName: "Tvaroh")]
+        var json = try encoded(makeDTO(id: "12345", czName: "Tvaroh", favouritedAt: .now))
+        json.removeValue(forKey: "fat_saturated")
+        json.removeValue(forKey: "fiber")
+        dataProvider.stubbedDocument = try decodeDocument(["12345": json])
 
         let result = try await sut()
 
         // A document written before these fields existed must not round-trip through the
         // favourite as a false "this food has none" 0.
-        XCTAssertNil(result.first?.fatSaturated)
-        XCTAssertNil(result.first?.fiber)
+        XCTAssertNil(result.favourites.first?.fatSaturated)
+        XCTAssertNil(result.favourites.first?.fiber)
     }
 
     func test_fetchFavouriteFoods_roundTripsMillilitreMeasure() async throws {
         let (sut, dataProvider) = makeSUT()
-        dataProvider.stubbedDTOs = [makeDTO(id: "12345", czName: "Mléko", measure: .millilitres)]
+        dataProvider.stubbedDocument = try makeDocument([makeDTO(id: "12345", czName: "Mléko", favouritedAt: .now, measure: .millilitres)])
         let result = try await sut()
-        XCTAssertEqual(result.first?.measure, .millilitres)
+        XCTAssertEqual(result.favourites.first?.measure, .millilitres)
+    }
+
+    func test_fetchFavouriteFoods_skipsAnUndecodableEntryAndKeepsTheRest() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedDocument = try decodeDocument([
+            "broken": ["id": "broken"],
+            "12345": try encoded(makeDTO(id: "12345", czName: "Tvaroh", favouritedAt: .now))
+        ])
+        let result = try await sut()
+        XCTAssertEqual(result.favourites.map(\.id), ["12345"])
     }
 
     // MARK: - Helpers
@@ -67,7 +101,13 @@ final class FetchFavouriteFoodsUseCaseTests: XCTestCase {
         return (sut, dataProvider)
     }
 
-    private func makeDTO(id: String, czName: String, measure: FoodMeasure = .grams) -> FavouriteFoodDTO {
+    private func makeDTO(
+        id: String,
+        czName: String,
+        favouritedAt: Date? = nil,
+        recommendedOrder: Int? = nil,
+        measure: FoodMeasure = .grams
+    ) -> FavouriteFoodDTO {
         FavouriteFoodDTO(
             item: FoodItemDomain(
                 id: id,
@@ -89,15 +129,24 @@ final class FetchFavouriteFoodsUseCaseTests: XCTestCase {
                 salt: 0,
                 measure: measure
             ),
-            favouritedAt: .now
+            favouritedAt: favouritedAt,
+            recommendedOrder: recommendedOrder
         )
     }
 
-    private func makeDTOMissingFatSaturatedAndFiber(id: String, czName: String) throws -> FavouriteFoodDTO {
-        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(makeDTO(id: id, czName: czName))) as? [String: Any] ?? [:]
-        json.removeValue(forKey: "fat_saturated")
-        json.removeValue(forKey: "fiber")
-        return try JSONDecoder().decode(FavouriteFoodDTO.self, from: JSONSerialization.data(withJSONObject: json))
+    private func encoded(_ dto: FavouriteFoodDTO) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(dto)) as? [String: Any] ?? [:]
+    }
+
+    private func makeDocument(_ dtos: [FavouriteFoodDTO]) throws -> FavouritesDocumentDTO {
+        var entries: [String: Any] = [:]
+        for dto in dtos { entries[dto.id] = try encoded(dto) }
+        return try decodeDocument(entries)
+    }
+
+    private func decodeDocument(_ entries: [String: Any]) throws -> FavouritesDocumentDTO {
+        let data = try JSONSerialization.data(withJSONObject: ["entries": entries])
+        return try JSONDecoder().decode(FavouritesDocumentDTO.self, from: data)
     }
 }
 
@@ -105,11 +154,9 @@ private final class FetchFavouriteFoodsDataProviderFake: FirestoreDataProviderPr
 
     // MARK: - Properties
 
-    var stubbedDTOs: [FavouriteFoodDTO] = []
-    var queriedCollection: String?
-    var queriedOrderByField: String?
-    var queriedDescending: Bool?
-    var queriedLimit: Int?
+    var stubbedDocument: FavouritesDocumentDTO?
+    var loadedCollection: String?
+    var loadedId: String?
 
     // MARK: - Functions
 
@@ -120,17 +167,15 @@ private final class FetchFavouriteFoodsDataProviderFake: FirestoreDataProviderPr
     func loadAsync<T: Decodable>(from collection: String, where field: String, arrayContains value: String, limit: Int) async throws -> [T] { [] }
     func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String) async throws -> T? { nil }
     func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String, orderBy orderField: String, descending: Bool) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
-    func loadFromServerAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
 
-    func loadAsync<T: Decodable>(from collection: String, orderBy field: String, descending: Bool, limit: Int) async throws -> [T] {
-        queriedCollection = collection
-        queriedOrderByField = field
-        queriedDescending = descending
-        queriedLimit = limit
-        return stubbedDTOs.compactMap { $0 as? T }
+    func loadAsync<T: Decodable>(id: String, from collection: String) async throws -> T? {
+        loadedCollection = collection
+        loadedId = id
+        return stubbedDocument as? T
     }
 
+    func loadFromServerAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
+    func loadAsync<T: Decodable>(from collection: String, orderBy field: String, descending: Bool, limit: Int) async throws -> [T] { [] }
     func saveAsync<T: Encodable>(_ item: T, to collection: String) async throws {}
     func setAsync<T: Encodable>(_ item: T, id: String, in collection: String) async throws {}
     func batchSetAsync<T: Encodable>(_ items: [(item: T, id: String)], in collection: String) async throws {}

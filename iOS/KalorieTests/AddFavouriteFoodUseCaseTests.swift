@@ -22,30 +22,50 @@ final class AddFavouriteFoodUseCaseTests: XCTestCase {
         }
     }
 
-    func test_addFavouriteFood_setsDocumentIdToBarcode() async throws {
+    func test_addFavouriteFood_writesTheEntryIntoTheUsersFavouritesDocument() async throws {
         let (sut, dataProvider) = makeSUT(userId: "user-123")
         try await sut(makeItem(id: "12345"))
-        XCTAssertEqual(dataProvider.savedToCollection, "users/user-123/favouriteFoods")
-        XCTAssertEqual(dataProvider.savedDocumentId, "12345")
-        XCTAssertEqual(dataProvider.savedDTO?.id, "12345")
+        XCTAssertEqual(dataProvider.writtenCollection, "users/user-123/stats")
+        XCTAssertEqual(dataProvider.writtenDocumentId, "favourites")
+        XCTAssertEqual(dataProvider.writtenEntries.map(\.id), ["12345"])
+        XCTAssertNotNil(dataProvider.writtenEntries.first?.favouritedAt)
     }
 
     func test_addFavouriteFood_storesTheItemsKindAsFoodItemKind() async throws {
         let (sut, dataProvider) = makeSUT()
         try await sut(makeItem(kind: .external))
-        XCTAssertEqual(dataProvider.savedDTO?.foodItemKind, .external)
+        XCTAssertEqual(dataProvider.writtenEntries.first?.foodItemKind, .external)
     }
 
     func test_addFavouriteFood_storesTheItemsMeasure() async throws {
         let (sut, dataProvider) = makeSUT()
         try await sut(makeItem(measure: .millilitres))
-        XCTAssertEqual(dataProvider.savedDTO?.measureUnit, "millilitres")
+        XCTAssertEqual(dataProvider.writtenEntries.first?.measureUnit, "millilitres")
+    }
+
+    func test_addFavouriteFood_whenTheFoodIsRecommended_keepsItsRecommendedOrder() async throws {
+        let recommendation = FavouriteFoodDTO(item: makeItem(), favouritedAt: nil, recommendedOrder: 3)
+        let (sut, dataProvider) = makeSUT(entries: [recommendation])
+        try await sut(makeItem())
+        // Without the order, removing the heart later would not bring the food back among the
+        // recommendations.
+        XCTAssertEqual(dataProvider.writtenEntries.first?.recommendedOrder, 3)
+        XCTAssertNotNil(dataProvider.writtenEntries.first?.favouritedAt)
+    }
+
+    func test_addFavouriteFood_whenTheFoodIsNotRecommended_writesNoRecommendedOrder() async throws {
+        let (sut, dataProvider) = makeSUT(entries: [])
+        try await sut(makeItem())
+        XCTAssertNil(dataProvider.writtenEntries.first?.recommendedOrder)
     }
 
     // MARK: - Helpers
 
-    private func makeSUT(userId: String? = "test-user") -> (sut: AddFavouriteFoodUseCase, dataProvider: AddFavouriteFoodDataProviderFake) {
-        let dataProvider = AddFavouriteFoodDataProviderFake()
+    private func makeSUT(
+        userId: String? = "test-user",
+        entries: [FavouriteFoodDTO]? = nil
+    ) -> (sut: AddFavouriteFoodUseCase, dataProvider: FavouritesDocumentDataProviderFake) {
+        let dataProvider = FavouritesDocumentDataProviderFake(entries: entries)
         let authProvider = AuthProviderFake(userId: userId)
         let sut = AddFavouriteFoodUseCase(dataProvider: dataProvider, authProvider: authProvider)
         return (sut, dataProvider)
@@ -73,37 +93,4 @@ final class AddFavouriteFoodUseCaseTests: XCTestCase {
             measure: measure
         )
     }
-}
-
-private final class AddFavouriteFoodDataProviderFake: FirestoreDataProviderProtocol {
-
-    // MARK: - Properties
-
-    var savedToCollection: String?
-    var savedDTO: FavouriteFoodDTO?
-    var savedDocumentId: String?
-
-    // MARK: - Functions
-
-    func loadAsync<T: Decodable>(from collection: String) async throws -> [T] { [] }
-    func loadFromServerAsync<T: Decodable>(from collection: String) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isGreaterThanOrEqualTo lowerBound: Double, isLessThan upperBound: Double) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, hasPrefix prefix: String, limit: Int) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, arrayContains value: String, limit: Int) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String) async throws -> T? { nil }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String, orderBy orderField: String, descending: Bool) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
-    func loadFromServerAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
-    func loadAsync<T: Decodable>(from collection: String, orderBy field: String, descending: Bool, limit: Int) async throws -> [T] { [] }
-
-    func saveAsync<T: Encodable>(_ item: T, to collection: String) async throws {}
-
-    func setAsync<T: Encodable>(_ item: T, id: String, in collection: String) async throws {
-        savedToCollection = collection
-        savedDTO = item as? FavouriteFoodDTO
-        savedDocumentId = id
-    }
-
-    func batchSetAsync<T: Encodable>(_ items: [(item: T, id: String)], in collection: String) async throws {}
-    func deleteAsync(id: String, from collection: String) async throws {}
 }

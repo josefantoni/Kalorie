@@ -8,7 +8,7 @@
 import Foundation
 
 protocol FetchFavouriteFoodsUseCaseProtocol {
-    func callAsFunction() async throws -> [FoodItemDomain]
+    func callAsFunction() async throws -> FavouriteFoodsDomain
 }
 
 struct FetchFavouriteFoodsUseCase: FetchFavouriteFoodsUseCaseProtocol {
@@ -27,15 +27,22 @@ struct FetchFavouriteFoodsUseCase: FetchFavouriteFoodsUseCaseProtocol {
 
     // MARK: - Functions
 
-    func callAsFunction() async throws -> [FoodItemDomain] {
+    func callAsFunction() async throws -> FavouriteFoodsDomain {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
-        let dtos: [FavouriteFoodDTO] = try await dataProvider.loadAsync(
-            from: Constants.Firestore.favouriteFoods(userId: userId),
-            orderBy: Constants.Firestore.Field.favouritedAt,
-            descending: true,
-            limit: 50
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(
+            id: Constants.Firestore.favouritesDocumentId,
+            from: Constants.Firestore.stats(userId: userId)
         )
-        return dtos.map { $0.asDomain() }
+        let entries = document?.entries.values.map { $0 } ?? []
+        let favourites = entries
+            .compactMap { entry in entry.favouritedAt.map { (favouritedAt: $0, entry: entry) } }
+            .sorted { $0.favouritedAt != $1.favouritedAt ? $0.favouritedAt > $1.favouritedAt : $0.entry.id < $1.entry.id }
+            .map { $0.entry.asDomain() }
+        let recommended = entries
+            .compactMap { entry in entry.recommendedOrder.map { (order: $0, entry: entry) } }
+            .sorted { $0.order < $1.order }
+            .map { $0.entry.asDomain() }
+        return FavouriteFoodsDomain(favourites: favourites, recommended: recommended)
     }
 }
 
@@ -45,13 +52,14 @@ struct FetchFavouriteFoodsUseCaseFake: FetchFavouriteFoodsUseCaseProtocol {
     // MARK: - Properties
 
     var stubbedItems: [FoodItemDomain] = []
+    var stubbedRecommended: [FoodItemDomain] = []
     var shouldThrow = false
 
     // MARK: - Functions
 
-    func callAsFunction() async throws -> [FoodItemDomain] {
+    func callAsFunction() async throws -> FavouriteFoodsDomain {
         if shouldThrow { throw URLError(.unknown) }
-        return stubbedItems
+        return FavouriteFoodsDomain(favourites: stubbedItems, recommended: stubbedRecommended)
     }
 }
 #endif

@@ -41,6 +41,7 @@ protocol FirestoreDataProviderProtocol {
     func loadDocumentIdsAsync(from collection: String, where field: String, isEqualTo value: String) async throws -> [String]
     func incrementEntryAsync<T: Encodable>(_ item: T, entryId: String, lastLoggedAt: TimeInterval, documentId: String, in collection: String) async throws
     func deleteEntriesAsync(ids: [String], documentId: String, in collection: String) async throws
+    func setEntriesAsync<T: Encodable>(_ items: [(item: T, id: String)], documentId: String, in collection: String) async throws
     func countAsync(from collection: String) async throws -> Int
     func countAsync(from collection: String, where field: String, isEqualTo value: String) async throws -> Int
     func newDocumentId(in collection: String) throws -> String
@@ -105,6 +106,10 @@ extension FirestoreDataProviderProtocol {
     }
 
     func deleteEntriesAsync(ids: [String], documentId: String, in collection: String) async throws {
+        throw FirestoreDataProviderError.unsupported
+    }
+
+    func setEntriesAsync<T: Encodable>(_ items: [(item: T, id: String)], documentId: String, in collection: String) async throws {
         throw FirestoreDataProviderError.unsupported
     }
 
@@ -649,6 +654,27 @@ struct FirestoreDataProvider: FirestoreDataProviderProtocol {
             log("✅ DELETE \(ids.count) entries from \(collection)/\(documentId)")
         } catch {
             logFailure("❌ DELETE entries from \(collection)/\(documentId)", error: error)
+            throw mapError(error)
+        }
+    }
+
+    func setEntriesAsync<T: Encodable>(_ items: [(item: T, id: String)], documentId: String, in collection: String) async throws {
+        guard !items.isEmpty else { return }
+        do {
+            log("🚀 SET \(items.count) entries in \(collection)/\(documentId)")
+            var entries: [String: Any] = [:]
+            var paths: [FieldPath] = []
+            for (item, id) in items {
+                entries[id] = try Firestore.Encoder().encode(item)
+                paths.append(FieldPath([Constants.Firestore.FoodFrequency.entries, id]))
+            }
+            try await Firestore.firestore().collection(collection).document(documentId).setData(
+                [Constants.Firestore.FoodFrequency.entries: entries],
+                mergeFields: paths
+            )
+            log("✅ SET \(items.count) entries in \(collection)/\(documentId)")
+        } catch {
+            logFailure("❌ SET entries in \(collection)/\(documentId)", error: error)
             throw mapError(error)
         }
     }

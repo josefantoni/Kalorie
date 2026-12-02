@@ -242,6 +242,7 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
     @Published private(set) var isBarcodeSearchLoading = false
     @Published private(set) var favouriteFoods: [FoodItemDomain] = []
     @Published private(set) var favouriteIds: Set<String> = []
+    @Published private(set) var recommendedFoods: [FoodItemDomain] = []
     @Published private(set) var foodFrequency: [String: FoodFrequencyEntry] = [:]
     @Published private(set) var myCreatedMeals: [MyCreatedMealDomain] = []
     @Published private(set) var mySubmissions: [FoodItemSubmissionDomain] = []
@@ -253,6 +254,11 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
     let searchPlaceholder: String
 
     var isEditingSubmission: Bool { editingSubmissionId != nil }
+
+    var visibleRecommendedFoods: [FoodItemDomain] {
+        guard favouriteFoods.count < Constants.Favourites.recommendedFoodsThreshold else { return [] }
+        return recommendedFoods.filter { !favouriteIds.contains($0.id) }
+    }
 
     private let searchFoodItems: any SearchFoodItemsUseCaseProtocol
     private let submitFoodItem: any SubmitFoodItemUseCaseProtocol
@@ -646,6 +652,9 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         if resolved != item, let index = favouriteFoods.firstIndex(where: { $0.id == item.id }) {
             favouriteFoods[index] = resolved
         }
+        if resolved != item, let index = recommendedFoods.firstIndex(where: { $0.id == item.id }) {
+            recommendedFoods[index] = resolved
+        }
         onSelectFoodItem(resolved)
     }
 
@@ -681,9 +690,10 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         async let submissions = fetchMySubmissions()
         async let frequency = fetchFoodFrequency()
         do {
-            let items = try await favourites
-            favouriteFoods = items
-            favouriteIds = Set(items.map(\.id))
+            let loaded = try await favourites
+            favouriteFoods = loaded.favourites
+            favouriteIds = Set(loaded.favourites.map(\.id))
+            recommendedFoods = loaded.recommended
         } catch {
             Log.warning(error, category: Constants.LogCategory.addFoodSheet)
         }

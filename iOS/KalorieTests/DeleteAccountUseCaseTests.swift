@@ -160,6 +160,18 @@ final class DeleteAccountUseCaseTests: XCTestCase {
         )
     }
 
+    func test_callAsFunction_deletesFavouritesDocument() async throws {
+        let log = OperationLog()
+        let sut = makeSUT(dataProvider: DeleteAccountDataProviderFake(log: log), log: log)
+
+        try await sut()
+
+        XCTAssertTrue(
+            log.entries.dropLast().contains("deleteStats:favourites"),
+            "favourites and their recommendations are the user's data and must not outlive the account"
+        )
+    }
+
     func test_callAsFunction_deletesTheUsersSubmissionPhotosButNotCatalogueOrOtherUsersPhotos() async throws {
         let log = OperationLog()
         let storage = StorageDataProviderFake()

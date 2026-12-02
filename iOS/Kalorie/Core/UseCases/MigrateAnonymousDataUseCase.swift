@@ -40,7 +40,7 @@ struct MigrateAnonymousDataUseCase: MigrateAnonymousDataUseCaseProtocol {
 
     func migrate(fromAnonymousUserId sourceUserId: String, credential: AuthCredential) async throws {
         async let foodConsumed: [FoodConsumedDTO] = dataProvider.loadAsync(from: Constants.Firestore.foodConsumed(userId: sourceUserId))
-        async let favouriteFoods: [FavouriteFoodDTO] = dataProvider.loadAsync(from: Constants.Firestore.favouriteFoods(userId: sourceUserId))
+        async let favouriteFoods = loadFavourites(userId: sourceUserId)
         async let myCreatedMeals: [MyCreatedMealDTO] = dataProvider.loadAsync(from: Constants.Firestore.myCreatedMeals(userId: sourceUserId))
         async let foodItemPortions: [FoodItemPersonalPortionsDTO] = dataProvider.loadAsync(from: Constants.Firestore.foodItemPortions(userId: sourceUserId))
         async let bodyWeights: [BodyWeightDTO] = dataProvider.loadAsync(from: Constants.Firestore.bodyWeights(userId: sourceUserId))
@@ -86,8 +86,7 @@ struct MigrateAnonymousDataUseCase: MigrateAnonymousDataUseCaseProtocol {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
         let items = snapshot.foodConsumed.map { (item: $0, id: $0.id) }
         try await dataProvider.batchSetAsync(items, in: Constants.Firestore.foodConsumed(userId: userId))
-        let favourites = snapshot.favouriteFoods.map { (item: $0, id: $0.id) }
-        try await dataProvider.batchSetAsync(favourites, in: Constants.Firestore.favouriteFoods(userId: userId))
+        try await writeFavourites(from: snapshot, userId: userId)
         let meals = snapshot.myCreatedMeals.map { (item: $0, id: $0.id) }
         try await dataProvider.batchSetAsync(meals, in: Constants.Firestore.myCreatedMeals(userId: userId))
         let portions = snapshot.foodItemPortions.map { (item: $0, id: $0.id) }
@@ -101,6 +100,34 @@ struct MigrateAnonymousDataUseCase: MigrateAnonymousDataUseCaseProtocol {
             in: Constants.Firestore.mergedAnonymousAccounts(userId: userId)
         )
         try snapshotStore.delete()
+    }
+
+    private func loadFavourites(userId: String) async throws -> [FavouriteFoodDTO] {
+        async let legacy: [FavouriteFoodDTO] = dataProvider.loadAsync(from: Constants.Firestore.favouriteFoods(userId: userId))
+        async let document: FavouritesDocumentDTO? = dataProvider.loadAsync(
+            id: Constants.Firestore.favouritesDocumentId,
+            from: Constants.Firestore.stats(userId: userId)
+        )
+        let entries = try await document?.entries ?? [:]
+        let legacyOnly = try await legacy.filter { entries[$0.id] == nil }
+        return (Array(entries.values) + legacyOnly).filter { $0.favouritedAt != nil }
+    }
+
+    private func writeFavourites(from snapshot: PendingMergeSnapshot, userId: String) async throws {
+        let favourites = snapshot.favouriteFoods.filter { $0.favouritedAt != nil }
+        guard !favourites.isEmpty else { return }
+        let collection = Constants.Firestore.stats(userId: userId)
+        let documentId = Constants.Firestore.favouritesDocumentId
+        let account: FavouritesDocumentDTO? = try await dataProvider.loadAsync(id: documentId, from: collection)
+        let entries = favourites.map { favourite in
+            let entry = FavouriteFoodDTO(
+                item: favourite.asDomain(),
+                favouritedAt: favourite.favouritedAt.map(Date.init(timeIntervalSince1970:)),
+                recommendedOrder: account?.entries[favourite.id]?.recommendedOrder
+            )
+            return (item: entry, id: favourite.id)
+        }
+        try await dataProvider.setEntriesAsync(entries, documentId: documentId, in: collection)
     }
 
     private func writeBodyWeights(from snapshot: PendingMergeSnapshot, userId: String) async throws {

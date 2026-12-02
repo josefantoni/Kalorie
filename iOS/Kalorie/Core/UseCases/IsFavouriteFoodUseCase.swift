@@ -29,11 +29,11 @@ struct IsFavouriteFoodUseCase: IsFavouriteFoodUseCaseProtocol {
 
     func callAsFunction(id: String) async throws -> Bool {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
-        let dto: FavouriteFoodDTO? = try await dataProvider.loadAsync(
-            id: id,
-            from: Constants.Firestore.favouriteFoods(userId: userId)
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(
+            id: Constants.Firestore.favouritesDocumentId,
+            from: Constants.Firestore.stats(userId: userId)
         )
-        return dto != nil
+        return document?.entries[id]?.favouritedAt != nil
     }
 }
 

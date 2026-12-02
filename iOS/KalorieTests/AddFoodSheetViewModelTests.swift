@@ -406,6 +406,57 @@ final class AddFoodSheetViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func test_visibleRecommendedFoods_withFewerThanFiveFavourites_listsRecommendationsInOrderWithoutTheFavouritedOnes() async {
+        let egg = makeFoodItem(id: "egg", czName: "Vejce")
+        let oats = makeFoodItem(id: "oats", czName: "Ovesné vločky")
+        let banana = makeFoodItem(id: "banana", czName: "Banán")
+        let sut = makeSUT(
+            fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedItems: [oats], stubbedRecommended: [egg, oats, banana])
+        )
+        await sut.onAppear()
+        XCTAssertEqual(sut.visibleRecommendedFoods.map(\.id), ["egg", "banana"])
+    }
+
+    @MainActor
+    func test_visibleRecommendedFoods_withFiveFavourites_isEmpty() async {
+        let favourites = (1...5).map { makeFoodItem(id: "fav\($0)", czName: "Jídlo \($0)") }
+        let sut = makeSUT(
+            fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedItems: favourites, stubbedRecommended: [makeFoodItem(id: "egg", czName: "Vejce")])
+        )
+        await sut.onAppear()
+        XCTAssertEqual(sut.visibleRecommendedFoods, [])
+    }
+
+    @MainActor
+    func test_visibleRecommendedFoods_whenTheHeartIsRemovedFromARecommendation_bringsItBack() async {
+        let egg = makeFoodItem(id: "egg", czName: "Vejce")
+        let sut = makeSUT(fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedRecommended: [egg]))
+        await sut.onAppear()
+
+        sut.onFavouriteChanged(id: "egg", isFavourite: true, item: egg)
+        XCTAssertEqual(sut.favouriteFoods, [egg])
+        XCTAssertEqual(sut.visibleRecommendedFoods, [])
+
+        sut.onFavouriteChanged(id: "egg", isFavourite: false, item: egg)
+        XCTAssertEqual(sut.favouriteFoods, [])
+        XCTAssertEqual(sut.visibleRecommendedFoods, [egg])
+    }
+
+    @MainActor
+    func test_onSelectFavouriteFood_onARecommendation_replacesItWithTheFreshItem() async {
+        let stale = makeFoodItem(id: "egg", czName: "Vejce")
+        let corrected = makeFoodItem(id: "egg", czName: "Vejce slepičí")
+        let sut = makeSUT(
+            fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedRecommended: [stale]),
+            refreshFavouriteFood: RefreshFavouriteFoodUseCaseFake(stubbedItem: corrected)
+        )
+        await sut.onAppear()
+        await sut.onSelectFavouriteFood(stale)
+        XCTAssertEqual(sut.selectedFoodItem, corrected)
+        XCTAssertEqual(sut.visibleRecommendedFoods, [corrected])
+    }
+
+    @MainActor
     func test_onSelectFavouriteFood_whenRefreshFails_stillSelectsTheStoredSnapshot() async {
         let stale = makeFoodItem(id: "fav", czName: "Ovar")
         let sut = makeSUT(refreshFavouriteFood: RefreshFavouriteFoodUseCaseFake(shouldThrow: true))

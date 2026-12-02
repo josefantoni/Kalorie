@@ -29,7 +29,8 @@ struct FavouriteFoodDTO: Codable {
     let fiber: Double?
     let protein: Double
     let salt: Double
-    let favouritedAt: TimeInterval
+    let favouritedAt: TimeInterval?
+    let recommendedOrder: Int?
     let portions: [FoodPortionDTO]?
     let measureUnit: String?
     let alcoholByVolume: Double?
@@ -48,6 +49,7 @@ struct FavouriteFoodDTO: Codable {
         case fatUnsaturatedFattyAcids = "fat_unsaturated_fatty_acids"
         case carbohydratePureSugar = "carbohydrate_pure_sugar"
         case favouritedAt = "favourited_at"
+        case recommendedOrder = "recommended_order"
         case foodItemKind = "food_item_kind"
         case measureUnit = "measure_unit"
         case alcoholByVolume = "alcohol_by_volume"
@@ -56,7 +58,7 @@ struct FavouriteFoodDTO: Codable {
 
     // MARK: - Init
 
-    init(item: FoodItemDomain, favouritedAt: Date) {
+    init(item: FoodItemDomain, favouritedAt: Date?, recommendedOrder: Int? = nil) {
         id = item.id
         foodItemKind = item.kind
         czName = item.czName
@@ -74,7 +76,8 @@ struct FavouriteFoodDTO: Codable {
         fiber = item.fiber
         protein = item.protein
         salt = item.salt
-        self.favouritedAt = favouritedAt.timeIntervalSince1970
+        self.favouritedAt = favouritedAt?.timeIntervalSince1970
+        self.recommendedOrder = recommendedOrder
         portions = item.portions.map(FoodPortionDTO.init(portion:))
         measureUnit = item.measure.rawValue
         alcoholByVolume = item.alcoholByVolume
@@ -107,5 +110,36 @@ struct FavouriteFoodDTO: Codable {
             alcoholByVolume: alcoholByVolume,
             photoURL: photoUrl.flatMap(URL.init(string:))
         )
+    }
+}
+
+struct FavouritesDocumentDTO: Decodable {
+
+    // MARK: - Properties
+
+    let entries: [String: FavouriteFoodDTO]
+
+    // MARK: - Coding keys
+
+    enum CodingKeys: String, CodingKey {
+        case entries
+    }
+
+    // MARK: - Init
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let lossyEntries = try container.decodeIfPresent([String: LossyEntry].self, forKey: .entries) ?? [:]
+        entries = lossyEntries.compactMapValues(\.entry)
+    }
+
+    // MARK: - Types
+
+    private struct LossyEntry: Decodable {
+        let entry: FavouriteFoodDTO?
+
+        init(from decoder: Decoder) throws {
+            entry = try? FavouriteFoodDTO(from: decoder)
+        }
     }
 }

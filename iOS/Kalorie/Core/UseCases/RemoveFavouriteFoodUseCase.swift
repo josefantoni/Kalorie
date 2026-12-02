@@ -29,7 +29,16 @@ struct RemoveFavouriteFoodUseCase: RemoveFavouriteFoodUseCaseProtocol {
 
     func callAsFunction(id: String) async throws {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
-        try await dataProvider.deleteAsync(id: id, from: Constants.Firestore.favouriteFoods(userId: userId))
+        let collection = Constants.Firestore.stats(userId: userId)
+        let documentId = Constants.Firestore.favouritesDocumentId
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(id: documentId, from: collection)
+        guard let existing = document?.entries[id] else { return }
+        guard let recommendedOrder = existing.recommendedOrder else {
+            try await dataProvider.deleteEntriesAsync(ids: [id], documentId: documentId, in: collection)
+            return
+        }
+        let recommendation = FavouriteFoodDTO(item: existing.asDomain(), favouritedAt: nil, recommendedOrder: recommendedOrder)
+        try await dataProvider.setEntriesAsync([(item: recommendation, id: id)], documentId: documentId, in: collection)
     }
 }
 

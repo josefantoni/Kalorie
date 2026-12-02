@@ -22,49 +22,65 @@ final class RemoveFavouriteFoodUseCaseTests: XCTestCase {
         }
     }
 
-    func test_removeFavouriteFood_deletesFromUserSpecificCollection() async throws {
-        let (sut, dataProvider) = makeSUT(userId: "user-123")
+    func test_removeFavouriteFood_whenTheFoodIsNotRecommended_deletesItsEntry() async throws {
+        let (sut, dataProvider) = makeSUT(userId: "user-123", entries: [makeEntry(favouritedAt: .now, recommendedOrder: nil)])
         try await sut(id: "12345")
-        XCTAssertEqual(dataProvider.deletedId, "12345")
-        XCTAssertEqual(dataProvider.deletedFromCollection, "users/user-123/favouriteFoods")
+        XCTAssertEqual(dataProvider.deletedEntryIds, ["12345"])
+        XCTAssertEqual(dataProvider.writtenCollection, "users/user-123/stats")
+        XCTAssertEqual(dataProvider.writtenDocumentId, "favourites")
+        XCTAssertEqual(dataProvider.writtenEntries.count, 0)
+    }
+
+    func test_removeFavouriteFood_whenTheFoodIsRecommended_keepsItAsARecommendation() async throws {
+        let (sut, dataProvider) = makeSUT(entries: [makeEntry(favouritedAt: .now, recommendedOrder: 2)])
+        try await sut(id: "12345")
+        XCTAssertEqual(dataProvider.deletedEntryIds, [])
+        XCTAssertNil(dataProvider.writtenEntries.first?.favouritedAt)
+        XCTAssertEqual(dataProvider.writtenEntries.first?.recommendedOrder, 2)
+    }
+
+    func test_removeFavouriteFood_whenTheEntryIsMissing_writesNothing() async throws {
+        let (sut, dataProvider) = makeSUT(entries: [])
+        try await sut(id: "12345")
+        XCTAssertEqual(dataProvider.deletedEntryIds, [])
+        XCTAssertEqual(dataProvider.writtenEntries.count, 0)
     }
 
     // MARK: - Helpers
 
-    private func makeSUT(userId: String? = "test-user") -> (sut: RemoveFavouriteFoodUseCase, dataProvider: RemoveFavouriteFoodDataProviderFake) {
-        let dataProvider = RemoveFavouriteFoodDataProviderFake()
+    private func makeSUT(
+        userId: String? = "test-user",
+        entries: [FavouriteFoodDTO]? = nil
+    ) -> (sut: RemoveFavouriteFoodUseCase, dataProvider: FavouritesDocumentDataProviderFake) {
+        let dataProvider = FavouritesDocumentDataProviderFake(entries: entries)
         let authProvider = AuthProviderFake(userId: userId)
         let sut = RemoveFavouriteFoodUseCase(dataProvider: dataProvider, authProvider: authProvider)
         return (sut, dataProvider)
     }
-}
 
-private final class RemoveFavouriteFoodDataProviderFake: FirestoreDataProviderProtocol {
-
-    // MARK: - Properties
-
-    var deletedId: String?
-    var deletedFromCollection: String?
-
-    // MARK: - Functions
-
-    func loadAsync<T: Decodable>(from collection: String) async throws -> [T] { [] }
-    func loadFromServerAsync<T: Decodable>(from collection: String) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isGreaterThanOrEqualTo lowerBound: Double, isLessThan upperBound: Double) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, hasPrefix prefix: String, limit: Int) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, arrayContains value: String, limit: Int) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String) async throws -> T? { nil }
-    func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String, orderBy orderField: String, descending: Bool) async throws -> [T] { [] }
-    func loadAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
-    func loadFromServerAsync<T: Decodable>(id: String, from collection: String) async throws -> T? { nil }
-    func loadAsync<T: Decodable>(from collection: String, orderBy field: String, descending: Bool, limit: Int) async throws -> [T] { [] }
-
-    func saveAsync<T: Encodable>(_ item: T, to collection: String) async throws {}
-    func setAsync<T: Encodable>(_ item: T, id: String, in collection: String) async throws {}
-    func batchSetAsync<T: Encodable>(_ items: [(item: T, id: String)], in collection: String) async throws {}
-
-    func deleteAsync(id: String, from collection: String) async throws {
-        deletedId = id
-        deletedFromCollection = collection
+    private func makeEntry(favouritedAt: Date?, recommendedOrder: Int?) -> FavouriteFoodDTO {
+        FavouriteFoodDTO(
+            item: FoodItemDomain(
+                id: "12345",
+                kind: .catalogue,
+                czName: "Vejce",
+                skName: "Vejce",
+                engName: "Egg",
+                weight: 100,
+                date: .now,
+                energyKJ: 648,
+                caloriesPerHundredGrams: 155,
+                fat: 10,
+                fatSaturated: 3,
+                fatUnsaturatedFattyAcids: 3,
+                carbohydrate: 1,
+                carbohydratePureSugar: 0,
+                fiber: 0,
+                protein: 13,
+                salt: 0.3
+            ),
+            favouritedAt: favouritedAt,
+            recommendedOrder: recommendedOrder
+        )
     }
 }

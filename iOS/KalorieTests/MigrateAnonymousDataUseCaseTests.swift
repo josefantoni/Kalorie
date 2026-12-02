@@ -13,11 +13,41 @@ final class MigrateAnonymousDataUseCaseTests: XCTestCase {
 
     func test_migrate_carriesFavouriteFoodsThroughWithSameLifecycleAsFoodConsumed() async throws {
         let (sut, dataProvider, _, _) = makeSUT()
-        dataProvider.stubbedFavouriteFoods = [makeFavourite(id: "fav1")]
+        dataProvider.stubbedSourceFavourites = [makeFavourite(id: "fav1")]
 
         try await sut.migrate(fromAnonymousUserId: "anon-1", credential: makeCredential())
 
-        XCTAssertEqual(dataProvider.batchSavedFavouriteFoodIds, ["fav1"], "an anonymous user's favourites must survive sign-in exactly like their logged food")
+        XCTAssertEqual(dataProvider.savedFavouriteEntries.map(\.id), ["fav1"], "an anonymous user's favourites must survive sign-in exactly like their logged food")
+        XCTAssertEqual(dataProvider.savedFavouritesCollection, "users/target-1/stats")
+    }
+
+    func test_migrate_carriesFavouritesFromALegacyCollectionToo() async throws {
+        let (sut, dataProvider, _, _) = makeSUT()
+        dataProvider.stubbedLegacyFavouriteFoods = [makeFavourite(id: "legacy")]
+
+        try await sut.migrate(fromAnonymousUserId: "anon-1", credential: makeCredential())
+
+        XCTAssertEqual(dataProvider.savedFavouriteEntries.map(\.id), ["legacy"])
+    }
+
+    func test_migrate_leavesTheAnonymousRecommendationsBehind_becauseTheAccountHasItsOwn() async throws {
+        let (sut, dataProvider, _, _) = makeSUT()
+        dataProvider.stubbedSourceFavourites = [makeFavourite(id: "egg", favouritedAt: nil, recommendedOrder: 0)]
+
+        try await sut.migrate(fromAnonymousUserId: "anon-1", credential: makeCredential())
+
+        XCTAssertEqual(dataProvider.savedFavouriteEntries.count, 0)
+    }
+
+    func test_migrate_aFavouriteTheAccountRecommends_keepsTheAccountsRecommendedOrder() async throws {
+        let (sut, dataProvider, _, _) = makeSUT()
+        dataProvider.stubbedSourceFavourites = [makeFavourite(id: "egg")]
+        dataProvider.stubbedTargetFavourites = [makeFavourite(id: "egg", favouritedAt: nil, recommendedOrder: 3)]
+
+        try await sut.migrate(fromAnonymousUserId: "anon-1", credential: makeCredential())
+
+        XCTAssertEqual(dataProvider.savedFavouriteEntries.first?.recommendedOrder, 3)
+        XCTAssertNotNil(dataProvider.savedFavouriteEntries.first?.favouritedAt)
     }
 
     func test_migrate_carriesMyCreatedMealsThroughWithSameLifecycleAsFoodConsumed() async throws {
@@ -234,7 +264,7 @@ final class MigrateAnonymousDataUseCaseTests: XCTestCase {
         )
     }
 
-    private func makeFavourite(id: String) -> FavouriteFoodDTO {
+    private func makeFavourite(id: String, favouritedAt: Date? = .now, recommendedOrder: Int? = nil) -> FavouriteFoodDTO {
         FavouriteFoodDTO(
             item: FoodItemDomain(
                 id: id,
@@ -255,7 +285,8 @@ final class MigrateAnonymousDataUseCaseTests: XCTestCase {
                 protein: 1,
                 salt: 1
             ),
-            favouritedAt: .now
+            favouritedAt: favouritedAt,
+            recommendedOrder: recommendedOrder
         )
     }
 
@@ -301,11 +332,14 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
     // MARK: - Properties
 
     var stubbedFoodConsumed: [FoodConsumedDTO] = []
-    var stubbedFavouriteFoods: [FavouriteFoodDTO] = []
+    var stubbedLegacyFavouriteFoods: [FavouriteFoodDTO] = []
+    var stubbedSourceFavourites: [FavouriteFoodDTO]?
+    var stubbedTargetFavourites: [FavouriteFoodDTO]?
     var stubbedMyCreatedMeals: [MyCreatedMealDTO] = []
     var stubbedFoodItemPortions: [FoodItemPersonalPortionsDTO] = []
     private(set) var batchSavedItemCount = 0
-    private(set) var batchSavedFavouriteFoodIds: [String] = []
+    private(set) var savedFavouriteEntries: [FavouriteFoodDTO] = []
+    private(set) var savedFavouritesCollection: String?
     private(set) var batchSavedMyCreatedMealIds: [String] = []
     private(set) var batchSavedFoodItemPortionIds: [String] = []
     private(set) var setSavedIds: [(collection: String, id: String)] = []
@@ -330,7 +364,7 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
             return weights.compactMap { $0 as? T }
         }
         if collection.contains("favouriteFoods") {
-            return stubbedFavouriteFoods.compactMap { $0 as? T }
+            return stubbedLegacyFavouriteFoods.compactMap { $0 as? T }
         }
         if collection.contains("myCreatedMeals") {
             return stubbedMyCreatedMeals.compactMap { $0 as? T }
@@ -348,6 +382,10 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
     func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String) async throws -> T? { nil }
     func loadAsync<T: Decodable>(from collection: String, where field: String, isEqualTo value: String, orderBy orderField: String, descending: Bool) async throws -> [T] { [] }
     func loadAsync<T: Decodable>(id: String, from collection: String) async throws -> T? {
+        if id == Constants.Firestore.favouritesDocumentId {
+            let entries = collection.contains("anon-1") ? stubbedSourceFavourites : stubbedTargetFavourites
+            return try entries.map(FavouritesDocumentDataProviderFake.document) as? T
+        }
         guard collection.contains("settings") else { return nil }
         return (collection.contains("anon-1") ? stubbedSourceSettings : stubbedTargetSettings) as? T
     }
@@ -361,8 +399,6 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
     func batchSetAsync<T: Encodable>(_ items: [(item: T, id: String)], in collection: String) async throws {
         if collection.contains("bodyWeights") {
             batchSavedBodyWeightIds = items.map(\.id)
-        } else if collection.contains("favouriteFoods") {
-            batchSavedFavouriteFoodIds = items.map(\.id)
         } else if collection.contains("myCreatedMeals") {
             batchSavedMyCreatedMealIds = items.map(\.id)
         } else if collection.contains("foodItemPortions") {
@@ -370,6 +406,11 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
         } else {
             batchSavedItemCount = items.count
         }
+    }
+
+    func setEntriesAsync<T: Encodable>(_ items: [(item: T, id: String)], documentId: String, in collection: String) async throws {
+        savedFavouritesCollection = collection
+        savedFavouriteEntries += items.compactMap { $0.item as? FavouriteFoodDTO }
     }
 
     func deleteAsync(id: String, from collection: String) async throws {}
