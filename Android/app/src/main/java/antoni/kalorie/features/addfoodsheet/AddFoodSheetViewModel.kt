@@ -105,6 +105,8 @@ class AddFoodSheetViewModel(
     val cameraAccess = MutableStateFlow(CameraAccess.NOT_DETERMINED)
     private var isNutritionLabelCameraReviewPending = false
     private var lastSearchedQuery: String? = null
+    val finishedSearchQuery = MutableStateFlow<String?>(null)
+    val failedSearchQuery = MutableStateFlow<String?>(null)
     val isReviewPushed = MutableStateFlow(false)
     val mySubmissions = MutableStateFlow<List<FoodItemSubmissionDomain>>(emptyList())
     val isSubmissionConfirmationVisible = MutableStateFlow(false)
@@ -140,6 +142,22 @@ class AddFoodSheetViewModel(
 
     val isEditingSubmission: Boolean
         get() = editingSubmissionIdState.value != null
+
+    val hasNoSearchResults: Boolean
+        get() = searchText.value.isNotEmpty() &&
+            searchText.value == finishedSearchQuery.value &&
+            displayedResults.isEmpty() &&
+            externalFoodItems.value.isEmpty() &&
+            !isExternalSearchLoading.value
+
+    val hasSearchFailed: Boolean
+        get() = searchText.value.isNotEmpty() &&
+            searchText.value == failedSearchQuery.value &&
+            displayedResults.isEmpty() &&
+            !isExternalSearchLoading.value
+
+    val isSearchQueryTooShort: Boolean
+        get() = isTooShortForExternalSearch(searchText.value)
 
     val displayedResults: List<FoodItemDomain>
         get() {
@@ -558,6 +576,8 @@ class AddFoodSheetViewModel(
         if (isPushedToQuantityView.value) return
         if (searchText.value.isEmpty()) {
             lastSearchedQuery = null
+            finishedSearchQuery.value = null
+            failedSearchQuery.value = null
             localFoodItems.value = emptyList()
             externalFoodItems.value = emptyList()
             return
@@ -566,6 +586,8 @@ class AddFoodSheetViewModel(
         delay(SEARCH_DEBOUNCE_MILLIS)
         val query = searchText.value
         lastSearchedQuery = null
+        finishedSearchQuery.value = null
+        failedSearchQuery.value = null
         try {
             localFoodItems.value = searchFoodItems(query)
         } catch (error: CancellationException) {
@@ -574,22 +596,26 @@ class AddFoodSheetViewModel(
             Log.warning(error, Constants.LogCategory.ADD_FOOD_SHEET)
             localFoodItems.value = emptyList()
             externalFoodItems.value = emptyList()
+            failedSearchQuery.value = query
             return
         }
-        if (displayedResults.isNotEmpty() || query.length < EXTERNAL_SEARCH_MIN_LENGTH) {
+        if (displayedResults.isNotEmpty() || isTooShortForExternalSearch(query)) {
             externalFoodItems.value = emptyList()
             lastSearchedQuery = query
+            finishedSearchQuery.value = query
             return
         }
         _isExternalSearchLoading.value = true
         try {
             externalFoodItems.value = searchFoodExternally(query)
             lastSearchedQuery = query
+            finishedSearchQuery.value = query
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             Log.warning(error, Constants.LogCategory.ADD_FOOD_SHEET)
             externalFoodItems.value = emptyList()
+            failedSearchQuery.value = query
         } finally {
             _isExternalSearchLoading.value = false
         }
@@ -684,6 +710,11 @@ class AddFoodSheetViewModel(
             submissions.await()?.let { mySubmissions.value = it }
             frequency.await()?.let { foodFrequency.value = it }
         }
+    }
+
+    private fun isTooShortForExternalSearch(query: String): Boolean {
+        val trimmed = query.trim()
+        return trimmed.codePointCount(0, trimmed.length) < EXTERNAL_SEARCH_MIN_LENGTH
     }
 
     private fun rankedByFrequency(items: List<FoodItemDomain>, usesRecency: Boolean): List<FoodItemDomain> = items.sortedWith { lhs, rhs ->

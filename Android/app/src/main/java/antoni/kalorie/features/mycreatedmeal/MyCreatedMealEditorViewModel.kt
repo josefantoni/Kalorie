@@ -184,7 +184,8 @@ class MyCreatedMealEditorViewModel(
             Log.warning(error, Constants.LogCategory.MY_CREATED_MEAL)
             _searchResults.value = emptyList()
         }
-        if (_searchResults.value.isNotEmpty() || searchText.value.length < EXTERNAL_SEARCH_MIN_LENGTH) {
+        val trimmedQuery = searchText.value.trim()
+        if (_searchResults.value.isNotEmpty() || trimmedQuery.codePointCount(0, trimmedQuery.length) < EXTERNAL_SEARCH_MIN_LENGTH) {
             _externalSearchResults.value = emptyList()
             return
         }

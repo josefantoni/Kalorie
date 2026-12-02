@@ -283,6 +283,22 @@ class MyCreatedMealEditorViewModelTest {
     }
 
     @Test
+    fun onSearchTextChanged_whenQueryIsTwoLettersAndASpace_doesNotFallBackToExternal() = runTest {
+        val sut = makeSUT(
+            searchFoodItems = SearchFoodItemsUseCaseFake(stubbedItems = emptyList()),
+            searchFoodExternally = SearchFoodExternallyUseCaseFake(stubbedItems = listOf(makeFoodItem(id = "off-1"))),
+        )
+        sut.searchText.value = "ab "
+
+        sut.onSearchTextChanged()
+
+        assertTrue(
+            "a trailing space must not push a two-letter query over the minimum, as in the add-food sheet",
+            sut.externalSearchResults.value.isEmpty(),
+        )
+    }
+
+    @Test
     fun onSearchTextChanged_whenLocalResultsExist_doesNotFallBackToExternal() = runTest {
         val sut = makeSUT(
             searchFoodItems = SearchFoodItemsUseCaseFake(stubbedItems = listOf(makeFoodItem())),
