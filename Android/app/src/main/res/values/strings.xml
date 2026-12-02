@@ -85,12 +85,15 @@
     <string name="addFood_mode_search">Search</string>
     <string name="addFood_navigationTitle_newItem">Add food to catalogue</string>
     <string name="addFood_navigationTitle_search">Search catalogue</string>
+    <string name="addFood_noResults">Not in the catalogue</string>
     <string name="addFood_nutritionLabel_barcodeScanAccessibility">Scan barcode</string>
     <string name="addFood_nutritionLabel_cameraIdleHint">Point the camera at the nutrition table</string>
     <string name="addFood_nutritionLabel_deniedMessage">Reading the nutrition table needs camera access enabled in Settings.</string>
     <string name="addFood_nutritionLabel_nothingRecognized">No nutrition table found in the photo. Photograph the table on the back of the packaging.</string>
     <string name="addFood_nutritionLabel_promptBody">Photograph the nutrition table on the packaging, then check the values.</string>
     <string name="addFood_nutritionLabel_unsupportedMessage">This device cannot scan the nutrition table.</string>
+    <string name="addFood_searchFailed">Search failed</string>
+    <string name="addFood_searchTooShort">Be more specific</string>
     <string name="addFood_search_example_01">apple 🍎</string>
     <string name="addFood_search_example_02">banana 🍌</string>
     <string name="addFood_search_example_03">bread 🍞</string>

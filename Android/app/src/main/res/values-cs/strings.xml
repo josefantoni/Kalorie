@@ -85,12 +85,15 @@
     <string name="addFood_mode_search">Hledat</string>
     <string name="addFood_navigationTitle_newItem">Přidat potravinu do katalogu</string>
     <string name="addFood_navigationTitle_search">Hledat v katalogu</string>
+    <string name="addFood_noResults">V katalogu to není</string>
     <string name="addFood_nutritionLabel_barcodeScanAccessibility">Naskenovat čárový kód</string>
     <string name="addFood_nutritionLabel_cameraIdleHint">Namiř kameru na nutriční tabulku</string>
     <string name="addFood_nutritionLabel_deniedMessage">Pro čtení nutriční tabulky je potřeba povolit přístup ke kameře v Nastavení.</string>
     <string name="addFood_nutritionLabel_nothingRecognized">Na fotce se nepodařilo najít nutriční tabulku. Vyfoť tabulku na zadní straně obalu.</string>
     <string name="addFood_nutritionLabel_promptBody">Vyfoť nutriční tabulku na obalu, pak zkontroluj hodnoty.</string>
     <string name="addFood_nutritionLabel_unsupportedMessage">Toto zařízení neumí skenovat nutriční tabulku.</string>
+    <string name="addFood_searchFailed">Hledání se nepovedlo</string>
+    <string name="addFood_searchTooShort">Buď konkrétnější</string>
     <string name="addFood_search_example_01">jablko 🍎</string>
     <string name="addFood_search_example_02">banán 🍌</string>
     <string name="addFood_search_example_03">chleba 🍞</string>

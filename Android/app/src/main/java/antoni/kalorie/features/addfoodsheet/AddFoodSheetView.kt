@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,10 +35,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +62,7 @@ import antoni.kalorie.R
 import antoni.kalorie.components.BadgeButton
 import antoni.kalorie.components.BarcodeIcon
 import antoni.kalorie.components.BarcodeScannerOverlay
+import antoni.kalorie.components.EmptyState
 import antoni.kalorie.components.FloatingLabelTextField
 import antoni.kalorie.components.FoodItemRow
 import antoni.kalorie.components.HintCard
@@ -86,6 +95,11 @@ import antoni.kalorie.core.utils.isLoading
 import antoni.kalorie.features.dashboard.SwipeToDeleteRow
 import antoni.kalorie.features.foodquantity.MealActions
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private const val STATUS_WINDOW_CENTER_FRACTION = 0.48f
+private const val STATUS_FREE_AREA_FRACTION = 0.6f
+private val STATUS_MIN_GAP = 16.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -254,6 +268,8 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
     val scope = rememberCoroutineScope()
     val externalFoodItems by viewModel.externalFoodItems.collectAsState()
     val isExternalSearchLoading by viewModel.isExternalSearchLoading.collectAsState()
+    val finishedSearchQuery by viewModel.finishedSearchQuery.collectAsState()
+    val failedSearchQuery by viewModel.failedSearchQuery.collectAsState()
     val isScannerVisible by viewModel.isScannerVisible.collectAsState()
     val lastScannedBarcode by viewModel.lastScannedBarcode.collectAsState()
     val isBarcodeSearchLoading by viewModel.isBarcodeSearchLoading.collectAsState()
@@ -263,6 +279,16 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
     val displayedResults = remember(localFoodItems, favouriteFoods, myCreatedMeals, mySubmissions, foodFrequency, searchText) {
         viewModel.displayedResults
     }
+    val hasNoSearchResults = remember(searchText, finishedSearchQuery, displayedResults, externalFoodItems, isExternalSearchLoading) {
+        viewModel.hasNoSearchResults
+    }
+    val hasSearchFailed = remember(searchText, failedSearchQuery, displayedResults, isExternalSearchLoading) {
+        viewModel.hasSearchFailed
+    }
+    val isSearchQueryTooShort = remember(searchText) { viewModel.isSearchQueryTooShort }
+    val isStatusLoading = displayedResults.isEmpty() && isExternalSearchLoading
+    var containerTop by remember { mutableFloatStateOf(0f) }
+    var searchFieldBottom by remember { mutableFloatStateOf(0f) }
     val isSubmissionDeleteConfirmationVisible by viewModel.isSubmissionDeleteConfirmationVisible.collectAsState()
     val isMealDeleteConfirmationVisible by viewModel.isMealDeleteConfirmationVisible.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -301,7 +327,16 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
             )
         },
     ) { innerPadding ->
-        KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(innerPadding.excludingBottom()).consumeWindowInsets(innerPadding).imePadding()) {
+        KeyboardDoneContainer(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding.excludingBottom())
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .onGloballyPositioned {
+                    containerTop = it.positionInRoot().y
+                },
+        ) {
             LazySectionStack(contentPadding = innerPadding.bottomOnly()) {
                 item { ModePicker(viewModel) }
                 item {
@@ -314,7 +349,9 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
                             trailingButton = {
                                 BadgeButton(icon = BarcodeIcon, onClick = scannerAccess.open, contentDescription = null)
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                                searchFieldBottom = it.positionInRoot().y + it.size.height
+                            },
                         )
                     }
                 }
@@ -395,7 +432,7 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
                         }
                     }
                 }
-                if (displayedResults.isNotEmpty() || searchText.isNotEmpty()) {
+                if (!hasNoSearchResults && !hasSearchFailed && !isStatusLoading && (displayedResults.isNotEmpty() || externalFoodItems.isNotEmpty())) {
                     item {
                         SectionGroup(
                             title = stringResource(
@@ -422,10 +459,6 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
                                         }
                                     }
                                 }
-                            } else if (isExternalSearchLoading) {
-                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    LoaderIndicator()
-                                }
                             } else {
                                 SectionCard {
                                     externalFoodItems.forEachIndexed { index, item ->
@@ -445,6 +478,27 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
                                 }
                             }
                         }
+                    }
+                }
+            }
+            if (hasNoSearchResults || hasSearchFailed || isStatusLoading) {
+                StatusBelowSearchField(
+                    searchFieldBottom = (searchFieldBottom - containerTop).coerceAtLeast(0f),
+                    windowCenter = LocalWindowInfo.current.containerSize.height * STATUS_WINDOW_CENTER_FRACTION - containerTop,
+                ) {
+                    if (hasNoSearchResults || hasSearchFailed) {
+                        EmptyState(
+                            icon = Icons.Outlined.Inbox,
+                            title = stringResource(
+                                when {
+                                    hasSearchFailed -> R.string.addFood_searchFailed
+                                    isSearchQueryTooShort -> R.string.addFood_searchTooShort
+                                    else -> R.string.addFood_noResults
+                                },
+                            ),
+                        )
+                    } else {
+                        LoaderIndicator()
                     }
                 }
             }
@@ -529,6 +583,23 @@ private fun ModePicker(viewModel: AddFoodSheetViewModel) {
                     autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun StatusBelowSearchField(searchFieldBottom: Float, windowCenter: Float, content: @Composable () -> Unit) {
+    val minGap = with(LocalDensity.current) { STATUS_MIN_GAP.roundToPx() }
+    Layout(content = content, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
+        val placeable = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val lowestTop = constraints.maxHeight - placeable.height
+        val highestTop = (searchFieldBottom.roundToInt() + minGap).coerceAtMost(lowestTop)
+        val freeTop = searchFieldBottom + minGap
+        val freeAreaCenter = freeTop + (constraints.maxHeight - freeTop) * STATUS_FREE_AREA_FRACTION
+        val preferredTop = minOf(windowCenter, freeAreaCenter).roundToInt() - placeable.height / 2
+        val top = preferredTop.coerceIn(highestTop, lowestTop.coerceAtLeast(highestTop))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place((constraints.maxWidth - placeable.width) / 2, top)
         }
     }
 }

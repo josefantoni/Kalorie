@@ -982,6 +982,122 @@ class AddFoodSheetViewModelTest {
     }
 
     @Test
+    fun hasNoSearchResults_whenBothSearchesFinishWithNothing_isTrue() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "tvaroh"
+
+        sut.onSearchTextChanged()
+
+        assertTrue(sut.hasNoSearchResults)
+    }
+
+    @Test
+    fun hasNoSearchResults_whenAQueryTooShortForTheExternalSearchMatchesNothing_isTrue() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "xy"
+
+        sut.onSearchTextChanged()
+
+        assertTrue("a blank list under a short query gives no hint that more letters are needed", sut.hasNoSearchResults)
+        assertTrue(sut.isSearchQueryTooShort)
+    }
+
+    @Test
+    fun isSearchQueryTooShort_atTheExternalSearchMinimum_isFalse() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "xyz"
+
+        assertFalse(sut.isSearchQueryTooShort)
+    }
+
+    @Test
+    fun hasSearchFailed_whenExternalSearchFails_isTrueAndHasNoSearchResultsStaysFalse() = runTest {
+        val sut = makeSUT(searchFoodExternally = SearchFoodExternallyUseCaseFake(shouldThrow = true))
+        sut.searchText.value = "tvaroh"
+
+        sut.onSearchTextChanged()
+
+        assertTrue("a failed lookup left the screen blank, as if the app had done nothing", sut.hasSearchFailed)
+        assertFalse("claiming the food is not in the catalogue would be untrue when the lookup never completed", sut.hasNoSearchResults)
+    }
+
+    @Test
+    fun hasSearchFailed_whenLocalSearchFails_isTrue() = runTest {
+        val sut = makeSUT(searchFoodItems = SearchFoodItemsUseCaseFake(shouldThrow = true))
+        sut.searchText.value = "tvaroh"
+
+        sut.onSearchTextChanged()
+
+        assertTrue(sut.hasSearchFailed)
+    }
+
+    @Test
+    fun hasSearchFailed_whenTheQueryChangesAfterAFailure_isFalseUntilTheNewOneFails() = runTest {
+        val sut = makeSUT(searchFoodExternally = SearchFoodExternallyUseCaseFake(shouldThrow = true))
+        sut.searchText.value = "tvaroh"
+        sut.onSearchTextChanged()
+
+        sut.searchText.value = "tvarohy"
+
+        assertFalse(sut.hasSearchFailed)
+    }
+
+    @Test
+    fun hasSearchFailed_whenAnEarlierFailureIsFollowedByASuccessfulSearch_isFalse() = runTest {
+        val sut = makeSUT()
+        sut.failedSearchQuery.value = "tvaroh"
+        sut.searchText.value = "tvaroh"
+
+        sut.onSearchTextChanged()
+
+        assertFalse(sut.hasSearchFailed)
+    }
+
+    @Test
+    fun hasNoSearchResults_whenExternalSearchFindsSomething_isFalse() = runTest {
+        val sut = makeSUT(searchFoodExternally = SearchFoodExternallyUseCaseFake(stubbedItems = listOf(makeFoodItem(id = "beer"))))
+        sut.searchText.value = "Beer"
+
+        sut.onSearchTextChanged()
+
+        assertFalse("an empty state above found rows would contradict the list", sut.hasNoSearchResults)
+    }
+
+    @Test
+    fun hasNoSearchResults_whenQueryChangesAfterAFinishedSearch_isFalseUntilTheNewOneFinishes() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "tvaroh"
+        sut.onSearchTextChanged()
+
+        sut.searchText.value = "tvarohy"
+
+        assertFalse("the verdict belongs to the previous query and would flash for the one still being typed", sut.hasNoSearchResults)
+    }
+
+    @Test
+    fun hasNoSearchResults_whenTextIsCleared_isFalse() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "tvaroh"
+        sut.onSearchTextChanged()
+        sut.searchText.value = ""
+
+        sut.onSearchTextChanged()
+
+        assertFalse(sut.hasNoSearchResults)
+    }
+
+    @Test
+    fun hasNoSearchResults_whenRunAgainForTheSameQuery_staysTrue() = runTest {
+        val sut = makeSUT()
+        sut.searchText.value = "tvaroh"
+        sut.onSearchTextChanged()
+
+        sut.onSearchTextChanged()
+
+        assertTrue("returning from the detail restarts the search and must not drop the verdict", sut.hasNoSearchResults)
+    }
+
+    @Test
     fun onSearchTextChanged_whenLocalSearchFails_dropsResultsOfThePreviousQuery() = runTest {
         val sut = makeSUT(searchFoodItems = SearchFoodItemsUseCaseFake(shouldThrow = true))
         sut.localFoodItems.value = listOf(makeFoodItem(id = "stale-local"))
