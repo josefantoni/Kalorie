@@ -169,7 +169,9 @@ final class NotificationsViewModelTests: XCTestCase {
             markUserNotificationSeen: MarkUserNotificationSeenUseCaseFake(),
             hideUserNotification: HideUserNotificationUseCaseFake(),
             withdrawUserNotification: WithdrawUserNotificationUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
     }
 

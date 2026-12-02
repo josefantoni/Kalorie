@@ -22,6 +22,8 @@ final class NotificationBellViewModel: ObservableObject {
     private let fetchHasPendingNotifications: any FetchHasPendingNotificationsUseCaseProtocol
     private let fetchUserNotifications: any FetchUserNotificationsUseCaseProtocol
     private let notificationsStore: any UserNotificationsStoreProtocol
+    private let fetchVisibleAnnouncements: any FetchVisibleAnnouncementsUseCaseProtocol
+    private let announcementsStore: any AnnouncementsStoreProtocol
 
     // MARK: - Init
 
@@ -29,12 +31,16 @@ final class NotificationBellViewModel: ObservableObject {
         fetchMaintainerClaim: any FetchMaintainerClaimUseCaseProtocol,
         fetchHasPendingNotifications: any FetchHasPendingNotificationsUseCaseProtocol,
         fetchUserNotifications: any FetchUserNotificationsUseCaseProtocol,
-        notificationsStore: any UserNotificationsStoreProtocol
+        notificationsStore: any UserNotificationsStoreProtocol,
+        fetchVisibleAnnouncements: any FetchVisibleAnnouncementsUseCaseProtocol,
+        announcementsStore: any AnnouncementsStoreProtocol
     ) {
         self.fetchMaintainerClaim = fetchMaintainerClaim
         self.fetchHasPendingNotifications = fetchHasPendingNotifications
         self.fetchUserNotifications = fetchUserNotifications
         self.notificationsStore = notificationsStore
+        self.fetchVisibleAnnouncements = fetchVisibleAnnouncements
+        self.announcementsStore = announcementsStore
     }
 
     // MARK: - Functions
@@ -103,19 +109,25 @@ final class NotificationBellViewModel: ObservableObject {
             hasPendingNotifications = await fetchHasPendingNotifications()
             return
         }
+        let hasUnreadAnnouncement = hasUnreadAnnouncement
         guard ignoresGate || isCheckDue else {
-            hasPendingNotifications = false
+            hasPendingNotifications = hasUnreadAnnouncement
             return
         }
         let startedAt = Date.now
         do {
             let notifications = try await fetchUserNotifications()
             notificationsStore.recordFetch(notifications, startedAt: startedAt)
-            hasPendingNotifications = notificationsStore.mayHaveUnread
+            hasPendingNotifications = notificationsStore.mayHaveUnread || hasUnreadAnnouncement
         } catch {
             Log.warning(error, category: Constants.LogCategory.moderation)
-            hasPendingNotifications = false
+            hasPendingNotifications = hasUnreadAnnouncement
         }
+    }
+
+    private var hasUnreadAnnouncement: Bool {
+        let seenIds = announcementsStore.seenIds
+        return fetchVisibleAnnouncements().contains { !seenIds.contains($0.id) }
     }
 
     private var isCheckDue: Bool {

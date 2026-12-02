@@ -25,7 +25,9 @@ final class NotificationsViewModelUserNotificationsTests: XCTestCase {
             markUserNotificationSeen: MarkUserNotificationSeenUseCaseFake(),
             hideUserNotification: HideUserNotificationUseCaseFake(),
             withdrawUserNotification: WithdrawUserNotificationUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         await sut.onAppear()
         XCTAssertEqual(spy.callCount, 0)
@@ -244,8 +246,13 @@ final class NotificationsViewModelUserNotificationsTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func unread(_ itemId: String, kind: UserNotificationDomain.Kind = .report) -> UserNotificationDomain {
-        makeNotification(kind: kind, id: "t\(itemId)", itemId: itemId, createdAt: .now)
+    private func unread(
+        _ itemId: String,
+        kind: UserNotificationDomain.Kind = .report,
+        createdAt: Date? = nil
+    ) -> UserNotificationDomain {
+        let olderTheHigherTheItemId = Date.now.addingTimeInterval(-(Double(itemId) ?? 0))
+        return makeNotification(kind: kind, id: "t\(itemId)", itemId: itemId, createdAt: createdAt ?? olderTheHigherTheItemId)
     }
 
     private func makeSUT(
@@ -272,7 +279,9 @@ final class NotificationsViewModelUserNotificationsTests: XCTestCase {
             markUserNotificationSeen: mark,
             hideUserNotification: hide,
             withdrawUserNotification: withdraw,
-            notificationsStore: store
+            notificationsStore: store,
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         )
         addTeardownBlock { [weak sut] in
             XCTAssertNil(sut, "Potential memory leak")

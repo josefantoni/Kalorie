@@ -48,8 +48,8 @@ struct DashboardRouter {
         notificationsConfigurator.createBellViewModel()
     }
 
-    func makeNotificationsView(isMaintainer: Bool) -> NotificationsView {
-        notificationsConfigurator.createView(isMaintainer: isMaintainer)
+    func makeNotificationsView(isMaintainer: Bool, onOpenGoals: @escaping () -> Void) -> NotificationsView {
+        notificationsConfigurator.createView(isMaintainer: isMaintainer, onOpenGoals: onOpenGoals)
     }
 
     func makeSettingsView(
@@ -98,8 +98,13 @@ struct DashboardRouter {
         bodyWeightHistoryConfigurator.createView(unit: unit, selectedDay: selectedDay, onChanged: onChanged)
     }
 
-    func makeDailyGoalsView(history: DailyGoalHistory, unit: BodyWeightUnit, onChanged: @escaping (DailyGoalHistory) -> Void) -> DailyGoalsView {
-        dailyGoalsConfigurator.createView(history: history, unit: unit, onChanged: onChanged)
+    func makeDailyGoalsView(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        highlightsMuscleFocus: Bool,
+        onChanged: @escaping (DailyGoalHistory) -> Void
+    ) -> DailyGoalsView {
+        dailyGoalsConfigurator.createView(history: history, unit: unit, highlightsMuscleFocus: highlightsMuscleFocus, onChanged: onChanged)
     }
 
     func makeOnboardingView(

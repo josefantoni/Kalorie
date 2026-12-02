@@ -20,6 +20,7 @@ enum AuthProviderKind {
 protocol AuthProviderProtocol {
     var userId: String? { get }
     var isAnonymous: Bool { get }
+    var creationDate: Date? { get }
     var displayName: String? { get }
     var providerDisplayName: String? { get }
     var linkedProviderKinds: Set<AuthProviderKind> { get }
@@ -38,6 +39,10 @@ struct AuthProvider: AuthProviderProtocol {
 
     var isAnonymous: Bool {
         Auth.auth().currentUser?.isAnonymous ?? true
+    }
+
+    var creationDate: Date? {
+        Auth.auth().currentUser?.metadata.creationDate
     }
 
     var displayName: String? {
@@ -85,6 +90,7 @@ struct AuthProviderFake: AuthProviderProtocol {
 
     var userId: String? = "test-user-id"
     var isAnonymous = true
+    var creationDate: Date?
     var displayName: String?
     var providerDisplayName: String?
     var linkedProviderKinds: Set<AuthProviderKind> = []

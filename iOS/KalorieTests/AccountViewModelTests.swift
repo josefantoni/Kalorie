@@ -438,6 +438,7 @@ private final class SequencedDeleteAccountUseCaseFake: DeleteAccountUseCaseProto
 private final class AuthProviderMutableFake: AuthProviderProtocol {
     var userId: String? = "test-user-id"
     var isAnonymous = false
+    var creationDate: Date?
     var displayName: String?
     var providerDisplayName: String?
     var linkedProviderKinds: Set<AuthProviderKind> = []

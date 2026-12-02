@@ -15,6 +15,7 @@ struct NotificationsView: View {
     private let makeSubmissionView: (FoodItemSubmissionDomain, @escaping () -> Void) -> ModerationReviewView
     private let makeReportView: (FoodItemReportDomain, @escaping () -> Void) -> ModerationCatalogueEditorView
     private let makePhotoSuggestionView: (PhotoSuggestionDomain, @escaping () -> Void) -> ModerationPhotoSuggestionView
+    private let onOpenGoals: () -> Void
 
     // MARK: - Init
 
@@ -22,12 +23,14 @@ struct NotificationsView: View {
         viewModel: NotificationsViewModel,
         makeSubmissionView: @escaping (FoodItemSubmissionDomain, @escaping () -> Void) -> ModerationReviewView,
         makeReportView: @escaping (FoodItemReportDomain, @escaping () -> Void) -> ModerationCatalogueEditorView,
-        makePhotoSuggestionView: @escaping (PhotoSuggestionDomain, @escaping () -> Void) -> ModerationPhotoSuggestionView
+        makePhotoSuggestionView: @escaping (PhotoSuggestionDomain, @escaping () -> Void) -> ModerationPhotoSuggestionView,
+        onOpenGoals: @escaping () -> Void
     ) {
         self._viewModel = StateObject(wrappedValue: viewModel)
         self.makeSubmissionView = makeSubmissionView
         self.makeReportView = makeReportView
         self.makePhotoSuggestionView = makePhotoSuggestionView
+        self.onOpenGoals = onOpenGoals
     }
 
     // MARK: - Body
@@ -92,6 +95,16 @@ struct NotificationsView: View {
             makeReportView(report) { viewModel.onRowResolved(id: row.id) }
         case .photoSuggestion(let suggestion):
             makePhotoSuggestionView(suggestion) { viewModel.onRowResolved(id: row.id) }
+        case .announcement(let announcement, _):
+            AnnouncementDetailView(
+                announcement: announcement,
+                onShown: { await viewModel.onDetailShown(id: row.id) },
+                onActionTapped: { action in
+                    switch action {
+                    case .openGoals: onOpenGoals()
+                    }
+                }
+            )
         case .userNotification(let notification):
             UserNotificationDetailView(
                 title: row.title,
@@ -118,7 +131,7 @@ struct NotificationsView: View {
                 }
             VStack(alignment: .leading) {
                 Text(row.title)
-                Text(kindLabel(for: row.kind))
+                Text(subtitle(for: row))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -131,6 +144,14 @@ struct NotificationsView: View {
         case .report: BaseImageName.pencil.rawValue
         case .photoSuggestion: BaseImageName.cameraFill.rawValue
         case .userNotification(let notification): notification.kind.iconName
+        case .announcement: BaseImageName.sparkles.rawValue
+        }
+    }
+
+    private func subtitle(for row: NotificationsViewModel.Row) -> String {
+        switch row.kind {
+        case .announcement: row.date.formatted(date: .abbreviated, time: .omitted)
+        case .submission, .report, .photoSuggestion, .userNotification: kindLabel(for: row.kind)
         }
     }
 
@@ -140,6 +161,7 @@ struct NotificationsView: View {
         case .report: L10n.Notifications.kindReport
         case .photoSuggestion: L10n.Notifications.kindPhoto
         case .userNotification(let notification): notification.statusLabel
+        case .announcement: ""
         }
     }
 }
@@ -159,7 +181,9 @@ struct NotificationsView: View {
             markUserNotificationSeen: MarkUserNotificationSeenUseCaseFake(),
             hideUserNotification: HideUserNotificationUseCaseFake(),
             withdrawUserNotification: WithdrawUserNotificationUseCaseFake(),
-            notificationsStore: UserNotificationsStoreFake()
+            notificationsStore: UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore: AnnouncementsStoreFake()
         ),
         makeSubmissionView: { submission, onResolved in
             ModerationReviewView(
@@ -194,7 +218,8 @@ struct NotificationsView: View {
                     rejectPhotoSuggestion: RejectPhotoSuggestionUseCaseFake()
                 ) {}
             )
-        }
+        },
+        onOpenGoals: {}
     )
 }
 #endif
