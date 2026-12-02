@@ -7,6 +7,7 @@ const NOT_FOUND = 5;
 const MAX_RETRIES = 3;
 const MAX_RECHECKS = 3;
 const RETRYABLE_CODES = [8, 10, 14];
+const STATS_ITEM_PATHS = { foodFrequency: ['item'], favourites: [] };
 
 function shouldRetry(error) {
   return RETRYABLE_CODES.includes(error.code) && error.failedAttempts <= MAX_RETRIES;
@@ -82,14 +83,15 @@ async function propagate(db, id, before, after) {
   }
 
   for (const snapshot of stats.docs) {
-    if (snapshot.id !== 'foodFrequency') continue;
-    const item = snapshot.get(new FieldPath('entries', id, 'item'));
+    const itemPath = STATS_ITEM_PATHS[snapshot.id];
+    if (!itemPath) continue;
+    const item = snapshot.get(new FieldPath('entries', id, ...itemPath));
     if (!item || item.food_item_kind === CREATED_MEAL) continue;
     const updates = nameUpdates(item, names, after);
     if (photoChanged) Object.assign(updates, photoUpdate(item, after));
     const flat = [];
     for (const [field, value] of Object.entries(updates)) {
-      flat.push(new FieldPath('entries', id, 'item', field), value);
+      flat.push(new FieldPath('entries', id, ...itemPath, field), value);
     }
     if (flat.length > 0) write(snapshot.ref, ...flat);
   }
