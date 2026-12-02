@@ -37,6 +37,9 @@ android {
         getByName("test") {
             resources.directories.add(rootDir.resolve("../fixtures").path)
         }
+        maybeCreate("staging").apply {
+            kotlin.directories.add("src/debug/java")
+        }
     }
 
     val uploadStoreFile = providers.gradleProperty("kalorieUploadStoreFile").orNull
@@ -59,6 +62,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
+        create("staging") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".staging"
+            matchingFallbacks += "debug"
+        }
     }
 }
 
@@ -75,6 +83,7 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
+    "stagingImplementation"("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
@@ -82,6 +91,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    "stagingImplementation"("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material:material-icons-extended")
