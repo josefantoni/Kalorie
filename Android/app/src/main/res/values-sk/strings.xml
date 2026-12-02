@@ -289,6 +289,8 @@
     <string name="goals_macroMode_percent">Podiel</string>
     <string name="goals_macro_percentOfGoal">%1$s z cieľa</string>
     <string name="goals_muscleFocus">Cvičím, aby som nabral/a alebo udržal/a svaly</string>
+    <string name="goals_muscleFocusSpotlight_message">Nový prepínač navrhne viac bielkovín z tvojich kalórií. Skús ho prepnúť a sleduj, ako sa zmení pomer bielkovín a sacharidov.</string>
+    <string name="goals_muscleFocusSpotlight_title">Cvičíš kvôli svalom?</string>
     <string name="goals_navigationTitle">Denný cieľ</string>
     <string name="goals_save_message">Cieľ bude platiť od dnes. Minulé dni si svoj cieľ ponechajú.</string>
     <string name="goals_save_title">Nastaviť denný cieľ?</string>
@@ -350,6 +352,9 @@
     <string name="myPortions_error_deleteFailed">Porciu sa nepodarilo zmazať</string>
     <string name="myPortions_error_saveFailed">Porciu sa nepodarilo uložiť</string>
     <string name="myPortions_title">Moje porcie</string>
+    <string name="notifications_announcement_goals_2026_12_action">Skontrolovať nový denný cieľ</string>
+    <string name="notifications_announcement_goals_2026_12_body">Pri nastavení denného cieľa ti teraz navrhneme bielkoviny podľa tvojej váhy, aktivity a toho, či chceš budovať svaly. Hodnoty, ktoré môžeš upraviť, sú novo zvýraznené.</string>
+    <string name="notifications_announcement_goals_2026_12_title">Šikovnejšie nastavenie cieľov</string>
     <string name="notifications_bell_accessibility">Oznámenia</string>
     <string name="notifications_empty">Nič na hlásenie</string>
     <string name="notifications_kind_photo">Návrh fotky</string>
