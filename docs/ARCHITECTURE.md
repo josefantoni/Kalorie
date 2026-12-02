@@ -796,7 +796,18 @@ it instead of pushing to the quantity screen (§ 7).
 restarts it on every keystroke, and again when the search screen reappears after a pushed detail.
 The view model remembers the last query that finished (`lastSearchedQuery`) and returns at once for the
 same text, so the results survive the push; a cancellation never clears them. The external lookup shows
-its loader as an overlay on the list, not as a row, and the results section appears only when it has rows. Debouncing is a `Task.sleep(for: .milliseconds(300))` at the
+its loader as an overlay below the search field, not as a row, and the results section appears only when it has rows.
+The loader and the empty state share one position on both clients: centred at 48 % of the screen height, but never
+above the search field (plus 16) and never lower than the keyboard allows, so a small screen with the keyboard open
+centres it at 60 % of the free space under the field instead.
+When a query finishes with no local and no external rows, an empty state replaces the list
+(`hasNoSearchResults`). The view model records the query whose external lookup completed in
+`finishedSearchQuery`, so the verdict is never shown for text that is still being typed; a new query or cleared
+text resets it, and a repeat run for the same text keeps it. Queries shorter than 3 characters skip the external
+lookup but still set it once the local search has finished, and the empty state then reads *Be more specific*
+(`isSearchQueryTooShort`) instead of *Not in the catalogue*. A search that throws, local or external, is only
+logged and records its query in `failedSearchQuery`; the empty state then reads *Search failed*
+(`hasSearchFailed`), never *Not in the catalogue*, because the lookup did not complete. Debouncing is a `Task.sleep(for: .milliseconds(300))` at the
 top: a cancelled sleep throws, and the `catch` returns, which is what makes the debounce work.
 
 `SearchFoodItemsUseCase` itself returns `[]` without querying Firestore when the trimmed query is

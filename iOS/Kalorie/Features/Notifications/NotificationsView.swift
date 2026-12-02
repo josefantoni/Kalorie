@@ -61,15 +61,7 @@ struct NotificationsView: View {
             .background(Color(.systemGroupedBackground))
             .overlay {
                 if viewModel.rows.isEmpty && !viewModel.state.isLoading {
-                    VStack(spacing: 12) {
-                        Image(systemName: BaseImageName.bell.rawValue)
-                            .font(.system(size: Constants.ImageSize.extraLarge))
-                        Text(L10n.Notifications.empty)
-                            .font(.title3)
-                    }
-                    .foregroundStyle(Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray4 : .systemGray3 }))
-                    .offset(y: -100)
-                    .accessibilityElement(children: .combine)
+                    EmptyStateView(imageName: .bell, title: L10n.Notifications.empty)
                 }
             }
             .navigationTitle(L10n.Notifications.title)

@@ -203,6 +203,18 @@ final class MyCreatedMealEditorViewModelTests: XCTestCase {
         )
     }
 
+    func test_onSearchTextChanged_whenQueryIsTwoLettersAndASpace_doesNotFallBackToExternal() async {
+        let sut = makeSUT(
+            searchFoodItems: SearchFoodItemsUseCaseFake(stubbedItems: []),
+            searchFoodExternally: SearchFoodExternallyUseCaseFake(stubbedItems: [makeFoodItem(id: "off-1")])
+        )
+        sut.searchText = "ab "
+
+        await sut.onSearchTextChanged()
+
+        XCTAssertTrue(sut.externalSearchResults.isEmpty, "a trailing space must not push a two-letter query over the minimum, as in the add-food sheet")
+    }
+
     func test_onSearchTextChanged_whenLocalResultsExist_doesNotFallBackToExternal() async {
         let sut = makeSUT(
             searchFoodItems: SearchFoodItemsUseCaseFake(stubbedItems: [makeFoodItem()]),

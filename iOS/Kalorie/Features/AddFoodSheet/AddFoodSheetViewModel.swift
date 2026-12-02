@@ -276,9 +276,34 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
     private var editingSubmissionId: String?
     private var isNutritionLabelCameraReviewPending = false
     private var pendingScannerAlert: AlertItem?
+    @Published private var finishedSearchQuery: String?
+    @Published private var failedSearchQuery: String?
     private var lastSearchedQuery: String?
     private var submissionPendingDeletion: FoodItemSubmissionDomain?
     private var mealPendingDeletion: MyCreatedMealDomain?
+
+    var hasNoSearchResults: Bool {
+        !searchText.isEmpty
+            && searchText == finishedSearchQuery
+            && displayedResults.isEmpty
+            && externalFoodItems.isEmpty
+            && !isExternalSearchLoading
+    }
+
+    var hasSearchFailed: Bool {
+        !searchText.isEmpty
+            && searchText == failedSearchQuery
+            && displayedResults.isEmpty
+            && !isExternalSearchLoading
+    }
+
+    private static func isTooShortForExternalSearch(_ query: String) -> Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count < Constants.Search.externalMinimumQueryLength
+    }
+
+    var isSearchQueryTooShort: Bool {
+        Self.isTooShortForExternalSearch(searchText)
+    }
 
     var displayedResults: [FoodItemDomain] {
         guard !searchText.isEmpty else { return localFoodItems }
@@ -541,6 +566,8 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         guard !isPushedToQuantityView else { return }
         guard !searchText.isEmpty else {
             lastSearchedQuery = nil
+            finishedSearchQuery = nil
+            failedSearchQuery = nil
             localFoodItems = []
             externalFoodItems = []
             return
@@ -553,18 +580,23 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         }
         let query = searchText
         lastSearchedQuery = nil
+        finishedSearchQuery = nil
+        failedSearchQuery = nil
         do {
             localFoodItems = try await searchFoodItems(query: query)
         } catch is CancellationError {
             return
         } catch {
+            Log.warning(error, category: Constants.LogCategory.addFoodSheet)
             localFoodItems = []
             externalFoodItems = []
+            failedSearchQuery = query
             return
         }
-        guard displayedResults.isEmpty && query.count >= 3 else {
+        guard displayedResults.isEmpty && !Self.isTooShortForExternalSearch(query) else {
             externalFoodItems = []
             lastSearchedQuery = query
+            finishedSearchQuery = query
             return
         }
         isExternalSearchLoading = true
@@ -572,6 +604,7 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         do {
             externalFoodItems = try await searchFoodExternally(query: query)
             lastSearchedQuery = query
+            finishedSearchQuery = query
         } catch is CancellationError {
             return
         } catch let error as URLError where error.code == .cancelled {
@@ -579,6 +612,7 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         } catch {
             Log.warning(error, category: Constants.LogCategory.addFoodSheet)
             externalFoodItems = []
+            failedSearchQuery = query
         }
     }
 
