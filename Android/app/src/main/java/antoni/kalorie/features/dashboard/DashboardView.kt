@@ -375,7 +375,7 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .closeSwipeRowOnTapOutside { openSwipeRowId = null },
-                            contentPadding = PaddingValues(bottom = FAB_CLEARANCE + bottomInset),
+                            contentPadding = PaddingValues(top = 8.dp, bottom = FAB_CLEARANCE + bottomInset),
                         ) {
                             if (foodsConsumed.isNotEmpty()) {
                                 item {
