@@ -152,6 +152,10 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
             id: Constants.Firestore.foodFrequencyDocumentId,
             from: Constants.Firestore.stats(userId: userId)
         )
+        try await dataProvider.deleteAsync(
+            id: Constants.Firestore.favouritesDocumentId,
+            from: Constants.Firestore.stats(userId: userId)
+        )
 
         let submissionIds = try await dataProvider.loadDocumentIdsAsync(
             from: Constants.Firestore.foodItemSubmissions,

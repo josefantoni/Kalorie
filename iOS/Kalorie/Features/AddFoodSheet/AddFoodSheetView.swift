@@ -233,6 +233,16 @@ struct AddFoodSheetView: View {
                     }
                 }
             }
+            if viewModel.searchText.isEmpty && !viewModel.visibleRecommendedFoods.isEmpty {
+                Section(header: Text(L10n.AddFood.sectionRecommended)) {
+                    ForEach(viewModel.visibleRecommendedFoods, id: \.id) { item in
+                        FoodItemRow(item: item, isFavourite: false)
+                            .onTapGesture {
+                                Task { await viewModel.onSelectFavouriteFood(item) }
+                            }
+                    }
+                }
+            }
             if viewModel.searchText.isEmpty && !viewModel.myCreatedMeals.isEmpty {
                 Section(header: Text(L10n.AddFood.sectionMyCreatedMeals)) {
                     ForEach(viewModel.myCreatedMeals, id: \.id) { meal in

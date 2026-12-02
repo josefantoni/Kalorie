@@ -129,6 +129,10 @@ enum Constants {
         static let frequencyEntryLimit = 300
     }
 
+    enum Favourites {
+        static let recommendedFoodsThreshold = 5
+    }
+
     enum ImageSize {
         static let basic: CGFloat = 20
         static let medium: CGFloat = 30
@@ -163,6 +167,7 @@ enum Constants {
         static let supportedLocales = ["cs", "en", "sk"]
         static let fallbackLocale = "en"
         static let foodFrequencyDocumentId = "foodFrequency"
+        static let favouritesDocumentId = "favourites"
         static let appSettingsDocumentId = "app"
         static let goalsDocumentId = "goals"
         static let bodyWeightRecentLimit = 3
@@ -183,6 +188,7 @@ enum Constants {
             static let suggestedBy = "suggested_by"
             static let itemId = "item_id"
             static let favouritedAt = "favourited_at"
+            static let recommendedOrder = "recommended_order"
             static let updatedAt = "updated_at"
             static let status = "status"
             static let hidden = "hidden"

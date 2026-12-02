@@ -29,8 +29,17 @@ struct AddFavouriteFoodUseCase: AddFavouriteFoodUseCaseProtocol {
 
     func callAsFunction(_ item: FoodItemDomain) async throws {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
-        let dto = FavouriteFoodDTO(item: item, favouritedAt: .now)
-        try await dataProvider.setAsync(dto, id: item.id, in: Constants.Firestore.favouriteFoods(userId: userId))
+        let collection = Constants.Firestore.stats(userId: userId)
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(
+            id: Constants.Firestore.favouritesDocumentId,
+            from: collection
+        )
+        let dto = FavouriteFoodDTO(
+            item: item,
+            favouritedAt: .now,
+            recommendedOrder: document?.entries[item.id]?.recommendedOrder
+        )
+        try await dataProvider.setEntriesAsync([(item: dto, id: item.id)], documentId: Constants.Firestore.favouritesDocumentId, in: collection)
     }
 }
 

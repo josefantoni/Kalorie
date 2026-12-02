@@ -32,11 +32,16 @@ struct RefreshFavouriteFoodUseCase: RefreshFavouriteFoodUseCaseProtocol {
         guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
         let catalogueDTO: FoodItemDTO? = try await dataProvider.loadAsync(id: item.id, from: Constants.Firestore.foodItems)
         guard let fresh = catalogueDTO?.asDomain(), fresh != item else { return item }
-        let collection = Constants.Firestore.favouriteFoods(userId: userId)
-        let existing: FavouriteFoodDTO? = try await dataProvider.loadAsync(id: item.id, from: collection)
-        guard let existing else { return fresh }
-        let dto = FavouriteFoodDTO(item: fresh, favouritedAt: Date(timeIntervalSince1970: existing.favouritedAt))
-        try await dataProvider.setAsync(dto, id: item.id, in: collection)
+        let collection = Constants.Firestore.stats(userId: userId)
+        let documentId = Constants.Firestore.favouritesDocumentId
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(id: documentId, from: collection)
+        guard let existing = document?.entries[item.id] else { return fresh }
+        let dto = FavouriteFoodDTO(
+            item: fresh,
+            favouritedAt: existing.favouritedAt.map(Date.init(timeIntervalSince1970:)),
+            recommendedOrder: existing.recommendedOrder
+        )
+        try await dataProvider.setEntriesAsync([(item: dto, id: item.id)], documentId: documentId, in: collection)
         return fresh
     }
 }
