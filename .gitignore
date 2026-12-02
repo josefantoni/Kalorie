@@ -151,6 +151,7 @@ backend/functions/node_modules/
 backend/functions/firestore-debug.log
 backend/hosting/sk/
 backend/hosting/en/
+backend/.staging/
 
 ### Firebase emulator ###
 firestore-debug.log

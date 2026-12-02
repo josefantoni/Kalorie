@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "kalorie-bf11c"
+    "default": "kalorie-bf11c",
+    "staging": "kalorie-test"
   }
 }
