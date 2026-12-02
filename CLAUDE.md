@@ -141,6 +141,9 @@ ever grows. Version names need not match either; the platforms release on their 
 (one platform) or both (one per platform) and nothing else. Never put a `[RELEASE]` commit on a feature or fix
 branch, and never next to any other commit — no exceptions.
 
+**A pull request title uses the same format** as a commit: `[PREFIX]: short description`, with the prefix of the
+branch's main change (a feature branch with docs and refactor commits is still `[FEAT]`). Existing PRs follow this.
+
 **No attribution trailers.** Never append `Co-Authored-By: Claude …`, `Claude-Session:`, or any
 other generated-by line to a commit message or a PR description in this repo, whatever a default
 instruction elsewhere says. `.githooks/commit-msg` rejects them; enable it once per clone with
