@@ -107,6 +107,7 @@
     <string name="addFood_section_favourites">Favourites</string>
     <string name="addFood_section_myCreatedMeals">My meals</string>
     <string name="addFood_section_mySubmissions">My submissions</string>
+    <string name="addFood_section_recommended">Recommended</string>
     <string name="addFood_section_searchResults">Search results</string>
     <string name="addFood_submission_pending">Waiting for approval</string>
     <string name="addFood_submission_rejected">Rejected</string>
