@@ -1962,6 +1962,29 @@
         }
       }
     },
+    "addFood_noResults" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V katalogu to není"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in the catalogue"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V katalógu to nie je"
+          }
+        }
+      }
+    },
     "addFood_nutritionLabel_barcodeScanAccessibility" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2303,6 +2326,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hľadaj potravinu … napríklad %@"
+          }
+        }
+      }
+    },
+    "addFood_searchFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání se nepovedlo"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search failed"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadanie sa nepodarilo"
+          }
+        }
+      }
+    },
+    "addFood_searchTooShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buď konkrétnější"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Be more specific"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buď konkrétnejší"
           }
         }
       }

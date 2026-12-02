@@ -182,7 +182,7 @@ final class MyCreatedMealEditorViewModel: ObservableObject {
         } catch {
             searchResults = []
         }
-        guard searchResults.isEmpty && searchText.count >= 3 else {
+        guard searchResults.isEmpty && searchText.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count >= Constants.Search.externalMinimumQueryLength else {
             externalSearchResults = []
             return
         }

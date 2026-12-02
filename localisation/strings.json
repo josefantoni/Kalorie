@@ -519,6 +519,21 @@
     "en": "My submissions",
     "sk": "Moje návrhy"
   },
+  "addFood_noResults": {
+    "cs": "V katalogu to není",
+    "en": "Not in the catalogue",
+    "sk": "V katalógu to nie je"
+  },
+  "addFood_searchFailed": {
+    "cs": "Hledání se nepovedlo",
+    "en": "Search failed",
+    "sk": "Hľadanie sa nepodarilo"
+  },
+  "addFood_searchTooShort": {
+    "cs": "Buď konkrétnější",
+    "en": "Be more specific",
+    "sk": "Buď konkrétnejší"
+  },
   "addFood_section_searchResults": {
     "cs": "Vyhledaná jídla",
     "en": "Search results",

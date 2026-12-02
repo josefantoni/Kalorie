@@ -17,6 +17,7 @@ struct AddFoodSheetView: View {
     @StateObject var viewModel: AddFoodSheetViewModel
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var searchFieldBottom: CGFloat = 0
     private let makeFoodQuantityView: (FoodItemDomain, Bool, MyCreatedMealDomain?, @escaping () -> Void, @escaping (String, Bool) -> Void, @escaping (MyCreatedMealDomain) -> Void) -> FoodQuantityView
     private let makeMealEditorView: (@escaping () -> Void) -> MyCreatedMealEditorView
     private let makeEditMealView: (MyCreatedMealDomain, @escaping () -> Void) -> MyCreatedMealEditorView
@@ -206,6 +207,7 @@ struct AddFoodSheetView: View {
                     text: $viewModel.searchText,
                     trailingButton: barcodeScanButton
                 )
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { searchFieldBottom = $0 }
                 .listRowInsets(.vertical, 0)
             }
             if viewModel.searchText.isEmpty && viewModel.isContributionHintVisible {
@@ -297,8 +299,17 @@ struct AddFoodSheetView: View {
         .overlay {
             if viewModel.isExternalSearchLoading {
                 LoaderIndicator()
+                    .frame(height: Constants.ImageSize.extraLarge)
+                    .positionedBelowSearchField(bottom: searchFieldBottom)
+            } else if viewModel.hasNoSearchResults || viewModel.hasSearchFailed {
+                EmptyStateView(imageName: .tray, title: emptyStateTitle, searchFieldBottom: searchFieldBottom)
             }
         }
+    }
+
+    private var emptyStateTitle: String {
+        if viewModel.hasSearchFailed { return L10n.AddFood.searchFailed }
+        return viewModel.isSearchQueryTooShort ? L10n.AddFood.searchTooShort : L10n.AddFood.noResults
     }
 
     var newItemPrompt: some View {

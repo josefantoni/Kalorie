@@ -159,6 +159,9 @@ enum L10n {
             ]
         }
         static var cameraPermissionAlert: String { String(localized: "addFood_camera_permissionAlert") }
+        static var noResults: String { String(localized: "addFood_noResults") }
+        static var searchFailed: String { String(localized: "addFood_searchFailed") }
+        static var searchTooShort: String { String(localized: "addFood_searchTooShort") }
         static var sectionSearchResults: String { String(localized: "addFood_section_searchResults") }
         static var sectionExternalResults: String { String(localized: "addFood_section_externalResults") }
         static var sectionFavourites: String { String(localized: "addFood_section_favourites") }

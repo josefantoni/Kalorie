@@ -288,6 +288,91 @@ final class AddFoodSheetViewModelTests: XCTestCase {
         XCTAssertEqual(sut.externalFoodItems.map(\.id), ["beer"])
     }
 
+    func test_hasNoSearchResults_whenBothSearchesFinishWithNothing_isTrue() async {
+        let sut = makeSUT()
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasNoSearchResults)
+    }
+
+    func test_hasNoSearchResults_whenAQueryTooShortForTheExternalSearchMatchesNothing_isTrue() async {
+        let sut = makeSUT()
+        sut.searchText = "xy"
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasNoSearchResults, "a blank list under a short query gives no hint that more letters are needed")
+        XCTAssertTrue(sut.isSearchQueryTooShort)
+    }
+
+    func test_isSearchQueryTooShort_atTheExternalSearchMinimum_isFalse() {
+        let sut = makeSUT()
+        sut.searchText = "xyz"
+        XCTAssertFalse(sut.isSearchQueryTooShort)
+    }
+
+    func test_hasSearchFailed_whenExternalSearchFails_isTrueAndHasNoSearchResultsStaysFalse() async {
+        let sut = makeSUT(searchFoodExternally: SearchFoodExternallyUseCaseFake(shouldThrow: true))
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasSearchFailed, "a failed lookup left the screen blank, as if the app had done nothing")
+        XCTAssertFalse(sut.hasNoSearchResults, "claiming the food is not in the catalogue would be untrue when the lookup never completed")
+    }
+
+    func test_hasSearchFailed_whenLocalSearchFails_isTrue() async {
+        let sut = makeSUT(searchFoodItems: SearchFoodItemsUseCaseFake(shouldThrow: true))
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasSearchFailed)
+    }
+
+    func test_hasSearchFailed_whenTheQueryChangesAfterAFailure_isFalseUntilTheNewOneFails() async {
+        let sut = makeSUT(searchFoodExternally: SearchFoodExternallyUseCaseFake(shouldThrow: true))
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        sut.searchText = "tvarohy"
+        XCTAssertFalse(sut.hasSearchFailed)
+    }
+
+    func test_hasSearchFailed_whenAFailureIsFollowedByASuccessfulSearchForTheSameText_isFalse() async {
+        let sut = makeSUT(searchFoodExternally: SearchFoodExternallyUseCaseFailingOnceFake())
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasSearchFailed)
+        await sut.onSearchTextChanged()
+        XCTAssertFalse(sut.hasSearchFailed, "a stale failure would keep saying the search failed for a query that now succeeded")
+    }
+
+    func test_hasNoSearchResults_whenExternalSearchFindsSomething_isFalse() async {
+        let sut = makeSUT(searchFoodExternally: SearchFoodExternallyUseCaseFake(stubbedItems: [makeFoodItem(id: "beer")]))
+        sut.searchText = "Beer"
+        await sut.onSearchTextChanged()
+        XCTAssertFalse(sut.hasNoSearchResults, "an empty state above found rows would contradict the list")
+    }
+
+    func test_hasNoSearchResults_whenQueryChangesAfterAFinishedSearch_isFalseUntilTheNewOneFinishes() async {
+        let sut = makeSUT()
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        sut.searchText = "tvarohy"
+        XCTAssertFalse(sut.hasNoSearchResults, "the verdict belongs to the previous query and would flash for the one still being typed")
+    }
+
+    func test_hasNoSearchResults_whenTextIsCleared_isFalse() async {
+        let sut = makeSUT()
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        sut.searchText = ""
+        await sut.onSearchTextChanged()
+        XCTAssertFalse(sut.hasNoSearchResults)
+    }
+
+    func test_hasNoSearchResults_whenRunAgainForTheSameQuery_staysTrue() async {
+        let sut = makeSUT()
+        sut.searchText = "tvaroh"
+        await sut.onSearchTextChanged()
+        await sut.onSearchTextChanged()
+        XCTAssertTrue(sut.hasNoSearchResults, "returning from the detail restarts the search task and must not drop the verdict")
+    }
+
     @MainActor
     func test_onSelectFoodItem_setsSelectedFoodItemAndNavigates() {
         let sut = makeSUT()
@@ -1094,6 +1179,23 @@ final class AddFoodSheetViewModelTests: XCTestCase {
             createdAt: .now,
             updatedAt: .now
         )
+    }
+}
+
+private final class SearchFoodExternallyUseCaseFailingOnceFake: SearchFoodExternallyUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private var hasFailed = false
+
+    // MARK: - Functions
+
+    func callAsFunction(query: String) async throws -> [FoodItemDomain] {
+        guard hasFailed else {
+            hasFailed = true
+            throw SearchFoodExternallyError.invalidURL
+        }
+        return []
     }
 }
 
