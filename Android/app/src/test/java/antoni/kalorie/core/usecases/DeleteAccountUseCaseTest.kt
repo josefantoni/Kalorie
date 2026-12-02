@@ -45,6 +45,19 @@ class DeleteAccountUseCaseTest {
     }
 
     @Test
+    fun invoke_deletesFavouritesDocument() = runTest {
+        val fixture = makeSUT()
+
+        fixture.sut()
+
+        assertEquals(
+            "favourites and their recommendations are the user's data and must not outlive the account",
+            listOf("favourites"),
+            fixture.deleted(Constants.Firestore.stats(USER_ID)).filter { it == "favourites" },
+        )
+    }
+
+    @Test
     fun invoke_deletesMyCreatedMealsAsPrivacyObligation() = runTest {
         val fixture = makeSUT()
         fixture.dataProvider.stubbedDocumentIdsByCollection = mapOf(Constants.Firestore.myCreatedMeals(USER_ID) to listOf("meal1"))
@@ -181,7 +194,7 @@ class DeleteAccountUseCaseTest {
         assertEquals(
             "the per-user frequency counts are private data and must not outlive the account",
             listOf("foodFrequency"),
-            fixture.deleted(Constants.Firestore.stats(USER_ID)),
+            fixture.deleted(Constants.Firestore.stats(USER_ID)).filter { it == "foodFrequency" },
         )
     }
 
@@ -214,6 +227,7 @@ class DeleteAccountUseCaseTest {
                 Constants.Firestore.foodConsumed(USER_ID),
                 Constants.Firestore.settings(USER_ID),
                 Constants.Firestore.settings(USER_ID),
+                Constants.Firestore.stats(USER_ID),
                 Constants.Firestore.stats(USER_ID),
                 Constants.Firestore.USERS,
             ),

@@ -6,6 +6,7 @@ import antoni.kalorie.core.models.FoodItemSubmissionStatus
 import antoni.kalorie.core.models.TicketStatus
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -32,6 +33,24 @@ class DTOWireShapeTest {
         )
         assertEquals("catalogue", encoded["food_item_kind"])
         assertEquals(fixedDate.epochSecond.toDouble(), encoded["favourited_at"])
+    }
+
+    @Test
+    fun favouriteFood_encodesTheRecommendedOrderAndOmitsAnAbsentFavouritedAt() {
+        val encoded = FirestoreDataMapper.encode(FavouriteFoodDTO(makeItem(), favouritedAt = null, recommendedOrder = 2), FavouriteFoodDTO.serializer())
+
+        assertEquals(2L, encoded["recommended_order"])
+        assertFalse(encoded.containsKey("favourited_at"))
+    }
+
+    @Test
+    fun favouriteFood_decodesARecommendationWithoutFavouritedAt() {
+        val encoded = FirestoreDataMapper.encode(FavouriteFoodDTO(makeItem(), favouritedAt = null, recommendedOrder = 2), FavouriteFoodDTO.serializer())
+
+        val decoded = FirestoreDataMapper.decode(encoded, FavouriteFoodDTO.serializer())
+
+        assertNull(decoded.favouritedAt)
+        assertEquals(2, decoded.recommendedOrder)
     }
 
     @Test

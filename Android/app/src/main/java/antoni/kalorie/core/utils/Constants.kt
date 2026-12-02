@@ -92,6 +92,10 @@ object Constants {
         const val CONTRIBUTION_HINT_HIDE_COUNT_KEY = "contributionHintHideCount"
     }
 
+    object Favourites {
+        const val RECOMMENDED_FOODS_THRESHOLD = 5
+    }
+
     object MyCreatedMeal {
         const val HINT_PREFERENCES = "myCreatedMealHint"
         const val HINT_HIDDEN_AT_KEY = "myCreatedMealHintHiddenAt"
@@ -169,6 +173,7 @@ object Constants {
         val SUPPORTED_LOCALES = listOf("cs", "en", "sk")
         const val FALLBACK_LOCALE = "en"
         const val FOOD_FREQUENCY_DOCUMENT_ID = "foodFrequency"
+        const val FAVOURITES_DOCUMENT_ID = "favourites"
         const val APP_SETTINGS_DOCUMENT_ID = "app"
         const val GOALS_DOCUMENT_ID = "goals"
         const val BODY_WEIGHT_RECENT_LIMIT = 3
@@ -189,6 +194,7 @@ object Constants {
             const val SUGGESTED_BY = "suggested_by"
             const val ITEM_ID = "item_id"
             const val FAVOURITED_AT = "favourited_at"
+            const val RECOMMENDED_ORDER = "recommended_order"
             const val UPDATED_AT = "updated_at"
             const val STATUS = "status"
             const val HIDDEN = "hidden"

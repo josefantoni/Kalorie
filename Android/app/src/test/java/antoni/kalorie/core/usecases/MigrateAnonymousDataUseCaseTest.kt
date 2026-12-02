@@ -24,6 +24,7 @@ import antoni.kalorie.core.networking.FoodConsumedDTO
 import antoni.kalorie.core.networking.FoodItemPersonalPortionsDTO
 import antoni.kalorie.core.networking.FoodPortionDTO
 import antoni.kalorie.core.networking.MyCreatedMealDTO
+import antoni.kalorie.core.networking.makeFavouritesDocument
 import antoni.kalorie.core.utils.Constants
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.GoogleAuthProvider
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,20 +42,65 @@ import java.time.Instant
 
 class MigrateAnonymousDataUseCaseTest {
 
+    // MARK: - Properties
+
+    private val sourceFavouritesKey = Constants.Firestore.stats("anon-1") to "favourites"
+
     // MARK: - Tests
 
     @Test
     fun migrate_carriesFavouriteFoodsThroughWithSameLifecycleAsFoodConsumed() = runTest {
         val sut = makeSUT()
-        sut.dataProvider.stubbedDocumentsByCollection = mapOf(Constants.Firestore.favouriteFoods("anon-1") to listOf(makeFavourite("fav1")))
+        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf(sourceFavouritesKey to makeFavouritesDocument(listOf(makeFavourite("fav1"))))
 
         sut.useCase.migrate("anon-1", makeCredential())
 
         assertEquals(
             "an anonymous user's favourites must survive sign-in exactly like their logged food",
             listOf("fav1"),
-            sut.dataProvider.batchSavedItemsByCollection[Constants.Firestore.favouriteFoods("target-1")]?.map { it.second },
+            sut.dataProvider.setEntriesSavedItems.map { it.second },
         )
+        assertEquals("users/target-1/stats", sut.dataProvider.setEntriesCollection)
+        assertEquals("favourites", sut.dataProvider.setEntriesDocumentId)
+    }
+
+    @Test
+    fun migrate_carriesFavouritesFromALegacyCollectionToo() = runTest {
+        val sut = makeSUT()
+        sut.dataProvider.stubbedDocumentsByCollection = mapOf(Constants.Firestore.favouriteFoods("anon-1") to listOf(makeFavourite("legacy")))
+
+        sut.useCase.migrate("anon-1", makeCredential())
+
+        assertEquals(listOf("legacy"), sut.dataProvider.setEntriesSavedItems.map { it.second })
+    }
+
+    @Test
+    fun migrate_leavesTheAnonymousRecommendationsBehind_becauseTheAccountHasItsOwn() = runTest {
+        val sut = makeSUT()
+        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf(
+            sourceFavouritesKey to makeFavouritesDocument(listOf(makeFavourite("egg", favouritedAt = null, recommendedOrder = 0))),
+        )
+
+        sut.useCase.migrate("anon-1", makeCredential())
+
+        assertEquals(0, sut.dataProvider.setEntriesSavedItems.size)
+    }
+
+    @Test
+    fun migrate_aFavouriteTheAccountRecommends_keepsTheAccountsRecommendedOrder() = runTest {
+        val sut = makeSUT()
+        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf(
+            sourceFavouritesKey to makeFavouritesDocument(listOf(makeFavourite("egg"))),
+            (Constants.Firestore.stats("target-1") to "favourites") to makeFavouritesDocument(
+                listOf(makeFavourite("egg", favouritedAt = null, recommendedOrder = 3)),
+            ),
+        )
+
+        sut.useCase.migrate("anon-1", makeCredential())
+
+        val written = sut.dataProvider.setEntriesSavedItems.first().first as FavouriteFoodDTO
+        assertEquals(3, written.recommendedOrder)
+        assertNotNull(written.favouritedAt)
     }
 
     @Test
@@ -295,10 +342,12 @@ class MigrateAnonymousDataUseCaseTest {
         val sut = makeSUT()
         sut.dataProvider.stubbedDocumentsByCollection = mapOf(
             Constants.Firestore.foodConsumed("anon-1") to listOf(makeFood("f1")),
-            Constants.Firestore.favouriteFoods("anon-1") to listOf(makeFavourite("fav1")),
             Constants.Firestore.bodyWeights("anon-1") to listOf(makeWeight("2026-10-01", 80.0)),
         )
-        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf((Constants.Firestore.settings("anon-1") to "goals") to makeGoals())
+        sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf(
+            (Constants.Firestore.settings("anon-1") to "goals") to makeGoals(),
+            sourceFavouritesKey to makeFavouritesDocument(listOf(makeFavourite("fav1"))),
+        )
         sut.dataProvider.onBatchSet = { yield() }
         lateinit var merge: Job
         sut.authCommandProvider.onSignIn = { merge.cancel() }
@@ -309,7 +358,7 @@ class MigrateAnonymousDataUseCaseTest {
         assertEquals(
             "signing in disposes the screen that started the merge, which must not cut the writes off",
             listOf("fav1"),
-            sut.dataProvider.batchSavedItemsByCollection[Constants.Firestore.favouriteFoods("target-1")]?.map { it.second },
+            sut.dataProvider.setEntriesSavedItems.map { it.second },
         )
         assertEquals(
             listOf("2026-10-01"),
@@ -367,7 +416,7 @@ class MigrateAnonymousDataUseCaseTest {
         salt = 1.0,
     )
 
-    private fun makeFavourite(id: String) = FavouriteFoodDTO(
+    private fun makeFavourite(id: String, favouritedAt: Instant? = Instant.now(), recommendedOrder: Int? = null) = FavouriteFoodDTO(
         item = FoodItemDomain(
             id = id,
             kind = FoodItemKind.CATALOGUE,
@@ -387,7 +436,8 @@ class MigrateAnonymousDataUseCaseTest {
             protein = 1.0,
             salt = 1.0,
         ),
-        favouritedAt = Instant.now(),
+        favouritedAt = favouritedAt,
+        recommendedOrder = recommendedOrder,
     )
 
     private fun makeMeal(id: String) = MyCreatedMealDTO(

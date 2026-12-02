@@ -265,6 +265,8 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
     val localFoodItems by viewModel.localFoodItems.collectAsState()
     val favouriteFoods by viewModel.favouriteFoods.collectAsState()
     val favouriteIds by viewModel.favouriteIds.collectAsState()
+    val recommendedFoods by viewModel.recommendedFoods.collectAsState()
+    val visibleRecommendedFoods = remember(favouriteFoods, favouriteIds, recommendedFoods) { viewModel.visibleRecommendedFoods }
     val scope = rememberCoroutineScope()
     val externalFoodItems by viewModel.externalFoodItems.collectAsState()
     val isExternalSearchLoading by viewModel.isExternalSearchLoading.collectAsState()
@@ -378,6 +380,24 @@ private fun SearchContent(viewModel: AddFoodSheetViewModel, onDismiss: () -> Uni
                                             modifier = Modifier.clickable { scope.launch { viewModel.onSelectFavouriteFood(item) } },
                                         )
                                         if (index < favouriteFoods.lastIndex) SectionCardDivider()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (searchText.isEmpty() && visibleRecommendedFoods.isNotEmpty()) {
+                    item {
+                        SectionGroup(title = stringResource(R.string.addFood_section_recommended)) {
+                            SectionCard {
+                                visibleRecommendedFoods.forEachIndexed { index, item ->
+                                    key("recommended-${item.id}") {
+                                        FoodItemRow(
+                                            item = item,
+                                            isFavourite = false,
+                                            modifier = Modifier.clickable { scope.launch { viewModel.onSelectFavouriteFood(item) } },
+                                        )
+                                        if (index < visibleRecommendedFoods.lastIndex) SectionCardDivider()
                                     }
                                 }
                             }

@@ -8,7 +8,11 @@ import antoni.kalorie.core.utils.instantFromEpochSeconds
 import antoni.kalorie.macrokit.energyKJFromMacros
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import java.time.Instant
+
+private val json = Json { ignoreUnknownKeys = true }
 
 @Serializable
 data class FavouriteFoodDTO(
@@ -29,7 +33,8 @@ data class FavouriteFoodDTO(
     val fiber: Double? = null,
     val protein: Double,
     val salt: Double,
-    @SerialName("favourited_at") val favouritedAt: Double,
+    @SerialName("favourited_at") val favouritedAt: Double? = null,
+    @SerialName("recommended_order") val recommendedOrder: Int? = null,
     val portions: List<FoodPortionDTO>? = null,
     @SerialName("measure_unit") val measureUnit: String? = null,
     @SerialName("alcohol_by_volume") val alcoholByVolume: Double? = null,
@@ -38,7 +43,7 @@ data class FavouriteFoodDTO(
 
     // MARK: - Init
 
-    constructor(item: FoodItemDomain, favouritedAt: Instant) : this(
+    constructor(item: FoodItemDomain, favouritedAt: Instant?, recommendedOrder: Int? = null) : this(
         id = item.id,
         foodItemKind = item.kind,
         czName = item.czName,
@@ -56,7 +61,8 @@ data class FavouriteFoodDTO(
         fiber = item.fiber,
         protein = item.protein,
         salt = item.salt,
-        favouritedAt = favouritedAt.epochSecondsAsDouble(),
+        favouritedAt = favouritedAt?.epochSecondsAsDouble(),
+        recommendedOrder = recommendedOrder,
         portions = item.portions.map(::FoodPortionDTO),
         measureUnit = item.measure.rawValue,
         alcoholByVolume = item.alcoholByVolume,
@@ -88,4 +94,16 @@ data class FavouriteFoodDTO(
         alcoholByVolume = alcoholByVolume,
         photoUrl = photoUrl,
     )
+}
+
+@Serializable
+data class FavouritesDocumentDTO(
+    val entries: Map<String, JsonElement> = emptyMap(),
+) {
+
+    // MARK: - Functions
+
+    fun decodedEntries(): Map<String, FavouriteFoodDTO> = entries.mapNotNull { (id, element) ->
+        runCatching { json.decodeFromJsonElement(FavouriteFoodDTO.serializer(), element) }.getOrNull()?.let { id to it }
+    }.toMap()
 }

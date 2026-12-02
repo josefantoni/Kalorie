@@ -88,6 +88,9 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     var incrementedDocumentId: String? = null
     var incrementedCollection: String? = null
     var deletedEntryIds: List<String> = emptyList()
+    var setEntriesSavedItems: List<Pair<Any?, String>> = emptyList()
+    var setEntriesCollection: String? = null
+    var setEntriesDocumentId: String? = null
     var stubbedCountsByCollection: Map<String, Int> = emptyMap()
     var stubbedResolvedCountsByCollection: Map<String, Int> = emptyMap()
     var stubbedCountError: Exception? = null
@@ -352,6 +355,12 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     override suspend fun deleteEntriesAsync(ids: List<String>, documentId: String, inCollection: String) {
         stubbedDeleteEntriesError?.let { throw it }
         deletedEntryIds = ids
+    }
+
+    override suspend fun <T> setEntriesAsync(items: List<Pair<T, String>>, documentId: String, inCollection: String, serializer: KSerializer<T>) {
+        setEntriesSavedItems = setEntriesSavedItems + items
+        setEntriesCollection = inCollection
+        setEntriesDocumentId = documentId
     }
 
     override suspend fun countAsync(from: String): Int {

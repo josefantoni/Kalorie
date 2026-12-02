@@ -90,6 +90,7 @@ class AddFoodSheetViewModel(
     val favouriteFoods = MutableStateFlow<List<FoodItemDomain>>(emptyList())
     private val _favouriteIds = MutableStateFlow<Set<String>>(emptySet())
     val favouriteIds: StateFlow<Set<String>> = _favouriteIds
+    val recommendedFoods = MutableStateFlow<List<FoodItemDomain>>(emptyList())
     val foodFrequency = MutableStateFlow<Map<String, FoodFrequencyEntry>>(emptyMap())
     val searchText = MutableStateFlow("")
     private val _mode = MutableStateFlow(AddFoodSheetMode.SEARCH)
@@ -648,6 +649,10 @@ class AddFoodSheetViewModel(
         if (resolved != item && index >= 0) {
             favouriteFoods.value = favouriteFoods.value.toMutableList().also { it[index] = resolved }
         }
+        val recommendedIndex = recommendedFoods.value.indexOfFirst { it.id == item.id }
+        if (resolved != item && recommendedIndex >= 0) {
+            recommendedFoods.value = recommendedFoods.value.toMutableList().also { it[recommendedIndex] = resolved }
+        }
         onSelectFoodItem(resolved)
     }
 
@@ -702,9 +707,10 @@ class AddFoodSheetViewModel(
                     null
                 }
             }
-            favourites.await()?.let { items ->
-                favouriteFoods.value = items
-                _favouriteIds.value = items.map { it.id }.toSet()
+            favourites.await()?.let { loaded ->
+                favouriteFoods.value = loaded.favourites
+                _favouriteIds.value = loaded.favourites.map { it.id }.toSet()
+                recommendedFoods.value = loaded.recommended
             }
             meals.await()?.let { myCreatedMeals.value = it }
             submissions.await()?.let { mySubmissions.value = it }
@@ -727,6 +733,12 @@ class AddFoodSheetViewModel(
             else -> 0
         }
     }
+
+    val visibleRecommendedFoods: List<FoodItemDomain>
+        get() {
+            if (favouriteFoods.value.size >= Constants.Favourites.RECOMMENDED_FOODS_THRESHOLD) return emptyList()
+            return recommendedFoods.value.filter { it.id !in _favouriteIds.value }
+        }
 
     fun isFavourite(item: FoodItemDomain): Boolean = item.id in _favouriteIds.value
 

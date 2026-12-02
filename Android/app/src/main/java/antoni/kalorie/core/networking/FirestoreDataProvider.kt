@@ -65,6 +65,7 @@ interface FirestoreDataProviderProtocol {
         serializer: KSerializer<T>,
     )
     suspend fun deleteEntriesAsync(ids: List<String>, documentId: String, inCollection: String)
+    suspend fun <T> setEntriesAsync(items: List<Pair<T, String>>, documentId: String, inCollection: String, serializer: KSerializer<T>)
     suspend fun countAsync(from: String): Int
     suspend fun countAsync(from: String, field: String, isEqualTo: String): Int
     fun newDocumentId(inCollection: String): String
@@ -186,6 +187,12 @@ suspend inline fun <reified T> FirestoreDataProviderProtocol.batchSetAsync(
     items: List<Pair<T, String>>,
     inCollection: String,
 ): Unit = batchSetAsync(items, inCollection, serializer<T>())
+
+suspend inline fun <reified T> FirestoreDataProviderProtocol.setEntriesAsync(
+    items: List<Pair<T, String>>,
+    documentId: String,
+    inCollection: String,
+): Unit = setEntriesAsync(items, documentId, inCollection, serializer<T>())
 
 suspend inline fun <reified T> FirestoreDataProviderProtocol.incrementEntryAsync(
     item: T,
@@ -503,6 +510,17 @@ class FirestoreDataProvider(
             val rest = ids.drop(1).flatMap { listOf(FieldPath.of(Constants.Firestore.FoodFrequency.ENTRIES, it), FieldValue.delete()) }.toTypedArray()
             firestore.collection(inCollection).document(documentId)
                 .update(FieldPath.of(Constants.Firestore.FoodFrequency.ENTRIES, ids.first()), FieldValue.delete(), *rest)
+                .await()
+        }
+    }
+
+    override suspend fun <T> setEntriesAsync(items: List<Pair<T, String>>, documentId: String, inCollection: String, serializer: KSerializer<T>) {
+        if (items.isEmpty()) return
+        performFirestoreCall {
+            val entries = items.associate { (item, id) -> id to FirestoreDataMapper.encode(item, serializer) }
+            val paths = items.map { (_, id) -> FieldPath.of(Constants.Firestore.FoodFrequency.ENTRIES, id) }
+            firestore.collection(inCollection).document(documentId)
+                .set(mapOf(Constants.Firestore.FoodFrequency.ENTRIES to entries), SetOptions.mergeFieldPaths(paths))
                 .await()
         }
     }

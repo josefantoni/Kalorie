@@ -9,6 +9,7 @@ import antoni.kalorie.core.networking.AppSettingsDTO
 import antoni.kalorie.core.networking.BodyWeightDTO
 import antoni.kalorie.core.networking.DailyGoalsDTO
 import antoni.kalorie.core.networking.FavouriteFoodDTO
+import antoni.kalorie.core.networking.FavouritesDocumentDTO
 import antoni.kalorie.core.networking.FirestoreDataProviderProtocol
 import antoni.kalorie.core.networking.FoodConsumedDTO
 import antoni.kalorie.core.networking.FoodItemPersonalPortionsDTO
@@ -17,7 +18,9 @@ import antoni.kalorie.core.networking.MyCreatedMealDTO
 import antoni.kalorie.core.networking.batchSetAsync
 import antoni.kalorie.core.networking.loadAsync
 import antoni.kalorie.core.networking.setAsync
+import antoni.kalorie.core.networking.setEntriesAsync
 import antoni.kalorie.core.utils.Constants
+import antoni.kalorie.core.utils.instantFromEpochSeconds
 import com.google.firebase.auth.AuthCredential
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -41,7 +44,7 @@ class MigrateAnonymousDataUseCase(
     override suspend fun migrate(sourceUserId: String, credential: AuthCredential) {
         val snapshot = coroutineScope {
             val foodConsumed = async { dataProvider.loadAsync<FoodConsumedDTO>(from = Constants.Firestore.foodConsumed(sourceUserId)) }
-            val favouriteFoods = async { dataProvider.loadAsync<FavouriteFoodDTO>(from = Constants.Firestore.favouriteFoods(sourceUserId)) }
+            val favouriteFoods = async { loadFavourites(sourceUserId) }
             val myCreatedMeals = async { dataProvider.loadAsync<MyCreatedMealDTO>(from = Constants.Firestore.myCreatedMeals(sourceUserId)) }
             val foodItemPortions = async {
                 dataProvider.loadAsync<FoodItemPersonalPortionsDTO>(from = Constants.Firestore.foodItemPortions(sourceUserId))
@@ -93,7 +96,7 @@ class MigrateAnonymousDataUseCase(
     private suspend fun writeAndCleanup(snapshot: PendingMergeSnapshot) {
         val userId = authProvider.userId ?: throw AuthError.NotAuthenticated
         dataProvider.batchSetAsync(snapshot.foodConsumed.map { it to it.id }, inCollection = Constants.Firestore.foodConsumed(userId))
-        dataProvider.batchSetAsync(snapshot.favouriteFoods.map { it to it.id }, inCollection = Constants.Firestore.favouriteFoods(userId))
+        writeFavourites(snapshot, userId)
         dataProvider.batchSetAsync(snapshot.myCreatedMeals.map { it to it.id }, inCollection = Constants.Firestore.myCreatedMeals(userId))
         dataProvider.batchSetAsync(snapshot.foodItemPortions.map { it to it.id }, inCollection = Constants.Firestore.foodItemPortions(userId))
         writeBodyWeights(snapshot, userId)
@@ -105,6 +108,33 @@ class MigrateAnonymousDataUseCase(
             inCollection = Constants.Firestore.mergedAnonymousAccounts(userId),
         )
         snapshotStore.delete()
+    }
+
+    private suspend fun loadFavourites(userId: String): List<FavouriteFoodDTO> = coroutineScope {
+        val legacy = async { dataProvider.loadAsync<FavouriteFoodDTO>(from = Constants.Firestore.favouriteFoods(userId)) }
+        val document = async {
+            dataProvider.loadAsync<FavouritesDocumentDTO>(id = Constants.Firestore.FAVOURITES_DOCUMENT_ID, from = Constants.Firestore.stats(userId))
+        }
+        val entries = document.await()?.decodedEntries().orEmpty()
+        val legacyOnly = legacy.await().filter { it.id !in entries }
+        (entries.values + legacyOnly).filter { it.favouritedAt != null }
+    }
+
+    private suspend fun writeFavourites(snapshot: PendingMergeSnapshot, userId: String) {
+        val favourites = snapshot.favouriteFoods.filter { it.favouritedAt != null }
+        if (favourites.isEmpty()) return
+        val collection = Constants.Firestore.stats(userId)
+        val documentId = Constants.Firestore.FAVOURITES_DOCUMENT_ID
+        val account = dataProvider.loadAsync<FavouritesDocumentDTO>(id = documentId, from = collection)?.decodedEntries().orEmpty()
+        val entries = favourites.map { favourite ->
+            val entry = FavouriteFoodDTO(
+                item = favourite.asDomain(),
+                favouritedAt = favourite.favouritedAt?.let(::instantFromEpochSeconds),
+                recommendedOrder = account[favourite.id]?.recommendedOrder,
+            )
+            entry to favourite.id
+        }
+        dataProvider.setEntriesAsync(entries, documentId = documentId, inCollection = collection)
     }
 
     private suspend fun writeBodyWeights(snapshot: PendingMergeSnapshot, userId: String) {
