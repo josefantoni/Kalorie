@@ -9713,6 +9713,29 @@
         }
       }
     },
+    "settings_height_unit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jednotka výšky"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height unit"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jednotka výšky"
+          }
+        }
+      }
+    },
     "settings_navigationTitle" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1874,6 +1874,11 @@
     "en": "Weight unit",
     "sk": "Jednotka hmotnosti"
   },
+  "settings_height_unit": {
+    "cs": "Jednotka výšky",
+    "en": "Height unit",
+    "sk": "Jednotka výšky"
+  },
   "settings_error_saveFailed": {
     "cs": "Nastavení se nepodařilo uložit",
     "en": "Could not save the setting",

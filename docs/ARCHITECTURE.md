@@ -332,6 +332,10 @@ as `"kg"`). Every field is optional on read and an absent document means the def
 added later never breaks an older client. It lives in its own document, not on `users/{userId}`,
 because `FillEmptyProfileUseCase` writes that profile with `setAsync` and would erase it (§ 1.2). It also holds
 `show_daily_goal`, `show_goal_percent` and `show_goal_bars` (bools, default `true`) from [design 0030](design/0030-daily-goals.md).
+`height_unit` (`"cm"` / `"ft"`) is independent of `body_weight_unit`; when it is absent it follows the weight unit
+(`"lb"` reads as `"ft"`, anything else as `"cm"`), so a user who set pounds before the field existed keeps feet and
+inches. The weight unit is changed in Settings and on the goals screen, the height unit only there (onboarding included),
+through the segmented switches next to the Weight and Height rows; each writes only its own field.
 
 **`settings/goals`** (`DailyGoalsDTO`, [design 0030](design/0030-daily-goals.md)) — one field, `goals`,
 an array of entries. An entry is a complete record of a goal as saved: `valid_from` (a day key, the first
@@ -1155,6 +1159,15 @@ storable `SaveDailyGoalUseCase.kcalRange` gets no section, because no switch cou
 to design 0030's "a larger change is entered by hand". A rejected macro mode switch keeps
 its caption only while the same reason still blocks it (`rejectedMacroModeBlock`).
 
+The *Your body data* section of the goals screen, onboarding included, carries the units of its two measured
+fields: a *kg | lb* switch under the Weight row and a *cm | ft* switch under the Height row, each in the same list
+row as the field it belongs to so no separator falls between them. They write `body_weight_unit` and `height_unit`
+(§ 1.4) through their own use cases (`SaveBodyWeightUnitUseCase`, `SaveHeightUnitUseCase`), each merging only its
+field so that onboarding cannot overwrite the other settings, and report the change to the Dashboard, or to the
+onboarding context, by callback. A failed save puts the switch back and shows an alert. Onboarding is where a new
+user first meets these fields and has no other way to reach them, which is why the switches live here and not only in
+Settings. This replaces design 0030's rule that the height unit follows the weight unit.
+
 The day total is computed from `foodsConsumed` directly, while the sections are computed
 separately — the two agree only because § 3.2 assigns every food to exactly one section. A
 change there that let a food appear twice would inflate the section totals while leaving the day
@@ -1394,7 +1407,8 @@ whole, top to bottom, and it is identical on both clients:
    confirmation of the new meal, which is the bottom button. Both the checkmark and the cross leave
    edit mode and save a pending reorder; the cross also closes the form and discards the typed name.
 2. **Body weight** — *Show weight on overview* (toggle) and *Weight unit* (kg / lb segmented, shown
-   even while the circle is off because it also sets the unit of the history screen and the export).
+   even while the circle is off because it also sets the unit of the history screen and the export;
+   the height unit has no row here, it is set only on the goals screen, § 3.3).
    A change is written through `mergeAsync`, reverts with an alert on failure and is passed to the
    Dashboard by callback. Hidden in edit mode like everything below the meal layout. This section and
    *Daily goal* are rendered, and the view model accepts a change, only when the Dashboard has read `settings/app`
