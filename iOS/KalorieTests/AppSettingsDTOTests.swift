@@ -27,6 +27,24 @@ final class AppSettingsDTOTests: XCTestCase {
         XCTAssertEqual(json["onboarding_state"] as? String, "partial")
     }
 
+    func test_withoutAStoredHeightUnit_anExistingPoundsUserKeepsFeetAndInches() throws {
+        let stored = try JSONDecoder().decode(AppSettingsDTO.self, from: Data(#"{"body_weight_unit":"lb"}"#.utf8))
+
+        XCTAssertEqual(stored.asDomain().heightUnit, .ft)
+    }
+
+    func test_withoutAStoredHeightUnit_aKilogramsUserGetsCentimetres() throws {
+        let stored = try JSONDecoder().decode(AppSettingsDTO.self, from: Data(#"{"body_weight_unit":"kg"}"#.utf8))
+
+        XCTAssertEqual(stored.asDomain().heightUnit, .cm)
+    }
+
+    func test_aStoredHeightUnit_winsOverTheWeightUnit() throws {
+        let stored = try JSONDecoder().decode(AppSettingsDTO.self, from: Data(#"{"body_weight_unit":"lb","height_unit":"cm"}"#.utf8))
+
+        XCTAssertEqual(stored.asDomain().heightUnit, .cm)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(settings: AppSettingsDomain = .defaults) -> AppSettingsDTO {

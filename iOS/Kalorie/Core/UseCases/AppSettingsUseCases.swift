@@ -67,6 +67,66 @@ struct SaveAppSettingsUseCase: SaveAppSettingsUseCaseProtocol {
     }
 }
 
+protocol SaveBodyWeightUnitUseCaseProtocol {
+    func callAsFunction(_ unit: BodyWeightUnit, heightUnit: HeightUnit) async throws
+}
+
+struct SaveBodyWeightUnitUseCase: SaveBodyWeightUnitUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private let dataProvider: any FirestoreDataProviderProtocol
+    private let authProvider: any AuthProviderProtocol
+
+    // MARK: - Init
+
+    init(dataProvider: any FirestoreDataProviderProtocol, authProvider: any AuthProviderProtocol) {
+        self.dataProvider = dataProvider
+        self.authProvider = authProvider
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction(_ unit: BodyWeightUnit, heightUnit: HeightUnit) async throws {
+        guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
+        try await dataProvider.mergeAsync(
+            AppSettingsDTO(bodyWeightUnit: unit, heightUnit: heightUnit),
+            id: Constants.Firestore.appSettingsDocumentId,
+            in: Constants.Firestore.settings(userId: userId)
+        )
+    }
+}
+
+protocol SaveHeightUnitUseCaseProtocol {
+    func callAsFunction(_ unit: HeightUnit) async throws
+}
+
+struct SaveHeightUnitUseCase: SaveHeightUnitUseCaseProtocol {
+
+    // MARK: - Properties
+
+    private let dataProvider: any FirestoreDataProviderProtocol
+    private let authProvider: any AuthProviderProtocol
+
+    // MARK: - Init
+
+    init(dataProvider: any FirestoreDataProviderProtocol, authProvider: any AuthProviderProtocol) {
+        self.dataProvider = dataProvider
+        self.authProvider = authProvider
+    }
+
+    // MARK: - Functions
+
+    func callAsFunction(_ unit: HeightUnit) async throws {
+        guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
+        try await dataProvider.mergeAsync(
+            AppSettingsDTO(heightUnit: unit),
+            id: Constants.Firestore.appSettingsDocumentId,
+            in: Constants.Firestore.settings(userId: userId)
+        )
+    }
+}
+
 protocol SaveOnboardingStateUseCaseProtocol {
     func callAsFunction(_ state: String) async throws
 }
@@ -122,6 +182,32 @@ struct SaveAppSettingsUseCaseFake: SaveAppSettingsUseCaseProtocol {
     // MARK: - Functions
 
     func callAsFunction(_ settings: AppSettingsDomain) async throws {
+        if shouldThrow { throw URLError(.unknown) }
+    }
+}
+
+struct SaveBodyWeightUnitUseCaseFake: SaveBodyWeightUnitUseCaseProtocol {
+
+    // MARK: - Properties
+
+    var shouldThrow = false
+
+    // MARK: - Functions
+
+    func callAsFunction(_ unit: BodyWeightUnit, heightUnit: HeightUnit) async throws {
+        if shouldThrow { throw URLError(.unknown) }
+    }
+}
+
+struct SaveHeightUnitUseCaseFake: SaveHeightUnitUseCaseProtocol {
+
+    // MARK: - Properties
+
+    var shouldThrow = false
+
+    // MARK: - Functions
+
+    func callAsFunction(_ unit: HeightUnit) async throws {
         if shouldThrow { throw URLError(.unknown) }
     }
 }

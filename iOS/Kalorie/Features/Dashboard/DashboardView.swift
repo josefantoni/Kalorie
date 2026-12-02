@@ -143,8 +143,10 @@ struct DashboardView: View {
             .navigationDestination(isPresented: $viewModel.isGoalsScreenPushed) {
                 router.makeDailyGoalsView(
                     history: viewModel.goalHistory,
-                    unit: viewModel.appSettings.bodyWeightUnit,
-                    highlightsMuscleFocus: viewModel.highlightsMuscleFocus
+                    appSettings: viewModel.appSettings,
+                    highlightsMuscleFocus: viewModel.highlightsMuscleFocus,
+                    onUnitChanged: { viewModel.onBodyWeightUnitChanged($0) },
+                    onHeightUnitChanged: { viewModel.onHeightUnitChanged($0) }
                 ) { history in
                     Task { await viewModel.onGoalsChanged(history) }
                 }

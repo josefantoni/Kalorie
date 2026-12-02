@@ -13,6 +13,7 @@ struct AppSettingsDTO: Codable {
 
     let showBodyWeight: Bool?
     let bodyWeightUnit: String?
+    let heightUnit: String?
     let showDailyGoal: Bool?
     let showGoalPercent: Bool?
     let showGoalBars: Bool?
@@ -23,6 +24,7 @@ struct AppSettingsDTO: Codable {
     enum CodingKeys: String, CodingKey {
         case showBodyWeight = "show_body_weight"
         case bodyWeightUnit = "body_weight_unit"
+        case heightUnit = "height_unit"
         case showDailyGoal = "show_daily_goal"
         case showGoalPercent = "show_goal_percent"
         case showGoalBars = "show_goal_bars"
@@ -34,15 +36,37 @@ struct AppSettingsDTO: Codable {
     init(settings: AppSettingsDomain) {
         showBodyWeight = settings.showBodyWeight
         bodyWeightUnit = settings.bodyWeightUnit.rawValue
+        heightUnit = settings.heightUnit.rawValue
         showDailyGoal = settings.showDailyGoal
         showGoalPercent = settings.showGoalPercent
         showGoalBars = settings.showGoalBars
         onboardingState = settings.onboardingState
     }
 
+    init(bodyWeightUnit: BodyWeightUnit, heightUnit: HeightUnit) {
+        showBodyWeight = nil
+        self.bodyWeightUnit = bodyWeightUnit.rawValue
+        self.heightUnit = heightUnit.rawValue
+        showDailyGoal = nil
+        showGoalPercent = nil
+        showGoalBars = nil
+        onboardingState = nil
+    }
+
+    init(heightUnit: HeightUnit) {
+        showBodyWeight = nil
+        bodyWeightUnit = nil
+        self.heightUnit = heightUnit.rawValue
+        showDailyGoal = nil
+        showGoalPercent = nil
+        showGoalBars = nil
+        onboardingState = nil
+    }
+
     init(onboardingState: String) {
         showBodyWeight = nil
         bodyWeightUnit = nil
+        heightUnit = nil
         showDailyGoal = nil
         showGoalPercent = nil
         showGoalBars = nil
@@ -52,9 +76,11 @@ struct AppSettingsDTO: Codable {
     // MARK: - Functions
 
     func asDomain() -> AppSettingsDomain {
-        AppSettingsDomain(
+        let weightUnit = bodyWeightUnit.flatMap(BodyWeightUnit.init(rawValue:)) ?? AppSettingsDomain.defaults.bodyWeightUnit
+        return AppSettingsDomain(
             showBodyWeight: showBodyWeight ?? AppSettingsDomain.defaults.showBodyWeight,
-            bodyWeightUnit: bodyWeightUnit.flatMap(BodyWeightUnit.init(rawValue:)) ?? AppSettingsDomain.defaults.bodyWeightUnit,
+            bodyWeightUnit: weightUnit,
+            heightUnit: heightUnit.flatMap(HeightUnit.init(rawValue:)) ?? (weightUnit == .lb ? .ft : .cm),
             showDailyGoal: showDailyGoal ?? AppSettingsDomain.defaults.showDailyGoal,
             showGoalPercent: showGoalPercent ?? AppSettingsDomain.defaults.showGoalPercent,
             showGoalBars: showGoalBars ?? AppSettingsDomain.defaults.showGoalBars,

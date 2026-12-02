@@ -100,11 +100,21 @@ struct DashboardRouter {
 
     func makeDailyGoalsView(
         history: DailyGoalHistory,
-        unit: BodyWeightUnit,
+        appSettings: AppSettingsDomain,
         highlightsMuscleFocus: Bool,
+        onUnitChanged: @escaping (BodyWeightUnit) -> Void,
+        onHeightUnitChanged: @escaping (HeightUnit) -> Void,
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsView {
-        dailyGoalsConfigurator.createView(history: history, unit: unit, highlightsMuscleFocus: highlightsMuscleFocus, onChanged: onChanged)
+        dailyGoalsConfigurator.createView(
+            history: history,
+            unit: appSettings.bodyWeightUnit,
+            heightUnit: appSettings.heightUnit,
+            highlightsMuscleFocus: highlightsMuscleFocus,
+            onUnitChanged: onUnitChanged,
+            onHeightUnitChanged: onHeightUnitChanged,
+            onChanged: onChanged
+        )
     }
 
     func makeOnboardingView(

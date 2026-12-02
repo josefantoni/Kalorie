@@ -32,11 +32,14 @@ struct OnboardingConfigurator {
         return OnboardingView(
             viewModel: OnboardingViewModel(
                 context: context,
-                makeGoalsViewModel: { onChanged in
+                makeGoalsViewModel: { onUnitChanged, onHeightUnitChanged, onChanged in
                     dailyGoalsConfigurator.createViewModel(
                         history: context.history,
                         unit: context.appSettings.bodyWeightUnit,
+                        heightUnit: context.appSettings.heightUnit,
                         alwaysLogsWeight: true,
+                        onUnitChanged: onUnitChanged,
+                        onHeightUnitChanged: onHeightUnitChanged,
                         onChanged: onChanged
                     )
                 },

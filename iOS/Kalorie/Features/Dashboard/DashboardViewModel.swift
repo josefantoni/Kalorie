@@ -658,6 +658,18 @@ final class DashboardViewModel: ObservableObject {
         hasLoadedSettings = true
     }
 
+    func onBodyWeightUnitChanged(_ unit: BodyWeightUnit) {
+        var settings = appSettings
+        settings.bodyWeightUnit = unit
+        onAppSettingsChanged(settings)
+    }
+
+    func onHeightUnitChanged(_ unit: HeightUnit) {
+        var settings = appSettings
+        settings.heightUnit = unit
+        onAppSettingsChanged(settings)
+    }
+
     @MainActor
     func onCalendarMonthChanged(to month: Date) async {
         let key = monthCacheKey(for: month)

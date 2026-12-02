@@ -155,6 +155,13 @@ final class BodyWeightUseCasesTests: XCTestCase {
         XCTAssertNil(dataProvider.setId)
     }
 
+    func test_saveBodyWeightUnit_alsoWritesTheHeightUnit_soALegacyUserDoesNotLoseFeetWhenSwitchingToKilograms() async throws {
+        let dataProvider = BodyWeightDataProviderFake()
+        let sut = SaveBodyWeightUnitUseCase(dataProvider: dataProvider, authProvider: AuthProviderFake(userId: "user-1"))
+        try await sut(.kg, heightUnit: .ft)
+        XCTAssertEqual(dataProvider.mergedFields, [["body_weight_unit", "height_unit"]])
+    }
+
     // MARK: - Units
 
     func test_unit_poundsRoundTripExactlyThroughKilograms() {
