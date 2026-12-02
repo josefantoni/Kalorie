@@ -422,6 +422,7 @@
     <string name="settings_field_newMeal_placeholder">What about second breakfast?🧐</string>
     <string name="settings_goalBars_show">Show goal progress bars</string>
     <string name="settings_goalPercent_show">Show “% of goal” line</string>
+    <string name="settings_height_unit">Height unit</string>
     <string name="settings_navigationTitle">Settings</string>
     <string name="settings_section_bodyWeight">Body weight</string>
     <string name="settings_section_dailyGoal">Daily goal</string>

@@ -422,6 +422,7 @@
     <string name="settings_field_newMeal_placeholder">Jedny raňajky snáď, ale čo druhé?🧐</string>
     <string name="settings_goalBars_show">Zobraziť úsečky plnenia cieľa</string>
     <string name="settings_goalPercent_show">Zobraziť riadok „% z cieľa“</string>
+    <string name="settings_height_unit">Jednotka výšky</string>
     <string name="settings_navigationTitle">Nastavenia</string>
     <string name="settings_section_bodyWeight">Telesná hmotnosť</string>
     <string name="settings_section_dailyGoal">Denný cieľ</string>
