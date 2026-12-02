@@ -132,6 +132,8 @@ import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SheetSystemBarsAppearance
+import antoni.kalorie.components.SpotlightTargetAction
+import antoni.kalorie.components.SpotlightView
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.core.models.FoodConsumedDomain
 import antoni.kalorie.core.utils.Constants
@@ -539,10 +541,15 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
             enter = fadeIn(tween(SPOTLIGHT_FADE_MILLIS)),
             exit = fadeOut(tween(SPOTLIGHT_FADE_MILLIS)),
         ) {
-            SignInSpotlightView(
+            SpotlightView(
                 targetBounds = accountIconBounds,
-                onSignIn = viewModel::onSignInSpotlightSignInTapped,
+                title = stringResource(R.string.dashboard_signInSpotlight_title),
+                message = stringResource(R.string.dashboard_signInSpotlight_message),
                 onDismiss = viewModel::onSignInSpotlightDismissed,
+                targetAction = SpotlightTargetAction(
+                    stringResource(R.string.dashboard_signInSpotlight_actionSignIn),
+                    viewModel::onSignInSpotlightSignInTapped,
+                ),
             )
         }
 
