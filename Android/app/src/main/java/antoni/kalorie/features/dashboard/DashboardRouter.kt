@@ -35,8 +35,8 @@ class DashboardRouter(
     fun makeNotificationBellViewModel(): NotificationBellViewModel = notificationsConfigurator.createBellViewModel(userId)
 
     @Composable
-    fun makeNotificationsView(isMaintainer: Boolean, onDismiss: () -> Unit) {
-        notificationsConfigurator.createView(isMaintainer = isMaintainer, onDismiss = onDismiss)
+    fun makeNotificationsView(isMaintainer: Boolean, onDismiss: () -> Unit, onOpenGoals: () -> Unit) {
+        notificationsConfigurator.createView(isMaintainer = isMaintainer, onDismiss = onDismiss, onOpenGoals = onOpenGoals)
     }
 
     @Composable
@@ -84,11 +84,18 @@ class DashboardRouter(
     }
 
     @Composable
-    fun makeDailyGoalsView(history: DailyGoalHistory, unit: BodyWeightUnit, onBack: () -> Unit, onChanged: (DailyGoalHistory) -> Unit) {
+    fun makeDailyGoalsView(
+        history: DailyGoalHistory,
+        unit: BodyWeightUnit,
+        highlightsMuscleFocus: Boolean,
+        onBack: () -> Unit,
+        onChanged: (DailyGoalHistory) -> Unit,
+    ) {
         dailyGoalsConfigurator.createView(
             history = history,
             unit = unit,
             presentation = DailyGoalsPresentation.Pushed(onBack),
+            highlightsMuscleFocus = highlightsMuscleFocus,
             onChanged = onChanged,
         )
     }

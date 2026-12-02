@@ -64,7 +64,7 @@ class NotificationBellViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val claim = GatedClaimFake(gate)
         val pending = FetchHasPendingFake(true)
-        val sut = NotificationBellViewModel(claim, pending, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake())
+        val sut = NotificationBellViewModel(claim, pending, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake(), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val first = launch { sut.onAppear() }
         yield()
@@ -81,7 +81,7 @@ class NotificationBellViewModelTest {
     @Test
     fun onBellTapped_beforeTheMaintainerClaimResolves_doesNotOpenTheSheet() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val sut = NotificationBellViewModel(GatedClaimFake(gate, true), FetchHasPendingFake(true), FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake())
+        val sut = NotificationBellViewModel(GatedClaimFake(gate, true), FetchHasPendingFake(true), FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake(), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val appear = launch { sut.onAppear() }
         yield()
@@ -111,7 +111,7 @@ class NotificationBellViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val store = UserNotificationsStoreFake(mayHaveUnread = false, lastCheckedAt = Instant.now().minusSeconds(3_600))
         val user = FetchUserNotificationsCountingFake(listOf(unread()), false)
-        val sut = NotificationBellViewModel(GatedClaimFake(gate, false), FetchHasPendingFake(false), user, store)
+        val sut = NotificationBellViewModel(GatedClaimFake(gate, false), FetchHasPendingFake(false), user, store, FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val foreground = launch { sut.onForeground() }
         yield()
@@ -129,7 +129,7 @@ class NotificationBellViewModelTest {
     fun onRefresh_finishingWhileAnotherRefreshIsInFlight_doesNotLetTheNextForegroundDuplicateIt() = runTest {
         val gate = CompletableDeferred<Unit>()
         val claim = FirstCallGatedClaimFake(gate)
-        val sut = NotificationBellViewModel(claim, FetchHasPendingFake(false), FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake())
+        val sut = NotificationBellViewModel(claim, FetchHasPendingFake(false), FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake(), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val foreground = launch { sut.onForeground() }
         yield()
@@ -299,7 +299,7 @@ class NotificationBellViewModelTest {
     fun onAppear_whenASubmitLandsDuringTheFetch_keepsTheFlagAndDoesNotStampTheCheck() = runTest {
         val gate = CompletableDeferred<Unit>()
         val store = UserNotificationsStoreFake(mayHaveUnread = false, lastCheckedAt = null)
-        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(false)), FetchHasPendingFake(false), GatedUserFetchFake(gate), store)
+        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(false)), FetchHasPendingFake(false), GatedUserFetchFake(gate), store, FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val appear = launch { sut.onAppear() }
         yield()
@@ -337,7 +337,7 @@ class NotificationBellViewModelTest {
     fun onRefresh_whenAGatedRefreshFinishesFirst_stillGuardsTheDotAgainstTheNextForeground() = runTest {
         val gates = listOf(CompletableDeferred<Unit>(), CompletableDeferred<Unit>())
         val user = FirstTwoGatedUserFetchesFake(gates, listOf(unread()))
-        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(false)), FetchHasPendingFake(false), user, UserNotificationsStoreFake(mayHaveUnread = true))
+        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(false)), FetchHasPendingFake(false), user, UserNotificationsStoreFake(mayHaveUnread = true), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val appear = launch { sut.onAppear() }
         yield()
@@ -357,7 +357,7 @@ class NotificationBellViewModelTest {
     fun onSheetDismissed_whileARefreshIsInFlight_recomputesTheMaintainersDotAfterwards() = runTest {
         val gate = CompletableDeferred<Unit>()
         val pending = FirstCallGatedPendingFake(gate)
-        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(true)), pending, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake())
+        val sut = NotificationBellViewModel(FetchMaintainerClaimFake(Result.success(true)), pending, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake(), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val foreground = launch { sut.onForeground() }
         yield()
@@ -384,7 +384,7 @@ class NotificationBellViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val user = FetchUserNotificationsCountingFake(listOf(unread()), false)
         val store = UserNotificationsStoreFake(mayHaveUnread = true)
-        val sut = NotificationBellViewModel(GatedClaimFake(gate, true), FetchHasPendingFake(true), user, store)
+        val sut = NotificationBellViewModel(GatedClaimFake(gate, true), FetchHasPendingFake(true), user, store, FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake())
 
         val appear = launch { sut.onAppear() }
         yield()
@@ -418,13 +418,13 @@ class NotificationBellViewModelTest {
         store: UserNotificationsStoreFake = UserNotificationsStoreFake(),
     ): Full {
         val user = FetchUserNotificationsCountingFake(unread, userFetchFails)
-        return Full(NotificationBellViewModel(FetchMaintainerClaimFake(claim), FetchHasPendingFake(hasPending), user, store), user)
+        return Full(NotificationBellViewModel(FetchMaintainerClaimFake(claim), FetchHasPendingFake(hasPending), user, store, FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake()), user)
     }
 
     private fun makeSUT(claim: Result<Boolean>, hasPending: Boolean): Triple<NotificationBellViewModel, FetchMaintainerClaimFake, FetchHasPendingFake> {
         val claimFake = FetchMaintainerClaimFake(claim)
         val pendingFake = FetchHasPendingFake(hasPending)
-        return Triple(NotificationBellViewModel(claimFake, pendingFake, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake()), claimFake, pendingFake)
+        return Triple(NotificationBellViewModel(claimFake, pendingFake, FetchUserNotificationsUseCaseFake(), UserNotificationsStoreFake(), FetchVisibleAnnouncementsUseCaseFake(), AnnouncementsStoreFake()), claimFake, pendingFake)
     }
 }
 

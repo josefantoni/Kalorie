@@ -144,6 +144,10 @@ object Constants {
         val FIRST_DAY_KEY = "%04d-01-01".format(Locale.ROOT, FIRST_YEAR)
     }
 
+    object Announcements {
+        const val PREFERENCES = "announcements"
+    }
+
     object Notifications {
         const val USER_PREFERENCES = "userNotifications"
         const val USER_CHECK_INTERVAL_SECONDS = 24 * 60 * 60L

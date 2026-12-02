@@ -41,12 +41,20 @@ data class NotificationRow(
         data class Report(val report: FoodItemReportDomain) : Kind
         data class PhotoSuggestion(val suggestion: PhotoSuggestionDomain) : Kind
         data class UserNotification(val notification: UserNotificationDomain) : Kind
+        data class Announcement(val announcement: antoni.kalorie.features.notifications.Announcement, val isUnread: Boolean) : Kind
     }
 
     val isHideable: Boolean
-        get() = kind is Kind.UserNotification
+        get() = kind is Kind.UserNotification || kind is Kind.Announcement
 
     val isUnread: Boolean
+        get() = when (kind) {
+            is Kind.UserNotification -> kind.notification.isUnread
+            is Kind.Announcement -> kind.isUnread
+            is Kind.Submission, is Kind.Report, is Kind.PhotoSuggestion -> false
+        }
+
+    val isUnreadTicket: Boolean
         get() = (kind as? Kind.UserNotification)?.notification?.isUnread == true
 }
 
@@ -63,6 +71,8 @@ class NotificationsViewModel(
     private val hideUserNotification: HideUserNotificationUseCaseProtocol,
     private val withdrawUserNotification: WithdrawUserNotificationUseCaseProtocol,
     private val notificationsStore: UserNotificationsStoreProtocol,
+    private val fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseProtocol,
+    private val announcementsStore: AnnouncementsStoreProtocol,
 ) : ViewModel() {
 
     // MARK: - Properties
@@ -94,7 +104,14 @@ class NotificationsViewModel(
     }
 
     suspend fun onDetailShown(id: String) {
-        val notification = (_rows.value.firstOrNull { it.id == id }?.kind as? NotificationRow.Kind.UserNotification)?.notification ?: return
+        val kind = _rows.value.firstOrNull { it.id == id }?.kind ?: return
+        if (kind is NotificationRow.Kind.Announcement) {
+            if (!kind.isUnread) return
+            announcementsStore.seenIds = announcementsStore.seenIds + kind.announcement.id
+            _rows.value = _rows.value.map { if (it.id == id) it.copy(kind = kind.copy(isUnread = false)) else it }
+            return
+        }
+        val notification = (kind as? NotificationRow.Kind.UserNotification)?.notification ?: return
         if (!notification.isUnread) return
         withContext(NonCancellable) {
             try {
@@ -124,7 +141,7 @@ class NotificationsViewModel(
                 return@withContext WithdrawResult.FAILED
             }
             _rows.value = _rows.value.filterNot { it.id == id }
-            notificationsStore.mayHaveUnread = _rows.value.any { it.isUnread }
+            notificationsStore.mayHaveUnread = _rows.value.any { it.isUnreadTicket }
             WithdrawResult.WITHDRAWN
         }
     }
@@ -132,7 +149,13 @@ class NotificationsViewModel(
     suspend fun onHideTapped(id: String) {
         val index = _rows.value.indexOfFirst { it.id == id }
         val row = _rows.value.getOrNull(index) ?: return
-        val notification = (row.kind as? NotificationRow.Kind.UserNotification)?.notification ?: return
+        val rowKind = row.kind
+        if (rowKind is NotificationRow.Kind.Announcement) {
+            announcementsStore.hiddenIds = announcementsStore.hiddenIds + rowKind.announcement.id
+            _rows.value = _rows.value.filterNot { it.id == id }
+            return
+        }
+        val notification = (rowKind as? NotificationRow.Kind.UserNotification)?.notification ?: return
         _rows.value = _rows.value.filterNot { it.id == id }
         withContext(NonCancellable) {
             try {
@@ -145,7 +168,7 @@ class NotificationsViewModel(
                 alertItem.value = AlertItem(titleRes = R.string.common_error_unknown)
                 return@withContext
             }
-            notificationsStore.mayHaveUnread = _rows.value.any { it.isUnread }
+            notificationsStore.mayHaveUnread = _rows.value.any { it.isUnreadTicket }
         }
     }
 
@@ -160,7 +183,7 @@ class NotificationsViewModel(
                 row
             }
         }
-        if (_rows.value.none { it.isUnread }) {
+        if (_rows.value.none { it.isUnreadTicket }) {
             notificationsStore.mayHaveUnread = false
         }
     }
@@ -178,6 +201,8 @@ class NotificationsViewModel(
         } catch (error: Exception) {
             Log.error(error, Constants.LogCategory.MODERATION)
             alertItem.value = AlertItem(titleRes = R.string.common_error_unknown)
+            val ticketRows = _rows.value.filter { it.kind is NotificationRow.Kind.UserNotification }
+            _rows.value = sortedNewestFirst(ticketRows + announcementRows())
             return
         }
         notificationsStore.recordFetch(notifications, startedAt)
@@ -189,10 +214,20 @@ class NotificationsViewModel(
             emptyList()
         }
         val namesById = buildMap { items.forEach { putIfAbsent(it.id, it.displayName) } }
-        _rows.value = notifications.map {
+        val ticketRows = notifications.map {
             NotificationRow(it.rowId, NotificationRow.Kind.UserNotification(it), namesById[it.itemId] ?: it.itemId, it.lastEventAt)
         }
+        _rows.value = sortedNewestFirst(ticketRows + announcementRows())
     }
+
+    private fun announcementRows(): List<NotificationRow> {
+        val seenIds = announcementsStore.seenIds
+        return fetchVisibleAnnouncements().map {
+            NotificationRow(it.rowId, NotificationRow.Kind.Announcement(it, isUnread = it.id !in seenIds), "", it.publishedAt)
+        }
+    }
+
+    private fun sortedNewestFirst(rows: List<NotificationRow>): List<NotificationRow> = rows.sortedByDescending { it.date }
 
     private suspend fun loadModeration() {
         val (fetchedSubmissions, fetchedReports, fetchedSuggestions) = coroutineScope {
@@ -222,7 +257,7 @@ class NotificationsViewModel(
                 is NotificationRow.Kind.Submission -> fetchedSubmissions == null
                 is NotificationRow.Kind.Report -> fetchedReports == null
                 is NotificationRow.Kind.PhotoSuggestion -> fetchedSuggestions == null
-                is NotificationRow.Kind.UserNotification -> false
+                is NotificationRow.Kind.UserNotification, is NotificationRow.Kind.Announcement -> false
             }
         }
         _rows.value = (rows(submissions, reports, suggestions, namesById) + keptRows).sortedBy { it.date }

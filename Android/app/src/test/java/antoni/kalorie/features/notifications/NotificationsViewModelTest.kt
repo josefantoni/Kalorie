@@ -180,6 +180,8 @@ class NotificationsViewModelTest {
         hideUserNotification = HideUserNotificationUseCaseFake(),
         withdrawUserNotification = WithdrawUserNotificationUseCaseFake(),
         notificationsStore = UserNotificationsStoreFake(),
+        fetchVisibleAnnouncements = FetchVisibleAnnouncementsUseCaseFake(),
+        announcementsStore = AnnouncementsStoreFake(),
     )
 
     private fun day(number: Long): Instant = Instant.ofEpochSecond(number * 86_400)

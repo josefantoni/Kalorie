@@ -43,6 +43,8 @@ class NotificationsViewModelUserNotificationsTest {
             hideUserNotification = HideRecordingFake(),
             withdrawUserNotification = WithdrawRecordingFake(),
             notificationsStore = UserNotificationsStoreFake(),
+            fetchVisibleAnnouncements = FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore = AnnouncementsStoreFake(),
         )
 
         sut.onAppear()
@@ -352,7 +354,12 @@ class NotificationsViewModelUserNotificationsTest {
         val fetch: FetchUserNotificationsCounter,
     )
 
-    private fun unread(itemId: String, kind: UserNotificationDomain.Kind = UserNotificationDomain.Kind.REPORT) = makeNotification(kind = kind, id = "t$itemId", itemId = itemId, createdAt = Instant.now())
+    private fun unread(itemId: String, kind: UserNotificationDomain.Kind = UserNotificationDomain.Kind.REPORT) = makeNotification(
+        kind = kind,
+        id = "t$itemId",
+        itemId = itemId,
+        createdAt = Instant.now().minusSeconds(itemId.toLongOrNull() ?: 0),
+    )
 
     private fun seenAt(row: NotificationRow) = (row.kind as? NotificationRow.Kind.UserNotification)?.notification?.seenAt
 
@@ -385,6 +392,8 @@ class NotificationsViewModelUserNotificationsTest {
             hideUserNotification = hide,
             withdrawUserNotification = withdraw,
             notificationsStore = store,
+            fetchVisibleAnnouncements = FetchVisibleAnnouncementsUseCaseFake(),
+            announcementsStore = AnnouncementsStoreFake(),
         )
         return Setup(sut, mark, withdraw, hide, fetch)
     }

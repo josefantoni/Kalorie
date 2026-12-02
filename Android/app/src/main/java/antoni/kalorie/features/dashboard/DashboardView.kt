@@ -597,10 +597,18 @@ fun DashboardView(viewModel: DashboardViewModel, router: DashboardRouter) {
     if (isNotificationsSheetVisible) {
         val onNotificationsDismiss = {
             notificationBell.isSheetVisible.value = false
+            viewModel.onNotificationsDismissed()
             scope.launch { notificationBell.onSheetDismissed() }
             Unit
         }
-        router.makeNotificationsView(isMaintainer = isMaintainer, onDismiss = onNotificationsDismiss)
+        router.makeNotificationsView(
+            isMaintainer = isMaintainer,
+            onDismiss = onNotificationsDismiss,
+            onOpenGoals = {
+                viewModel.onNotificationsOpenGoalsRequested()
+                onNotificationsDismiss()
+            },
+        )
     }
 
     if (showSettings) {

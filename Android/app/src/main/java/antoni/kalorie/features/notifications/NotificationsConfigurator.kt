@@ -37,20 +37,26 @@ class NotificationsConfigurator(
     fun createBellViewModel(userId: String?): NotificationBellViewModel {
         val context = LocalContext.current.applicationContext
         val notificationsStore = remember(userId) { UserNotificationsStore(context, authProvider) }
+        val announcementsStore = remember { AnnouncementsStore(context) }
+        val fetchVisibleAnnouncements = remember { FetchVisibleAnnouncementsUseCase(announcementsStore, authProvider) }
         return viewModel(key = "bell/$userId") {
             NotificationBellViewModel(
                 fetchMaintainerClaim = FetchMaintainerClaimUseCase(authProvider, maintainerClaimCache, forcesRefresh = false),
                 fetchHasPendingNotifications = FetchHasPendingNotificationsUseCase(dataProvider),
                 fetchUserNotifications = FetchUserNotificationsUseCase(dataProvider, authProvider),
                 notificationsStore = notificationsStore,
+                fetchVisibleAnnouncements = fetchVisibleAnnouncements,
+                announcementsStore = announcementsStore,
             )
         }
     }
 
     @Composable
-    fun createView(isMaintainer: Boolean, onDismiss: () -> Unit) {
+    fun createView(isMaintainer: Boolean, onDismiss: () -> Unit, onOpenGoals: () -> Unit) {
         val context = LocalContext.current.applicationContext
         val notificationsStore = remember { UserNotificationsStore(context, authProvider) }
+        val announcementsStore = remember { AnnouncementsStore(context) }
+        val fetchVisibleAnnouncements = remember { FetchVisibleAnnouncementsUseCase(announcementsStore, authProvider) }
         val viewModel = viewModel(viewModelStoreOwner = rememberDialogViewModelStoreOwner()) {
             NotificationsViewModel(
                 fetchPendingSubmissions = FetchPendingSubmissionsUseCase(dataProvider, authProvider),
@@ -63,6 +69,8 @@ class NotificationsConfigurator(
                 hideUserNotification = HideUserNotificationUseCase(dataProvider, authProvider),
                 withdrawUserNotification = WithdrawUserNotificationUseCase(dataProvider, authProvider, StorageDataProvider()),
                 notificationsStore = notificationsStore,
+                fetchVisibleAnnouncements = fetchVisibleAnnouncements,
+                announcementsStore = announcementsStore,
             )
         }
         NotificationsView(
@@ -77,6 +85,7 @@ class NotificationsConfigurator(
             makePhotoSuggestionView = { suggestion, onResolved, onViewDismiss ->
                 moderationConfigurator.MakePhotoSuggestionView(suggestion, onResolved, onViewDismiss)
             },
+            onOpenGoals = onOpenGoals,
         )
     }
 }

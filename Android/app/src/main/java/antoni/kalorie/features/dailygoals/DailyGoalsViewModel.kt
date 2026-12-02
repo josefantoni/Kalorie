@@ -51,6 +51,7 @@ class DailyGoalsViewModel(
     private val saveDailyGoal: SaveDailyGoalUseCaseProtocol,
     private val saveBodyWeight: SaveBodyWeightUseCaseProtocol,
     private val alwaysLogsWeight: Boolean = false,
+    highlightsMuscleFocus: Boolean = false,
     private val now: () -> Instant = { Instant.now() },
     private val onChanged: (DailyGoalHistory) -> Unit,
 ) : ViewModel() {
@@ -97,6 +98,8 @@ class DailyGoalsViewModel(
     val isBodyDataCollapsed: StateFlow<Boolean> = _isBodyDataCollapsed
     private val _isActivityCollapsed = MutableStateFlow(false)
     val isActivityCollapsed: StateFlow<Boolean> = _isActivityCollapsed
+    private val _isMuscleFocusSpotlightVisible = MutableStateFlow(highlightsMuscleFocus)
+    val isMuscleFocusSpotlightVisible: StateFlow<Boolean> = _isMuscleFocusSpotlightVisible
     val isWeightPickerVisible = MutableStateFlow(false)
     val isBirthYearPickerVisible = MutableStateFlow(false)
     val isHeightPickerVisible = MutableStateFlow(false)
@@ -150,7 +153,7 @@ class DailyGoalsViewModel(
         isBodyDataRemembered = profile?.sex != null && profile.birthYear != null && profile.heightCm != null && profile.weightKg != null
         isActivityRemembered = profile?.activityLevel != null
         _isBodyDataCollapsed.value = isBodyDataRemembered
-        _isActivityCollapsed.value = isActivityRemembered
+        _isActivityCollapsed.value = isActivityRemembered && !highlightsMuscleFocus
         if (active == null) {
             _kcalText.value = referenceKcalText(isMale = (profile?.sex ?: GoalSex.MALE) == GoalSex.MALE)
         }
@@ -494,6 +497,10 @@ class DailyGoalsViewModel(
 
     fun onActivityToggled() {
         _isActivityCollapsed.value = !_isActivityCollapsed.value
+    }
+
+    fun onMuscleFocusSpotlightDismissed() {
+        _isMuscleFocusSpotlightVisible.value = false
     }
 
     fun onKcalOutsideRangeAcceptanceToggled() {

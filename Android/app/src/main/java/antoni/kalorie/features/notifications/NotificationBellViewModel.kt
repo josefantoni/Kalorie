@@ -17,6 +17,8 @@ class NotificationBellViewModel(
     private val fetchHasPendingNotifications: FetchHasPendingNotificationsUseCaseProtocol,
     private val fetchUserNotifications: FetchUserNotificationsUseCaseProtocol,
     private val notificationsStore: UserNotificationsStoreProtocol,
+    private val fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseProtocol,
+    private val announcementsStore: AnnouncementsStoreProtocol,
 ) : ViewModel() {
 
     // MARK: - Properties
@@ -93,21 +95,27 @@ class NotificationBellViewModel(
             _hasPendingNotifications.value = fetchHasPendingNotifications()
             return
         }
+        val hasUnreadAnnouncement = hasUnreadAnnouncement()
         if (!ignoresGate && !isCheckDue()) {
-            _hasPendingNotifications.value = false
+            _hasPendingNotifications.value = hasUnreadAnnouncement
             return
         }
         val startedAt = Instant.now()
         _hasPendingNotifications.value = try {
             val notifications = fetchUserNotifications()
             notificationsStore.recordFetch(notifications, startedAt)
-            notificationsStore.mayHaveUnread
+            notificationsStore.mayHaveUnread || hasUnreadAnnouncement
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             Log.warning(error, Constants.LogCategory.MODERATION)
-            false
+            hasUnreadAnnouncement
         }
+    }
+
+    private fun hasUnreadAnnouncement(): Boolean {
+        val seenIds = announcementsStore.seenIds
+        return fetchVisibleAnnouncements().any { it.id !in seenIds }
     }
 
     private fun isCheckDue(): Boolean {

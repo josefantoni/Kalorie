@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -69,6 +70,9 @@ import antoni.kalorie.core.models.FoodItemSubmissionDomain
 import antoni.kalorie.core.models.PhotoSuggestionDomain
 import antoni.kalorie.core.utils.isLoading
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val EMPTY_STATE_VERTICAL_BIAS = -1f / 3
 
@@ -80,6 +84,7 @@ fun NotificationsView(
     makeSubmissionView: @Composable (submission: FoodItemSubmissionDomain, onResolved: () -> Unit, onDismiss: () -> Unit) -> Unit,
     makeReportView: @Composable (report: FoodItemReportDomain, onResolved: () -> Unit, onDismiss: () -> Unit) -> Unit,
     makePhotoSuggestionView: @Composable (suggestion: PhotoSuggestionDomain, onResolved: () -> Unit, onDismiss: () -> Unit) -> Unit,
+    onOpenGoals: () -> Unit,
 ) {
     // MARK: - Properties
 
@@ -137,6 +142,18 @@ fun NotificationsView(
                             { viewModel.backStack.remove(destination) },
                         )
                     }
+                    is NotificationsDestination.Announcement -> NavEntry(destination) {
+                        AnnouncementDetailView(
+                            announcement = destination.announcement,
+                            onShown = { viewModel.onDetailShown(destination.rowId) },
+                            onActionTapped = { action ->
+                                when (action) {
+                                    is Announcement.Action.OpenGoals -> onOpenGoals()
+                                }
+                            },
+                            onBack = { viewModel.backStack.remove(destination) },
+                        )
+                    }
                     is NotificationsDestination.UserNotification -> NavEntry(destination) {
                         UserNotificationDetailView(
                             title = destination.title,
@@ -161,6 +178,7 @@ private fun NotificationRow.destination(): NotificationsDestination = when (val 
     is NotificationRow.Kind.Report -> NotificationsDestination.Report(id, kind.report)
     is NotificationRow.Kind.PhotoSuggestion -> NotificationsDestination.PhotoSuggestion(id, kind.suggestion)
     is NotificationRow.Kind.UserNotification -> NotificationsDestination.UserNotification(id, title, kind.notification)
+    is NotificationRow.Kind.Announcement -> NotificationsDestination.Announcement(id, kind.announcement)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -266,12 +284,20 @@ private fun NotificationRowView(row: NotificationRow, onClick: () -> Unit) {
         is NotificationRow.Kind.Report -> Icons.Filled.Edit
         is NotificationRow.Kind.PhotoSuggestion -> Icons.Filled.PhotoCamera
         is NotificationRow.Kind.UserNotification -> row.kind.notification.kind.icon()
+        is NotificationRow.Kind.Announcement -> Icons.Filled.AutoAwesome
     }
-    val kindLabel = when (row.kind) {
-        is NotificationRow.Kind.Submission -> R.string.notifications_kind_submission
-        is NotificationRow.Kind.Report -> R.string.notifications_kind_report
-        is NotificationRow.Kind.PhotoSuggestion -> R.string.notifications_kind_photo
-        is NotificationRow.Kind.UserNotification -> row.kind.notification.statusLabelRes()
+    val title = when (row.kind) {
+        is NotificationRow.Kind.Announcement -> stringResource(row.kind.announcement.titleRes)
+        else -> row.title
+    }
+    val subtitle = when (row.kind) {
+        is NotificationRow.Kind.Submission -> stringResource(R.string.notifications_kind_submission)
+        is NotificationRow.Kind.Report -> stringResource(R.string.notifications_kind_report)
+        is NotificationRow.Kind.PhotoSuggestion -> stringResource(R.string.notifications_kind_photo)
+        is NotificationRow.Kind.UserNotification -> stringResource(row.kind.notification.statusLabelRes())
+        is NotificationRow.Kind.Announcement -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withZone(ZoneId.systemDefault())
+            .format(row.date)
     }
     Row(
         modifier = Modifier
@@ -294,9 +320,9 @@ private fun NotificationRowView(row: NotificationRow, onClick: () -> Unit) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(text = row.title, style = MaterialTheme.typography.bodyLarge)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(kindLabel),
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
