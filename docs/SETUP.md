@@ -223,6 +223,80 @@ all of them and the Play Data safety / App Store App Privacy answers.
 Deploy the page from `backend/` with `firebase deploy --only hosting`. Never run a bare
 `firebase deploy`: it would redeploy the Firestore rules and indexes as well.
 
+## Test project (`kalorie-test`)
+
+A second Firebase project for rehearsing backend and data-model changes before production
+([design 0039](design/0039-test-firebase-project.md)). Alias `staging` in `backend/.firebaserc`;
+`default` is still production.
+
+### Console state
+
+Keep it in step with production. Anything changed in one project's console is changed in the other.
+
+| Setting | Value |
+|---|---|
+| Plan | Blaze, production's billing account; budget alert *Firebase Project kalorie-test*, 100 CZK a month at 50, 90 and 100 % |
+| Firestore | `(default)`, `eur3` |
+| Storage | `kalorie-test.firebasestorage.app`, `us-central1` |
+| Authentication | Anonymous, Google, Apple |
+| Apps | iOS `antoni.Kalorie`; Android `antoni.kalorie.staging` with the debug keystore's SHA-1 and SHA-256 |
+| Functions | `europe-west1`, artifact cleanup policy of 1 day |
+| App Check | Not enforced; register the debug token of every test build here, not in production |
+
+### Local config files
+
+Both are ignored by git, like the production ones. Download them with the Firebase CLI:
+
+```sh
+firebase apps:sdkconfig IOS 1:285134572754:ios:91012858191d973788710b --project kalorie-test \
+  -o iOS/Firebase/Staging/GoogleService-Info.plist
+firebase apps:sdkconfig ANDROID 1:285134572754:android:200e4882c3a4b03f88710b --project kalorie-test \
+  -o Android/app/src/staging/google-services.json
+```
+
+### Building against it
+
+- **iOS:** the *Kalorie Staging* scheme (build configuration `Staging`, a copy of Debug). The build
+  fails if `iOS/Firebase/Staging/GoogleService-Info.plist` is missing. It has the App Store bundle id,
+  so on a phone it replaces the installed store build.
+- **Android:** the `staging` build type, `./gradlew :app:installStaging`. Package
+  `antoni.kalorie.staging`, installed next to the store build.
+- **A released version:** cherry-pick the commits that added the Staging configuration onto the
+  release tag in a local branch, and build that. Never push the branch.
+
+### Deploying
+
+```sh
+backend/deploy-staging.sh                 # Firestore rules and indexes, Storage rules, Functions
+backend/deploy-staging.sh firestore:rules # any --only target
+```
+
+The script writes the rules to `backend/.staging/` with the bucket name replaced (rules cannot read the
+project they run in) and refuses to run unless the `staging` alias is `kalorie-test`.
+
+### Copying production's data
+
+A managed export and import, 1:1 for Firestore, without Authentication accounts or Storage objects.
+The export holds users' personal data: delete it as soon as the import is done.
+
+```sh
+gcloud firestore export gs://kalorie-test-firestore-transfer/<date> --project kalorie-bf11c
+gcloud firestore import gs://kalorie-test-firestore-transfer/<date> --project kalorie-test
+gcloud storage rm -r gs://kalorie-test-firestore-transfer/<date>
+```
+
+The bucket (EU, in `kalorie-test`) grants `roles/storage.admin` to both projects' Firestore service
+agents. An import overwrites documents with the same path and keeps the rest; for a clean copy, delete
+the data in `kalorie-test` first. An export costs one read per document. After the rehearsal the copy
+was made for, delete the users' data:
+
+```sh
+firebase firestore:delete users --recursive --project kalorie-test
+```
+
+A maintainer claim in `kalorie-test` is set with `scripts/set-maintainer-claim.js` and a service
+account key of `kalorie-test`.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pull requests against `main`. A `changes` job
