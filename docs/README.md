@@ -271,6 +271,7 @@ understanding why.
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Implemented, superseded in part by ADR 0050 | Cross-platform, iOS, Android |
 | [0036](design/0036-onboarding.md) | Onboarding | Implemented | Cross-platform, iOS, Android |
 | [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented, partly outdated | Cross-platform |
+| [0038](design/0038-in-app-announcements-in-the-notification-list.md) | In-app announcements in the notification list | Draft | Cross-platform, iOS, Android |
 
 ### Decision records
 

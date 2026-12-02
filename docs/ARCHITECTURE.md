@@ -2497,6 +2497,24 @@ the query: it runs only after a report or photo was submitted (`mayHaveUnread`),
 or when the last check is over 24 hours old; pull to refresh bypasses the gate. A resolution by the maintainer is
 invisible to the gate, so it reaches the user within 24 hours or at once after a pull to refresh.
 
+**Announcements** ([design 0038](design/0038-in-app-announcements-in-the-notification-list.md)). For a non-maintainer
+the same list also holds **announcements**: fixed texts about a new feature, compiled into the binary
+(`Announcements.all`, one list per platform, because the platforms release on their own schedules). An
+announcement is `Announcement` (`id`, `publishedAt`, title, body, an optional `openGoals` action), its row id is
+`announcement/<id>`, and it is listed together with the tickets, newest first (`publishedAt` against
+`lastEventAt`). Read and hidden ids live in the device-local `AnnouncementsStore` (`seenIds`, `hiddenIds`), keyed
+by device, never by uid, and are never written to Firestore. `FetchVisibleAnnouncementsUseCase` returns an
+announcement when its id is not hidden and its `publishedAt` is after the account creation date
+(`AuthProviderProtocol.creationDate`, read locally from Firebase Auth); an unknown date keeps it visible. The bell
+dot is *unread ticket* **or** *unread announcement*, the announcement part being a synchronous local check on every
+`refreshDot`, so it survives a closed ticket gate and a failed ticket fetch, and a failed ticket fetch still lists
+the announcements. `UserNotificationsStore.mayHaveUnread` stays about tickets only (`isUnreadTicket`), otherwise an
+unread announcement would keep the ticket gate open on every foreground. The detail
+(`AnnouncementDetailView`) marks the announcement seen on appearing; its action `openGoals` dismisses the sheet and
+then pushes the daily goals screen with the *weekly activity* section expanded and a `SpotlightView` on the muscle
+switch (`DashboardViewModel.onNotificationsOpenGoalsRequested` / `onNotificationsDismissed`). `SpotlightView` is the
+shared dimmed overlay with a cutout and a bubble that the sign-in spotlight of the Dashboard also uses.
+
 `FetchMaintainerClaimUseCase` reads the `maintainer` claim through `AuthProviderProtocol.maintainerClaim`
 and caches it in one `MaintainerClaimCache`. `KalorieApp` creates that cache, and the bell and Settings
 share it, for 5 minutes per uid. Only Settings forces an ID-token refresh once the cache is stale
