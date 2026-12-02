@@ -273,6 +273,7 @@ understanding why.
 | [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented, partly outdated | Cross-platform |
 | [0038](design/0038-in-app-announcements-in-the-notification-list.md) | In-app announcements in the notification list | Draft | Cross-platform, iOS, Android |
 | [0039](design/0039-test-firebase-project.md) | A test Firebase project | Draft | Backend, iOS, Android |
+| [0040](design/0040-favourites-in-one-document-with-recommended-foods.md) | Favourites in one document, with recommended foods | Draft | Backend, Cross-platform, iOS, Android |
 
 ### Decision records
 
