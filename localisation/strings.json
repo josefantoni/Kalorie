@@ -1389,6 +1389,21 @@
     "en": "My portions",
     "sk": "Moje porcie"
   },
+  "notifications_announcement_goals_2026_12_body": {
+    "cs": "Při nastavení denního cíle ti teď navrhneme bílkoviny podle tvé váhy, aktivity a toho, jestli chceš budovat svaly. Hodnoty, které můžeš upravit, jsou nově zvýrazněné.",
+    "en": "When you set your daily goal, we now suggest protein based on your weight, activity and whether you want to build muscle. The values you can edit are now highlighted.",
+    "sk": "Pri nastavení denného cieľa ti teraz navrhneme bielkoviny podľa tvojej váhy, aktivity a toho, či chceš budovať svaly. Hodnoty, ktoré môžeš upraviť, sú novo zvýraznené."
+  },
+  "notifications_announcement_goals_2026_12_action": {
+    "cs": "Zkontrolovat nový denní cíl",
+    "en": "Check your new daily goal",
+    "sk": "Skontrolovať nový denný cieľ"
+  },
+  "notifications_announcement_goals_2026_12_title": {
+    "cs": "Chytřejší nastavení cílů",
+    "en": "Smarter goal setup",
+    "sk": "Šikovnejšie nastavenie cieľov"
+  },
   "notifications_bell_accessibility": {
     "cs": "Oznámení",
     "en": "Notifications",
@@ -2168,6 +2183,16 @@
     "cs": "Cvičím, abych nabral/a nebo udržel/a svaly",
     "en": "I train to build or keep muscle",
     "sk": "Cvičím, aby som nabral/a alebo udržal/a svaly"
+  },
+  "goals_muscleFocusSpotlight_title": {
+    "cs": "Cvičíš kvůli svalům?",
+    "en": "Training for muscle?",
+    "sk": "Cvičíš kvôli svalom?"
+  },
+  "goals_muscleFocusSpotlight_message": {
+    "cs": "Nový přepínač navrhne víc bílkovin z tvých kalorií. Zkus ho přepnout a sleduj, jak se změní poměr bílkovin a sacharidů.",
+    "en": "The new switch suggests more protein from your calories. Try flipping it and watch how the ratio of protein to carbs changes.",
+    "sk": "Nový prepínač navrhne viac bielkovín z tvojich kalórií. Skús ho prepnúť a sleduj, ako sa zmení pomer bielkovín a sacharidov."
   },
   "goals_editableHint": {
     "cs": "Hodnotu označenou * lze ručně editovat.",

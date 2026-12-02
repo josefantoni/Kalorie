@@ -289,6 +289,8 @@
     <string name="goals_macroMode_percent">Split</string>
     <string name="goals_macro_percentOfGoal">%1$s of goal</string>
     <string name="goals_muscleFocus">I train to build or keep muscle</string>
+    <string name="goals_muscleFocusSpotlight_message">The new switch suggests more protein from your calories. Try flipping it and watch how the ratio of protein to carbs changes.</string>
+    <string name="goals_muscleFocusSpotlight_title">Training for muscle?</string>
     <string name="goals_navigationTitle">Daily goal</string>
     <string name="goals_save_message">The goal applies from today. Past days keep their goal.</string>
     <string name="goals_save_title">Set daily goal?</string>
@@ -350,6 +352,9 @@
     <string name="myPortions_error_deleteFailed">Could not delete the portion</string>
     <string name="myPortions_error_saveFailed">Could not save the portion</string>
     <string name="myPortions_title">My portions</string>
+    <string name="notifications_announcement_goals_2026_12_action">Check your new daily goal</string>
+    <string name="notifications_announcement_goals_2026_12_body">When you set your daily goal, we now suggest protein based on your weight, activity and whether you want to build muscle. The values you can edit are now highlighted.</string>
+    <string name="notifications_announcement_goals_2026_12_title">Smarter goal setup</string>
     <string name="notifications_bell_accessibility">Notifications</string>
     <string name="notifications_empty">Nothing to report</string>
     <string name="notifications_kind_photo">Photo suggestion</string>

@@ -6654,6 +6654,52 @@
         }
       }
     },
+    "goals_muscleFocusSpotlight_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový přepínač navrhne víc bílkovin z tvých kalorií. Zkus ho přepnout a sleduj, jak se změní poměr bílkovin a sacharidů."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new switch suggests more protein from your calories. Try flipping it and watch how the ratio of protein to carbs changes."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový prepínač navrhne viac bielkovín z tvojich kalórií. Skús ho prepnúť a sleduj, ako sa zmení pomer bielkovín a sacharidov."
+          }
+        }
+      }
+    },
+    "goals_muscleFocusSpotlight_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičíš kvůli svalům?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training for muscle?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičíš kvôli svalom?"
+          }
+        }
+      }
+    },
     "goals_navigationTitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8053,6 +8099,75 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moje porcie"
+          }
+        }
+      }
+    },
+    "notifications_announcement_goals_2026_12_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkontrolovat nový denní cíl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your new daily goal"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontrolovať nový denný cieľ"
+          }
+        }
+      }
+    },
+    "notifications_announcement_goals_2026_12_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Při nastavení denního cíle ti teď navrhneme bílkoviny podle tvé váhy, aktivity a toho, jestli chceš budovat svaly. Hodnoty, které můžeš upravit, jsou nově zvýrazněné."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you set your daily goal, we now suggest protein based on your weight, activity and whether you want to build muscle. The values you can edit are now highlighted."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pri nastavení denného cieľa ti teraz navrhneme bielkoviny podľa tvojej váhy, aktivity a toho, či chceš budovať svaly. Hodnoty, ktoré môžeš upraviť, sú novo zvýraznené."
+          }
+        }
+      }
+    },
+    "notifications_announcement_goals_2026_12_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytřejší nastavení cílů"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smarter goal setup"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šikovnejšie nastavenie cieľov"
           }
         }
       }
