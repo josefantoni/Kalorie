@@ -275,9 +275,14 @@ struct DashboardView: View {
         .promptAlert(item: $viewModel.alertItem)
         .overlay {
             if viewModel.isSignInSpotlightVisible {
-                SignInSpotlightView(
+                SpotlightView(
                     targetFrame: accountButtonFrame,
-                    onSignIn: viewModel.onSignInSpotlightSignInTapped,
+                    title: L10n.Dashboard.signInSpotlightTitle,
+                    message: L10n.Dashboard.signInSpotlightMessage,
+                    targetAction: SpotlightView.TargetAction(
+                        accessibilityName: L10n.Dashboard.signInSpotlightActionSignIn,
+                        perform: viewModel.onSignInSpotlightSignInTapped
+                    ),
                     onDismiss: viewModel.onSignInSpotlightDismissed
                 )
                 .transition(.opacity)

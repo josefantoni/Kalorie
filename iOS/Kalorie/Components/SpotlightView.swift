@@ -1,5 +1,5 @@
 //
-//  SignInSpotlightView.swift
+//  SpotlightView.swift
 //  Kalorie
 //
 //  Created by Josef Antoni on 28.09.2026.
@@ -7,12 +7,28 @@
 
 import SwiftUI
 
-struct SignInSpotlightView: View {
+struct SpotlightView: View {
+
+    // MARK: - Types
+
+    enum CutoutShape {
+        case circle
+        case roundedRectangle(cornerRadius: CGFloat)
+    }
+
+    struct TargetAction {
+        let accessibilityName: String
+        let perform: () -> Void
+    }
 
     // MARK: - Properties
 
     let targetFrame: CGRect
-    let onSignIn: () -> Void
+    var cutoutShape: CutoutShape = .circle
+    let title: String
+    let message: String
+    var targetAction: TargetAction?
+    var autoDismissSeconds = 10
     let onDismiss: () -> Void
 
     @AccessibilityFocusState private var isBubbleFocused: Bool
@@ -22,7 +38,6 @@ struct SignInSpotlightView: View {
     private let arrowSize = CGSize(width: 20, height: 10)
     private let bubbleMaxWidth: CGFloat = 300
     private let screenMargin: CGFloat = 8
-    private let autoDismissSeconds = 10
 
     // MARK: - Body
 
@@ -49,21 +64,38 @@ struct SignInSpotlightView: View {
     // MARK: - Functions
 
     private func cutoutRect(for frame: CGRect) -> CGRect {
-        let diameter = max(frame.width, frame.height) + 2 * cutoutPadding
-        return CGRect(x: frame.midX - diameter / 2, y: frame.midY - diameter / 2, width: diameter, height: diameter)
+        switch cutoutShape {
+        case .circle:
+            let diameter = max(frame.width, frame.height) + 2 * cutoutPadding
+            return CGRect(x: frame.midX - diameter / 2, y: frame.midY - diameter / 2, width: diameter, height: diameter)
+        case .roundedRectangle:
+            return frame.insetBy(dx: -cutoutPadding, dy: -cutoutPadding)
+        }
+    }
+
+    private func cutoutPath(_ cutout: CGRect) -> Path {
+        switch cutoutShape {
+        case .circle:
+            Path(ellipseIn: cutout)
+        case .roundedRectangle(let cornerRadius):
+            Path(roundedRect: cutout, cornerRadius: cornerRadius)
+        }
     }
 
     private func dimmedBackground(size: CGSize, cutout: CGRect) -> some View {
         Path { path in
             path.addRect(CGRect(origin: .zero, size: size))
-            path.addEllipse(in: cutout)
+            path.addPath(cutoutPath(cutout))
         }
         .fill(Color.black.opacity(0.4), style: FillStyle(eoFill: true))
         .contentShape(Rectangle())
         .gesture(
             SpatialTapGesture().onEnded { value in
-                if cutout.contains(value.location) {
-                    onSignIn()
+                if
+                    let targetAction,
+                    cutout.contains(value.location)
+                {
+                    targetAction.perform()
                 } else {
                     onDismiss()
                 }
@@ -74,7 +106,10 @@ struct SignInSpotlightView: View {
 
     private func bubble(screenWidth: CGFloat, cutout: CGRect) -> some View {
         let width = min(bubbleMaxWidth, screenWidth - 2 * screenMargin)
-        let idealBubbleX = cutout.midX - arrowSize.width / 2 - bubbleCornerRadius
+        let idealBubbleX = switch cutoutShape {
+        case .circle: cutout.midX - arrowSize.width / 2 - bubbleCornerRadius
+        case .roundedRectangle: cutout.midX - width / 2
+        }
         let bubbleX = min(max(idealBubbleX, screenMargin), screenWidth - width - screenMargin)
         let arrowX = min(max(cutout.midX - bubbleX - arrowSize.width / 2, 0), width - arrowSize.width)
         return VStack(alignment: .leading, spacing: -2) {
@@ -83,9 +118,9 @@ struct SignInSpotlightView: View {
                 .frame(width: arrowSize.width, height: arrowSize.height)
                 .padding(.leading, arrowX)
             VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.Dashboard.signInSpotlightTitle)
+                Text(title)
                     .font(.headline)
-                Text(L10n.Dashboard.signInSpotlightMessage)
+                Text(message)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +133,11 @@ struct SignInSpotlightView: View {
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityFocused($isBubbleFocused)
-        .accessibilityAction(named: L10n.Dashboard.signInSpotlightActionSignIn, onSignIn)
+        .accessibilityActions {
+            if let targetAction {
+                Button(targetAction.accessibilityName, action: targetAction.perform)
+            }
+        }
         .accessibilityAction(.escape, onDismiss)
     }
 }
