@@ -107,6 +107,7 @@
     <string name="addFood_section_favourites">Obľúbené</string>
     <string name="addFood_section_myCreatedMeals">Vlastné jedlá</string>
     <string name="addFood_section_mySubmissions">Moje návrhy</string>
+    <string name="addFood_section_recommended">Odporúčané</string>
     <string name="addFood_section_searchResults">Vyhľadané jedlá</string>
     <string name="addFood_submission_pending">Čaká na schválenie</string>
     <string name="addFood_submission_rejected">Zamietnuté</string>

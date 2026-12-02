@@ -2468,6 +2468,29 @@
         }
       }
     },
+    "addFood_section_recommended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doporučené"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odporúčané"
+          }
+        }
+      }
+    },
     "addFood_section_searchResults" : {
       "extractionState" : "manual",
       "localizations" : {

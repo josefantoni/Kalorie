@@ -165,6 +165,7 @@ enum L10n {
         static var sectionSearchResults: String { String(localized: "addFood_section_searchResults") }
         static var sectionExternalResults: String { String(localized: "addFood_section_externalResults") }
         static var sectionFavourites: String { String(localized: "addFood_section_favourites") }
+        static var sectionRecommended: String { String(localized: "addFood_section_recommended") }
         static var contributionHintMessage: String { String(localized: "addFood_contributionHint_message") }
         static var contributionHintHide: String { String(localized: "addFood_contributionHint_hide") }
         static var sectionMyCreatedMeals: String { String(localized: "addFood_section_myCreatedMeals") }
