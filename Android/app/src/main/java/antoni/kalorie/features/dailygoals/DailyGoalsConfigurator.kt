@@ -27,8 +27,9 @@ class DailyGoalsConfigurator(
         presentation: DailyGoalsPresentation,
         onChanged: (DailyGoalHistory) -> Unit,
         key: String? = null,
+        highlightsMuscleFocus: Boolean = false,
     ) {
-        DailyGoalsView(viewModel = createViewModel(history, unit, onChanged, key), presentation = presentation)
+        DailyGoalsView(viewModel = createViewModel(history, unit, onChanged, key, highlightsMuscleFocus), presentation = presentation)
     }
 
     @Composable
@@ -37,10 +38,11 @@ class DailyGoalsConfigurator(
         unit: BodyWeightUnit,
         onChanged: (DailyGoalHistory) -> Unit,
         key: String? = null,
+        highlightsMuscleFocus: Boolean = false,
     ): DailyGoalsViewModel {
         val currentOnChanged by rememberUpdatedState(onChanged)
         return viewModel(key = key) {
-            makeViewModel(history = history, unit = unit, onChanged = { currentOnChanged(it) })
+            makeViewModel(history = history, unit = unit, highlightsMuscleFocus = highlightsMuscleFocus, onChanged = { currentOnChanged(it) })
         }
     }
 
@@ -48,6 +50,7 @@ class DailyGoalsConfigurator(
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
         alwaysLogsWeight: Boolean = false,
+        highlightsMuscleFocus: Boolean = false,
         onChanged: (DailyGoalHistory) -> Unit,
     ) = DailyGoalsViewModel(
         history = history,
@@ -60,6 +63,7 @@ class DailyGoalsConfigurator(
         ),
         saveBodyWeight = SaveBodyWeightUseCase(dataProvider, authProvider),
         alwaysLogsWeight = alwaysLogsWeight,
+        highlightsMuscleFocus = highlightsMuscleFocus,
         onChanged = onChanged,
     )
 }

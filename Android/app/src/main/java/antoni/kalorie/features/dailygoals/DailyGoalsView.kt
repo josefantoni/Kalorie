@@ -3,9 +3,14 @@ package antoni.kalorie.features.dailygoals
 import android.view.ContextThemeWrapper
 import android.widget.NumberPicker
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -53,6 +59,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,10 +70,14 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +104,8 @@ import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
 import antoni.kalorie.components.SectionRowMinHeight
+import antoni.kalorie.components.SpotlightCutoutShape
+import antoni.kalorie.components.SpotlightView
 import antoni.kalorie.components.SwitchRow
 import antoni.kalorie.components.appSegmentedButtonColors
 import antoni.kalorie.components.bottomBarInsetsPadding
@@ -115,6 +128,12 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private const val KCAL_SCROLL_DELAY_MILLIS = 350L
+private const val MUSCLE_FOCUS_SCROLL_DELAY_MILLIS = 600L
+private const val MUSCLE_FOCUS_CENTER_DELAY_MILLIS = 300L
+private const val MUSCLE_FOCUS_SPOTLIGHT_DELAY_MILLIS = 500L
+private const val MUSCLE_FOCUS_SPOTLIGHT_AUTO_DISMISS_MILLIS = 15_000L
+private const val SPOTLIGHT_FADE_MILLIS = 250
+private val MUSCLE_FOCUS_CUTOUT_CORNER_RADIUS = 12.dp
 private const val COLLAPSED_CHEVRON_ROTATION = 90f
 private const val MACRO_STEP_BUTTON_SIZE = 28
 private val SLIDER_THUMB_INSET = 14.dp
@@ -173,6 +192,23 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
     val kcalFocusRequestCount by viewModel.kcalFocusRequestCount.collectAsState()
     val kcalFocusRequester = remember { FocusRequester() }
     val kcalBringIntoView = remember { BringIntoViewRequester() }
+    val isMuscleFocusSpotlightVisible by viewModel.isMuscleFocusSpotlightVisible.collectAsState()
+    val muscleFocusBringIntoView = remember { BringIntoViewRequester() }
+    var muscleFocusBounds by remember { mutableStateOf(Rect.Zero) }
+    var isMuscleFocusSpotlightReady by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+
+    LaunchedEffect(Unit) {
+        if (!isMuscleFocusSpotlightVisible) return@LaunchedEffect
+        delay(MUSCLE_FOCUS_SCROLL_DELAY_MILLIS)
+        muscleFocusBringIntoView.bringIntoView()
+        delay(MUSCLE_FOCUS_CENTER_DELAY_MILLIS)
+        val screenCenterY = windowHeightPx / 2f
+        listState.animateScrollBy(muscleFocusBounds.center.y - screenCenterY)
+        delay(MUSCLE_FOCUS_SPOTLIGHT_DELAY_MILLIS)
+        isMuscleFocusSpotlightReady = true
+    }
 
     LaunchedEffect(Unit) {
         when (presentation) {
@@ -199,78 +235,101 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
 
     // MARK: - Body
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    val step = presentation.step
-                    if (step == null) {
-                        Text(stringResource(presentation.titleRes))
-                    } else {
-                        OnboardingStepTitle(stringResource(presentation.titleRes), step, ONBOARDING_STEP_COUNT)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = presentation.onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-                actions = {
-                    presentation.onSkip?.let { onSkip ->
-                        OnboardingSkipButton(
-                            onClick = {
-                                focusManager.clearFocus()
-                                onSkip()
-                            },
-                            enabled = !isSaving,
-                        )
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            when (presentation) {
-                is DailyGoalsPresentation.Pushed -> Unit
-                is DailyGoalsPresentation.OnboardingBodyData -> BodyDataContinueButton(viewModel, presentation.onContinue, pinnedButtonModifier)
-                is DailyGoalsPresentation.OnboardingGoal -> SaveGoalButton(viewModel, pinnedButtonModifier) { scope.launch { viewModel.onSaveTapped() } }
-            }
-        },
-    ) { padding ->
-        val isPushed = presentation is DailyGoalsPresentation.Pushed
-        val containerPadding = if (isPushed) padding.excludingBottom() else padding
-        KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(containerPadding).consumeWindowInsets(containerPadding).imePadding()) {
-            LazySectionStack(contentPadding = if (isPushed) padding.bottomOnly() else PaddingValues()) {
-                if (presentation !is DailyGoalsPresentation.OnboardingGoal) {
-                    val isCollapsible = isPushed
-                    item { BodyDataSection(viewModel, isCollapsible) }
-                    item { ActivitySection(viewModel, isCollapsible) }
+    Box {
+        Scaffold(
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        val step = presentation.step
+                        if (step == null) {
+                            Text(stringResource(presentation.titleRes))
+                        } else {
+                            OnboardingStepTitle(stringResource(presentation.titleRes), step, ONBOARDING_STEP_COUNT)
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = presentation.onNavigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                        }
+                    },
+                    actions = {
+                        presentation.onSkip?.let { onSkip ->
+                            OnboardingSkipButton(
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onSkip()
+                                },
+                                enabled = !isSaving,
+                            )
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                when (presentation) {
+                    is DailyGoalsPresentation.Pushed -> Unit
+                    is DailyGoalsPresentation.OnboardingBodyData -> BodyDataContinueButton(viewModel, presentation.onContinue, pinnedButtonModifier)
+                    is DailyGoalsPresentation.OnboardingGoal -> SaveGoalButton(viewModel, pinnedButtonModifier) { scope.launch { viewModel.onSaveTapped() } }
                 }
-                if (presentation !is DailyGoalsPresentation.OnboardingBodyData) {
-                    item { CurrentGoalSection(viewModel, kcalFocusRequester, kcalBringIntoView) }
-                    if (exceededKcalRange != null) {
-                        item { KcalOutsideRangeSection(viewModel, exceededKcalRange) }
+            },
+        ) { padding ->
+            val isPushed = presentation is DailyGoalsPresentation.Pushed
+            val containerPadding = if (isPushed) padding.excludingBottom() else padding
+            KeyboardDoneContainer(modifier = Modifier.fillMaxSize().padding(containerPadding).consumeWindowInsets(containerPadding).imePadding()) {
+                LazySectionStack(state = listState, contentPadding = if (isPushed) padding.bottomOnly() else PaddingValues()) {
+                    if (presentation !is DailyGoalsPresentation.OnboardingGoal) {
+                        val isCollapsible = isPushed
+                        item { BodyDataSection(viewModel, isCollapsible) }
+                        item {
+                            ActivitySection(
+                                viewModel = viewModel,
+                                isCollapsible = isCollapsible,
+                                muscleFocusBringIntoView = muscleFocusBringIntoView,
+                                onMuscleFocusBoundsChanged = { muscleFocusBounds = it },
+                            )
+                        }
                     }
-                }
-                if (isPushed) {
-                    item {
-                        SaveGoalButton(viewModel, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            viewModel.onKcalEditingEnded()
-                            viewModel.isSaveConfirmationVisible.value = true
+                    if (presentation !is DailyGoalsPresentation.OnboardingBodyData) {
+                        item { CurrentGoalSection(viewModel, kcalFocusRequester, kcalBringIntoView) }
+                        if (exceededKcalRange != null) {
+                            item { KcalOutsideRangeSection(viewModel, exceededKcalRange) }
+                        }
+                    }
+                    if (isPushed) {
+                        item {
+                            SaveGoalButton(viewModel, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                viewModel.onKcalEditingEnded()
+                                viewModel.isSaveConfirmationVisible.value = true
+                            }
+                        }
+                    }
+                    if (isPushed && viewModel.hasActiveGoal) {
+                        item {
+                            PrimaryButton(
+                                text = stringResource(R.string.goals_button_end),
+                                onClick = { viewModel.isEndConfirmationVisible.value = true },
+                                style = PrimaryButtonStyle.DESTRUCTIVE,
+                                enabled = !isSaving,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
                         }
                     }
                 }
-                if (isPushed && viewModel.hasActiveGoal) {
-                    item {
-                        PrimaryButton(
-                            text = stringResource(R.string.goals_button_end),
-                            onClick = { viewModel.isEndConfirmationVisible.value = true },
-                            style = PrimaryButtonStyle.DESTRUCTIVE,
-                            enabled = !isSaving,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                    }
-                }
             }
+        }
+        AnimatedVisibility(
+            visible = isMuscleFocusSpotlightVisible && isMuscleFocusSpotlightReady,
+            enter = fadeIn(tween(SPOTLIGHT_FADE_MILLIS)),
+            exit = fadeOut(tween(SPOTLIGHT_FADE_MILLIS)),
+        ) {
+            SpotlightView(
+                targetBounds = muscleFocusBounds,
+                title = stringResource(R.string.goals_muscleFocusSpotlight_title),
+                message = stringResource(R.string.goals_muscleFocusSpotlight_message),
+                onDismiss = viewModel::onMuscleFocusSpotlightDismissed,
+                cutoutShape = SpotlightCutoutShape.RoundedRectangle(MUSCLE_FOCUS_CUTOUT_CORNER_RADIUS),
+                autoDismissMillis = MUSCLE_FOCUS_SPOTLIGHT_AUTO_DISMISS_MILLIS,
+            )
         }
     }
 
@@ -558,7 +617,12 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
 }
 
 @Composable
-private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boolean) {
+private fun ActivitySection(
+    viewModel: DailyGoalsViewModel,
+    isCollapsible: Boolean,
+    muscleFocusBringIntoView: BringIntoViewRequester,
+    onMuscleFocusBoundsChanged: (Rect) -> Unit,
+) {
     val isStoredCollapsed by viewModel.isActivityCollapsed.collectAsState()
     val isCollapsed = isCollapsible && isStoredCollapsed
     val activityLevel by viewModel.activityLevel.collectAsState()
@@ -600,7 +664,10 @@ private fun ActivitySection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
                     isChecked = isMuscleFocused,
                     titleStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                     onCheckedChange = viewModel::onMuscleFocusChanged,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    modifier = Modifier
+                        .bringIntoViewRequester(muscleFocusBringIntoView)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                        .onGloballyPositioned { onMuscleFocusBoundsChanged(it.boundsInWindow()) },
                 )
             }
         }

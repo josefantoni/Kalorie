@@ -215,6 +215,7 @@ class DashboardViewModel(
     private var weightPickerDay: Instant? = null
     private var settingsChangeCount = 0
     private var goalsChangeCount = 0
+    private var isGoalsRequestedFromNotifications = false
     private var isSilentOnboardingResolutionPending = false
 
     // MARK: - Computed Properties
@@ -223,7 +224,7 @@ class DashboardViewModel(
         get() = backStack.any { it == DashboardDestination.BodyWeightHistory }
 
     val isGoalsScreenPushed: Boolean
-        get() = backStack.any { it == DashboardDestination.DailyGoals }
+        get() = backStack.any { it is DashboardDestination.DailyGoals }
 
     val isGoalCircleVisible: Boolean
         get() {
@@ -621,7 +622,17 @@ class DashboardViewModel(
     }
 
     fun onGoalCircleTapped() {
-        if (!isGoalsScreenPushed) backStack.add(DashboardDestination.DailyGoals)
+        if (!isGoalsScreenPushed) backStack.add(DashboardDestination.DailyGoals())
+    }
+
+    fun onNotificationsOpenGoalsRequested() {
+        isGoalsRequestedFromNotifications = true
+    }
+
+    fun onNotificationsDismissed() {
+        if (!isGoalsRequestedFromNotifications) return
+        isGoalsRequestedFromNotifications = false
+        if (!isGoalsScreenPushed) backStack.add(DashboardDestination.DailyGoals(highlightsMuscleFocus = true))
     }
 
     fun onAppSettingsChanged(settings: AppSettingsDomain) {

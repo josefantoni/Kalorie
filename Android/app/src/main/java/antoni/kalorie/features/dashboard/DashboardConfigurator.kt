@@ -176,6 +176,7 @@ class DashboardConfigurator(private val maintainerClaimCache: MaintainerClaimCac
                         router.makeDailyGoalsView(
                             history = goalHistory,
                             unit = appSettings.bodyWeightUnit,
+                            highlightsMuscleFocus = destination.highlightsMuscleFocus,
                             onBack = { viewModel.backStack.remove(destination) },
                             onChanged = { history -> scope.launch { viewModel.onGoalsChanged(history) } },
                         )

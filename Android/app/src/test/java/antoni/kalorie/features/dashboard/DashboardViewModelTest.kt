@@ -1064,6 +1064,48 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun onNotificationsOpenGoalsRequested_opensGoalsOnlyOnceTheSheetIsDismissed() = runTest {
+        val sut = makeSUT()
+
+        sut.onNotificationsOpenGoalsRequested()
+        assertFalse(sut.isGoalsScreenPushed)
+
+        sut.onNotificationsDismissed()
+        assertTrue(sut.isGoalsScreenPushed)
+        assertEquals(DashboardDestination.DailyGoals(highlightsMuscleFocus = true), sut.backStack.last())
+    }
+
+    @Test
+    fun onNotificationsDismissed_withoutARequest_doesNotOpenGoals() = runTest {
+        val sut = makeSUT()
+
+        sut.onNotificationsDismissed()
+
+        assertFalse(sut.isGoalsScreenPushed)
+    }
+
+    @Test
+    fun onNotificationsDismissed_afterTheGoalsWereOpened_doesNotOpenThemAgain() = runTest {
+        val sut = makeSUT()
+        sut.onNotificationsOpenGoalsRequested()
+        sut.onNotificationsDismissed()
+        sut.backStack.removeLastOrNull()
+
+        sut.onNotificationsDismissed()
+
+        assertFalse(sut.isGoalsScreenPushed)
+    }
+
+    @Test
+    fun onGoalCircleTapped_opensGoalsWithoutTheMuscleFocusHighlight() = runTest {
+        val sut = makeSUT()
+
+        sut.onGoalCircleTapped()
+
+        assertEquals("opening the goals by hand must not show the bubble", DashboardDestination.DailyGoals(), sut.backStack.last())
+    }
+
+    @Test
     fun onSignInSpotlightSignInTapped_hidesSpotlightAndOpensAccountSheet() = runTest {
         val sut = makeSpotlightSUT()
         sut.onAppear()

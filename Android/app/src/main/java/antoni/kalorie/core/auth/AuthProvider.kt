@@ -19,6 +19,7 @@ enum class AuthProviderKind {
 interface AuthProviderProtocol {
     val userId: String?
     val isAnonymous: Boolean
+    val creationDate: Instant?
     val displayName: String?
     val providerDisplayName: String?
     val linkedProviderKinds: Set<AuthProviderKind>
@@ -41,6 +42,9 @@ class AuthProvider(
 
     override val isAnonymous: Boolean
         get() = auth.currentUser?.isAnonymous ?: true
+
+    override val creationDate: Instant?
+        get() = auth.currentUser?.metadata?.creationTimestamp?.let(Instant::ofEpochMilli)
 
     override val displayName: String?
         get() = auth.currentUser?.displayName

@@ -728,6 +728,37 @@ class DailyGoalsViewModelTest {
     }
 
     @Test
+    fun highlightingTheMuscleFocus_expandsARememberedActivitySectionAndShowsTheSpotlight() {
+        val goal = DailyGoalDomain(validFrom = "2026-11-01", kcalGoal = 2_000.0, macroMode = GoalMacroMode.PERCENT, activityLevel = GoalActivityLevel.LIGHT)
+
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal)), highlightsMuscleFocus = true)
+
+        assertTrue(sut.isActivityRemembered)
+        assertFalse("the switch the bubble points at is hidden while the section is collapsed", sut.isActivityCollapsed.value)
+        assertTrue(sut.isMuscleFocusSpotlightVisible.value)
+    }
+
+    @Test
+    fun withoutHighlightingTheMuscleFocus_aRememberedActivitySectionStaysCollapsedWithoutASpotlight() {
+        val goal = DailyGoalDomain(validFrom = "2026-11-01", kcalGoal = 2_000.0, macroMode = GoalMacroMode.PERCENT, activityLevel = GoalActivityLevel.LIGHT)
+
+        val sut = makeSUT(history = DailyGoalHistory(listOf(goal)))
+
+        assertTrue(sut.isActivityCollapsed.value)
+        assertFalse(sut.isMuscleFocusSpotlightVisible.value)
+    }
+
+    @Test
+    fun onMuscleFocusSpotlightDismissed_hidesTheSpotlightWithoutTouchingTheSwitch() {
+        val sut = makeSUT(highlightsMuscleFocus = true)
+
+        sut.onMuscleFocusSpotlightDismissed()
+
+        assertFalse(sut.isMuscleFocusSpotlightVisible.value)
+        assertFalse("flipping it rewrites the macros, so only the user may do that", sut.isMuscleFocused.value)
+    }
+
+    @Test
     fun sections_withoutStoredValues_areNotCollapsible() {
         val sut = makeSUT()
         assertFalse(sut.isBodyDataRemembered)
@@ -1656,6 +1687,7 @@ class DailyGoalsViewModelTest {
         saveDailyGoal: SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
         onChanged: (DailyGoalHistory) -> Unit = {},
         alwaysLogsWeight: Boolean = false,
+        highlightsMuscleFocus: Boolean = false,
         now: () -> Instant = { Instant.now() },
     ): DailyGoalsViewModel = DailyGoalsViewModel(
         history = history,
@@ -1664,6 +1696,7 @@ class DailyGoalsViewModelTest {
         saveDailyGoal = saveDailyGoal,
         saveBodyWeight = saveBodyWeight,
         alwaysLogsWeight = alwaysLogsWeight,
+        highlightsMuscleFocus = highlightsMuscleFocus,
         now = now,
         onChanged = onChanged,
     )
