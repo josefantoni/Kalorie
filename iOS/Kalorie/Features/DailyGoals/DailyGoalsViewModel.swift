@@ -114,7 +114,8 @@ final class DailyGoalsViewModel: ObservableObject {
     @Published private(set) var isActivityCollapsed: Bool
     @Published private(set) var isMuscleFocusSpotlightVisible: Bool
 
-    let unit: BodyWeightUnit
+    @Published private(set) var unit: BodyWeightUnit
+    @Published private(set) var heightUnit: HeightUnit
     let hasActiveGoal: Bool
     let isBodyDataRemembered: Bool
     let isActivityRemembered: Bool
@@ -134,6 +135,10 @@ final class DailyGoalsViewModel: ObservableObject {
     private let fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol
     private let saveDailyGoal: any SaveDailyGoalUseCaseProtocol
     private let saveBodyWeight: any SaveBodyWeightUseCaseProtocol
+    private let saveBodyWeightUnit: any SaveBodyWeightUnitUseCaseProtocol
+    private let saveHeightUnit: any SaveHeightUnitUseCaseProtocol
+    private let onUnitChanged: (BodyWeightUnit) -> Void
+    private let onHeightUnitChanged: (HeightUnit) -> Void
     private let onChanged: (DailyGoalHistory) -> Void
     private let now: () -> Date
 
@@ -142,18 +147,28 @@ final class DailyGoalsViewModel: ObservableObject {
     init(
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
+        heightUnit: HeightUnit,
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol,
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol,
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol,
+        saveBodyWeightUnit: any SaveBodyWeightUnitUseCaseProtocol,
+        saveHeightUnit: any SaveHeightUnitUseCaseProtocol,
         alwaysLogsWeight: Bool = false,
         highlightsMuscleFocus: Bool = false,
         now: @escaping () -> Date = Date.init,
+        onUnitChanged: @escaping (BodyWeightUnit) -> Void = { _ in },
+        onHeightUnitChanged: @escaping (HeightUnit) -> Void = { _ in },
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) {
         self.unit = unit
+        self.heightUnit = heightUnit
         self.fetchBodyWeights = fetchBodyWeights
         self.saveDailyGoal = saveDailyGoal
         self.saveBodyWeight = saveBodyWeight
+        self.saveBodyWeightUnit = saveBodyWeightUnit
+        self.saveHeightUnit = saveHeightUnit
+        self.onUnitChanged = onUnitChanged
+        self.onHeightUnitChanged = onHeightUnitChanged
         self.alwaysLogsWeight = alwaysLogsWeight
         self.now = now
         self.onChanged = onChanged
@@ -616,13 +631,17 @@ final class DailyGoalsViewModel: ObservableObject {
     }
 
     func heightLabel(cm: Int) -> String {
-        switch unit {
-        case .kg:
-            return "\(cm) cm"
-        case .lb:
-            let totalInches = Int((Double(cm) / 2.54).rounded())
-            return "\(totalInches / 12)′ \(totalInches % 12)″"
-        }
+        heightUnit.label(cm: cm)
+    }
+
+    var heightWheelOptions: [Int] {
+        var seen = Set<String>()
+        return GoalLimits.heightRangeCm.filter { seen.insert(heightLabel(cm: $0)).inserted }
+    }
+
+    func heightWheelSelection(for cm: Int) -> Int {
+        let label = heightLabel(cm: cm)
+        return heightWheelOptions.first { heightLabel(cm: $0) == label } ?? cm
     }
 
     @MainActor
@@ -772,6 +791,42 @@ final class DailyGoalsViewModel: ObservableObject {
             changeWeight(to: Constants.BodyWeight.defaultKilograms)
         }
         isWeightPickerVisible = true
+    }
+
+    @MainActor
+    @discardableResult
+    func onUnitSelected(_ newUnit: BodyWeightUnit) -> Task<Void, Never> {
+        guard newUnit != unit else { return Task {} }
+        let previous = unit
+        unit = newUnit
+        return Task { @MainActor in
+            do {
+                try await saveBodyWeightUnit(newUnit, heightUnit: heightUnit)
+                onUnitChanged(newUnit)
+            } catch {
+                Log.error(error, category: Constants.LogCategory.dailyGoals)
+                unit = previous
+                alertItem = AlertItem(title: L10n.Settings.errorSaveFailed)
+            }
+        }
+    }
+
+    @MainActor
+    @discardableResult
+    func onHeightUnitSelected(_ newUnit: HeightUnit) -> Task<Void, Never> {
+        guard newUnit != heightUnit else { return Task {} }
+        let previous = heightUnit
+        heightUnit = newUnit
+        return Task { @MainActor in
+            do {
+                try await saveHeightUnit(newUnit)
+                onHeightUnitChanged(newUnit)
+            } catch {
+                Log.error(error, category: Constants.LogCategory.dailyGoals)
+                heightUnit = previous
+                alertItem = AlertItem(title: L10n.Settings.errorSaveFailed)
+            }
+        }
     }
 
     func onWeightChanged(_ kilograms: Double) {

@@ -1532,6 +1532,92 @@ final class DailyGoalsViewModelTests: XCTestCase {
         return sut
     }
 
+    func test_onUnitSelected_switchesTheUnitAndReportsIt() async {
+        let recorder = UnitRecorder()
+        let sut = makeSUT(unit: .kg, unitRecorder: recorder)
+
+        let save = await sut.onUnitSelected(.lb)
+
+        XCTAssertEqual(sut.unit, .lb, "the switch moves at once, before the save finishes")
+        await save.value
+
+        XCTAssertEqual(recorder.weight, [.lb])
+        XCTAssertEqual(sut.heightLabel(cm: 180), "180 cm")
+    }
+
+    func test_onUnitSelected_keepsTheOldUnitAndAlertsWhenTheSaveFails() async {
+        let recorder = UnitRecorder()
+        let sut = makeSUT(
+            unit: .kg,
+            saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(shouldThrow: true),
+            unitRecorder: recorder
+        )
+
+        await sut.onUnitSelected(.lb).value
+
+        XCTAssertEqual(sut.unit, .kg)
+        XCTAssertTrue(recorder.weight.isEmpty)
+        XCTAssertNotNil(sut.alertItem)
+    }
+
+    func test_onUnitSelected_doesNothingForTheCurrentUnit() async {
+        let recorder = UnitRecorder()
+        let sut = makeSUT(unit: .lb, unitRecorder: recorder)
+
+        await sut.onUnitSelected(.lb).value
+
+        XCTAssertTrue(recorder.weight.isEmpty)
+    }
+
+    func test_onHeightUnitSelected_switchesTheHeightLabelWithoutTouchingTheWeightUnit() async {
+        let recorder = UnitRecorder()
+        let sut = makeSUT(unit: .kg, heightUnit: .cm, unitRecorder: recorder)
+
+        let save = await sut.onHeightUnitSelected(.ft)
+
+        XCTAssertEqual(sut.heightUnit, .ft, "the switch moves at once, before the save finishes")
+        await save.value
+
+        XCTAssertEqual(sut.unit, .kg)
+        XCTAssertEqual(recorder.height, [.ft])
+        XCTAssertEqual(sut.heightLabel(cm: 180), "5′ 11″")
+    }
+
+    func test_heightWheelOptions_inFeet_offerEachLabelOnce() {
+        let sut = makeSUT(heightUnit: .ft)
+
+        let labels = sut.heightWheelOptions.map { sut.heightLabel(cm: $0) }
+
+        XCTAssertEqual(labels.count, Set(labels).count)
+        XCTAssertEqual(labels.first, "3′ 11″")
+        XCTAssertEqual(labels.last, "7′ 7″")
+    }
+
+    func test_heightWheelOptions_inCentimetres_offerEveryCentimetre() {
+        let sut = makeSUT(heightUnit: .cm)
+
+        XCTAssertEqual(sut.heightWheelOptions, Array(GoalLimits.heightRangeCm))
+    }
+
+    func test_heightWheelSelection_inFeet_landsOnTheOptionWithTheSameLabel() {
+        let sut = makeSUT(heightUnit: .ft)
+
+        for cm in GoalLimits.heightRangeCm {
+            let selection = sut.heightWheelSelection(for: cm)
+            XCTAssertTrue(sut.heightWheelOptions.contains(selection), "\(cm) cm has no wheel row")
+            XCTAssertEqual(sut.heightLabel(cm: selection), sut.heightLabel(cm: cm))
+        }
+    }
+
+    func test_onHeightUnitSelected_keepsTheOldUnitAndAlertsWhenTheSaveFails() async {
+        let sut = makeSUT(saveHeightUnit: SaveHeightUnitUseCaseFake(shouldThrow: true))
+
+        await sut.onHeightUnitSelected(.ft).value
+
+        XCTAssertEqual(sut.heightUnit, .cm)
+        XCTAssertNotNil(sut.alertItem)
+    }
+
     private func makeSUTAwaitingTheLatestWeight(_ kilograms: Double) -> DailyGoalsViewModel {
         var goal = profileGoal(macroMode: .percent)
         goal.weightKg = nil
@@ -1575,22 +1661,39 @@ final class DailyGoalsViewModelTests: XCTestCase {
     private func makeSUT(
         history: DailyGoalHistory = .empty,
         unit: BodyWeightUnit = .kg,
+        heightUnit: HeightUnit = .cm,
         fetchBodyWeights: any FetchBodyWeightsUseCaseProtocol = FetchBodyWeightsUseCaseFake(),
         saveBodyWeight: any SaveBodyWeightUseCaseProtocol = SaveBodyWeightUseCaseFake(),
+        saveBodyWeightUnit: any SaveBodyWeightUnitUseCaseProtocol = SaveBodyWeightUnitUseCaseFake(),
+        saveHeightUnit: any SaveHeightUnitUseCaseProtocol = SaveHeightUnitUseCaseFake(),
         saveDailyGoal: any SaveDailyGoalUseCaseProtocol = SaveDailyGoalUseCaseFake(),
         alwaysLogsWeight: Bool = false,
         highlightsMuscleFocus: Bool = false,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        unitRecorder: UnitRecorder = UnitRecorder()
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
             history: history,
             unit: unit,
+            heightUnit: heightUnit,
             fetchBodyWeights: fetchBodyWeights,
             saveDailyGoal: saveDailyGoal,
             saveBodyWeight: saveBodyWeight,
+            saveBodyWeightUnit: saveBodyWeightUnit,
+            saveHeightUnit: saveHeightUnit,
             alwaysLogsWeight: alwaysLogsWeight,
             highlightsMuscleFocus: highlightsMuscleFocus,
-            now: now
+            now: now,
+            onUnitChanged: { unitRecorder.weight.append($0) },
+            onHeightUnitChanged: { unitRecorder.height.append($0) }
         ) { _ in }
     }
+}
+
+private final class UnitRecorder {
+
+    // MARK: - Properties
+
+    var weight: [BodyWeightUnit] = []
+    var height: [HeightUnit] = []
 }

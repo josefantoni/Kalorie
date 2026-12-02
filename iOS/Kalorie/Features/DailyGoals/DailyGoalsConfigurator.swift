@@ -26,26 +26,41 @@ struct DailyGoalsConfigurator {
     func createView(
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
+        heightUnit: HeightUnit,
         presentation: DailyGoalsPresentation = .pushed,
         highlightsMuscleFocus: Bool = false,
+        onUnitChanged: @escaping (BodyWeightUnit) -> Void = { _ in },
+        onHeightUnitChanged: @escaping (HeightUnit) -> Void = { _ in },
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsView {
         DailyGoalsView(
             presentation: presentation,
-            viewModel: createViewModel(history: history, unit: unit, highlightsMuscleFocus: highlightsMuscleFocus, onChanged: onChanged)
+            viewModel: createViewModel(
+                history: history,
+                unit: unit,
+                heightUnit: heightUnit,
+                highlightsMuscleFocus: highlightsMuscleFocus,
+                onUnitChanged: onUnitChanged,
+                onHeightUnitChanged: onHeightUnitChanged,
+                onChanged: onChanged
+            )
         )
     }
 
     func createViewModel(
         history: DailyGoalHistory,
         unit: BodyWeightUnit,
+        heightUnit: HeightUnit,
         alwaysLogsWeight: Bool = false,
         highlightsMuscleFocus: Bool = false,
+        onUnitChanged: @escaping (BodyWeightUnit) -> Void = { _ in },
+        onHeightUnitChanged: @escaping (HeightUnit) -> Void = { _ in },
         onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsViewModel {
         DailyGoalsViewModel(
             history: history,
             unit: unit,
+            heightUnit: heightUnit,
             fetchBodyWeights: FetchBodyWeightsUseCase(dataProvider: dataProvider, authProvider: authProvider),
             saveDailyGoal: SaveDailyGoalUseCase(
                 fetchDailyGoals: FetchDailyGoalsUseCase(dataProvider: dataProvider, authProvider: authProvider),
@@ -53,8 +68,12 @@ struct DailyGoalsConfigurator {
                 authProvider: authProvider
             ),
             saveBodyWeight: SaveBodyWeightUseCase(dataProvider: dataProvider, authProvider: authProvider),
+            saveBodyWeightUnit: SaveBodyWeightUnitUseCase(dataProvider: dataProvider, authProvider: authProvider),
+            saveHeightUnit: SaveHeightUnitUseCase(dataProvider: dataProvider, authProvider: authProvider),
             alwaysLogsWeight: alwaysLogsWeight,
             highlightsMuscleFocus: highlightsMuscleFocus,
+            onUnitChanged: onUnitChanged,
+            onHeightUnitChanged: onHeightUnitChanged,
             onChanged: onChanged
         )
     }

@@ -34,6 +34,27 @@ enum BodyWeightUnit: String, Codable, CaseIterable {
     }
 }
 
+enum HeightUnit: String, Codable, CaseIterable {
+    case cm
+    case ft
+
+    // MARK: - Properties
+
+    var symbol: String { rawValue }
+
+    // MARK: - Functions
+
+    func label(cm: Int) -> String {
+        switch self {
+        case .cm:
+            return "\(cm) cm"
+        case .ft:
+            let totalInches = Int((Double(cm) / 2.54).rounded())
+            return "\(totalInches / 12)′ \(totalInches % 12)″"
+        }
+    }
+}
+
 struct BodyWeightDomain: Equatable {
 
     // MARK: - Properties
@@ -60,6 +81,7 @@ struct AppSettingsDomain: Equatable {
 
     var showBodyWeight: Bool
     var bodyWeightUnit: BodyWeightUnit
+    var heightUnit = HeightUnit.cm
     var showDailyGoal = true
     var showGoalPercent = true
     var showGoalBars = true

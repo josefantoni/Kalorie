@@ -499,6 +499,7 @@ enum L10n {
         static var sectionBodyWeight: String { String(localized: "settings_section_bodyWeight") }
         static var bodyWeightShow: String { String(localized: "settings_bodyWeight_show") }
         static var bodyWeightUnit: String { String(localized: "settings_bodyWeight_unit") }
+        static var heightUnit: String { String(localized: "settings_height_unit") }
         static var sectionDailyGoal: String { String(localized: "settings_section_dailyGoal") }
         static var dailyGoalShow: String { String(localized: "settings_dailyGoal_show") }
         static var goalPercentShow: String { String(format: String(localized: "settings_goalPercent_show")) }

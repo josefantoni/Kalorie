@@ -75,13 +75,16 @@ struct OnboardingView: View {
     OnboardingView(
         viewModel: OnboardingViewModel(
             context: OnboardingContext(history: .empty, appSettings: .defaults),
-            makeGoalsViewModel: { onChanged in
+            makeGoalsViewModel: { _, _, onChanged in
                 DailyGoalsViewModel(
                     history: .empty,
                     unit: .kg,
+                    heightUnit: .cm,
                     fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                     saveDailyGoal: SaveDailyGoalUseCaseFake(),
                     saveBodyWeight: SaveBodyWeightUseCaseFake(),
+                    saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                    saveHeightUnit: SaveHeightUnitUseCaseFake(),
                     onChanged: onChanged
                 )
             },

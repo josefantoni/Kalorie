@@ -31,12 +31,16 @@ final class OnboardingViewModel: ObservableObject {
     @Published private(set) var isSaving = false
     @Published var alertItem: AlertItem?
 
-    private(set) lazy var goalsViewModel = makeGoalsViewModel { [weak self] history in
+    private(set) lazy var goalsViewModel = makeGoalsViewModel({ [weak self] unit in
+        self?.appSettings.bodyWeightUnit = unit
+    }, { [weak self] unit in
+        self?.appSettings.heightUnit = unit
+    }, { [weak self] history in
         Task { await self?.onGoalSaved(history) }
-    }
+    })
 
     private var isGoalSaved = false
-    private let appSettings: AppSettingsDomain
+    private var appSettings: AppSettingsDomain
     private let saveOnboardingState: any SaveOnboardingStateUseCaseProtocol
     private let makeGoalsViewModel: MakeGoalsViewModel
     private let onGoalsChanged: (DailyGoalHistory) -> Void
@@ -45,6 +49,8 @@ final class OnboardingViewModel: ObservableObject {
     // MARK: - Types
 
     typealias MakeGoalsViewModel = (
+        _ onUnitChanged: @escaping (BodyWeightUnit) -> Void,
+        _ onHeightUnitChanged: @escaping (HeightUnit) -> Void,
         _ onChanged: @escaping (DailyGoalHistory) -> Void
     ) -> DailyGoalsViewModel
 

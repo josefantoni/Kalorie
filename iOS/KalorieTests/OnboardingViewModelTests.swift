@@ -248,13 +248,16 @@ final class OnboardingViewModelTests: XCTestCase {
         let recorder = OnboardingRecorder()
         let sut = OnboardingViewModel(
             context: OnboardingContext(history: .empty, appSettings: settings),
-            makeGoalsViewModel: { onChanged in
+            makeGoalsViewModel: { _, _, onChanged in
                 DailyGoalsViewModel(
                     history: .empty,
                     unit: settings.bodyWeightUnit,
+                    heightUnit: settings.heightUnit,
                     fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                     saveDailyGoal: saveDailyGoal,
                     saveBodyWeight: goalsSaveBodyWeight,
+                    saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                    saveHeightUnit: SaveHeightUnitUseCaseFake(),
                     onChanged: onChanged
                 )
             },

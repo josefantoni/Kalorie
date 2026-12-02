@@ -268,17 +268,33 @@ struct DailyGoalsView: View {
                 wheel: (options: viewModel.birthYears, label: { String($0) }),
                 onTap: viewModel.onBirthYearTapped
             )
-            wheelRow(
-                title: L10n.Goals.fieldHeight,
-                value: viewModel.heightCm.map { viewModel.heightLabel(cm: $0) },
-                isPresented: $viewModel.isHeightPickerVisible,
-                selection: Binding(
-                    get: { viewModel.heightCm ?? 178 },
-                    set: { viewModel.heightCm = $0 }
-                ),
-                wheel: (options: Array(GoalLimits.heightRangeCm), label: { viewModel.heightLabel(cm: $0) }),
-                onTap: viewModel.onHeightTapped
-            )
+            VStack(spacing: 12) {
+                wheelRow(
+                    title: L10n.Goals.fieldHeight,
+                    value: viewModel.heightCm.map { viewModel.heightLabel(cm: $0) },
+                    isPresented: $viewModel.isHeightPickerVisible,
+                    selection: Binding(
+                        get: { viewModel.heightWheelSelection(for: viewModel.heightCm ?? 178) },
+                        set: { viewModel.heightCm = $0 }
+                    ),
+                    wheel: (options: viewModel.heightWheelOptions, label: { viewModel.heightLabel(cm: $0) }),
+                    onTap: viewModel.onHeightTapped
+                )
+                unitPicker(
+                    title: L10n.Settings.heightUnit,
+                    selection: Binding(
+                        get: { viewModel.heightUnit },
+                        set: { viewModel.onHeightUnitSelected($0) }
+                    ),
+                    symbol: \.symbol
+                )
+            }
+            weightRow
+        }
+    }
+
+    private var weightRow: some View {
+        VStack(spacing: 12) {
             Button {
                 viewModel.onWeightTapped()
             } label: {
@@ -288,6 +304,7 @@ struct DailyGoalsView: View {
                     Spacer()
                     pickerValue(viewModel.weightKilograms.map { viewModel.unit.formatted(kilograms: $0) })
                 }
+                .contentShape(Rectangle())
             }
             .popover(isPresented: $viewModel.isWeightPickerVisible) {
                 WeightPickerView(
@@ -302,7 +319,28 @@ struct DailyGoalsView: View {
                 .dynamicTypeLimit()
                 .presentationCompactAdaptation(.popover)
             }
+            unitPicker(
+                title: L10n.Settings.bodyWeightUnit,
+                selection: Binding(
+                    get: { viewModel.unit },
+                    set: { viewModel.onUnitSelected($0) }
+                ),
+                symbol: \.symbol
+            )
         }
+    }
+
+    private func unitPicker<Unit: CaseIterable & Hashable>(
+        title: String,
+        selection: Binding<Unit>,
+        symbol: KeyPath<Unit, String>
+    ) -> some View where Unit.AllCases: RandomAccessCollection {
+        Picker(title, selection: selection) {
+            ForEach(Array(Unit.allCases), id: \.self) { unit in
+                Text(unit[keyPath: symbol]).tag(unit)
+            }
+        }
+        .pickerStyle(.segmented)
     }
 
     private var activitySection: some View {
@@ -508,6 +546,7 @@ struct DailyGoalsView: View {
                 Spacer()
                 pickerValue(value)
             }
+            .contentShape(Rectangle())
         }
         .popover(isPresented: isPresented) {
             Picker(title, selection: selection) {
@@ -751,9 +790,12 @@ extension GoalVariant {
             viewModel: DailyGoalsViewModel(
                 history: .empty,
                 unit: .kg,
+                heightUnit: .cm,
                 fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                 saveDailyGoal: SaveDailyGoalUseCaseFake(),
-                saveBodyWeight: SaveBodyWeightUseCaseFake()
+                saveBodyWeight: SaveBodyWeightUseCaseFake(),
+                saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                saveHeightUnit: SaveHeightUnitUseCaseFake()
             ) { _ in }
         )
     }
@@ -766,9 +808,12 @@ extension GoalVariant {
             viewModel: DailyGoalsViewModel(
                 history: .empty,
                 unit: .kg,
+                heightUnit: .cm,
                 fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                 saveDailyGoal: SaveDailyGoalUseCaseFake(),
-                saveBodyWeight: SaveBodyWeightUseCaseFake()
+                saveBodyWeight: SaveBodyWeightUseCaseFake(),
+                saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                saveHeightUnit: SaveHeightUnitUseCaseFake()
             ) { _ in }
         )
     }
@@ -781,9 +826,12 @@ extension GoalVariant {
             viewModel: DailyGoalsViewModel(
                 history: .empty,
                 unit: .kg,
+                heightUnit: .cm,
                 fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                 saveDailyGoal: SaveDailyGoalUseCaseFake(),
-                saveBodyWeight: SaveBodyWeightUseCaseFake()
+                saveBodyWeight: SaveBodyWeightUseCaseFake(),
+                saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                saveHeightUnit: SaveHeightUnitUseCaseFake()
             ) { _ in }
         )
     }
@@ -804,9 +852,12 @@ extension GoalVariant {
             viewModel: DailyGoalsViewModel(
                 history: DailyGoalHistory(entries: [goal]),
                 unit: .kg,
+                heightUnit: .cm,
                 fetchBodyWeights: FetchBodyWeightsUseCaseFake(),
                 saveDailyGoal: SaveDailyGoalUseCaseFake(),
-                saveBodyWeight: SaveBodyWeightUseCaseFake()
+                saveBodyWeight: SaveBodyWeightUseCaseFake(),
+                saveBodyWeightUnit: SaveBodyWeightUnitUseCaseFake(),
+                saveHeightUnit: SaveHeightUnitUseCaseFake()
             ) { _ in }
         )
     }
