@@ -6,12 +6,15 @@ import antoni.kalorie.core.models.AppSettingsDomain
 import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.DailyGoalDomain
 import antoni.kalorie.core.models.DailyGoalHistory
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.networking.FirestoreDataProviderFake
 import antoni.kalorie.core.usecases.FetchBodyWeightsUseCaseFake
+import antoni.kalorie.core.usecases.SaveBodyWeightUnitUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCaseFake
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveHeightUnitUseCaseFake
 import antoni.kalorie.core.usecases.SaveOnboardingStateUseCase
 import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseProtocol
 import antoni.kalorie.features.dailygoals.DailyGoalsViewModel
@@ -161,6 +164,20 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun unitsChangedOnTheGoalsScreen_reachTheFinishedSettings_soTheDashboardShowsThem() = runMainTest {
+        val (sut, recorder) = makeSUT()
+
+        sut.goalsViewModel.onUnitSelected(BodyWeightUnit.LB)
+        sut.goalsViewModel.onHeightUnitSelected(HeightUnit.FT)
+        runCurrent()
+        sut.onGoalSaved(DailyGoalHistory.empty)
+
+        val finished = recorder.finished.single()
+        assertEquals(BodyWeightUnit.LB, finished.bodyWeightUnit)
+        assertEquals(HeightUnit.FT, finished.heightUnit)
+    }
+
+    @Test
     fun stateWrite_sendsOnlyTheOnboardingState() = runTest {
         val dataProvider = FirestoreDataProviderFake()
         val (sut, _) = makeSUT(saveOnboardingState = SaveOnboardingStateUseCase(dataProvider, AuthProviderFake(userId = "user-1")))
@@ -268,13 +285,18 @@ class OnboardingViewModelTest {
         val recorder = OnboardingRecorder()
         val sut = OnboardingViewModel(
             context = OnboardingContext(DailyGoalHistory.empty, settings),
-            makeGoalsViewModel = { onChanged ->
+            makeGoalsViewModel = { onUnitChanged, onHeightUnitChanged, onChanged ->
                 DailyGoalsViewModel(
                     history = DailyGoalHistory.empty,
                     unit = settings.bodyWeightUnit,
+                    heightUnit = settings.heightUnit,
                     fetchBodyWeights = FetchBodyWeightsUseCaseFake(),
                     saveDailyGoal = saveDailyGoal,
                     saveBodyWeight = goalsSaveBodyWeight,
+                    saveBodyWeightUnit = SaveBodyWeightUnitUseCaseFake(),
+                    saveHeightUnit = SaveHeightUnitUseCaseFake(),
+                    onUnitChanged = onUnitChanged,
+                    onHeightUnitChanged = onHeightUnitChanged,
                     onChanged = onChanged,
                 )
             },

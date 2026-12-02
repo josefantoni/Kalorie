@@ -55,6 +55,33 @@ enum class BodyWeightUnit(val rawValue: String) {
     }
 }
 
+enum class HeightUnit(val rawValue: String) {
+    CM("cm"),
+    FT("ft"),
+    ;
+
+    // MARK: - Properties
+
+    val symbol: String get() = rawValue
+
+    // MARK: - Functions
+
+    fun label(cm: Int): String = when (this) {
+        CM -> "$cm cm"
+        FT -> {
+            val totalInches = Math.round(cm / CENTIMETRES_PER_INCH).toInt()
+            "${totalInches / INCHES_PER_FOOT}′ ${totalInches % INCHES_PER_FOOT}″"
+        }
+    }
+
+    companion object {
+        private const val CENTIMETRES_PER_INCH = 2.54
+        private const val INCHES_PER_FOOT = 12
+
+        fun fromRawValue(rawValue: String): HeightUnit? = entries.firstOrNull { it.rawValue == rawValue }
+    }
+}
+
 data class BodyWeightDomain(
     val dayKey: String,
     val kilograms: Double,
@@ -77,6 +104,7 @@ data class BodyWeightWindow(
 data class AppSettingsDomain(
     val showBodyWeight: Boolean,
     val bodyWeightUnit: BodyWeightUnit,
+    val heightUnit: HeightUnit = HeightUnit.CM,
     val showDailyGoal: Boolean = true,
     val showGoalPercent: Boolean = true,
     val showGoalBars: Boolean = true,

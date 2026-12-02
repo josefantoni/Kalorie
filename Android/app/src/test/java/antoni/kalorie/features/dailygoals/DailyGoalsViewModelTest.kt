@@ -10,13 +10,16 @@ import antoni.kalorie.core.models.GoalActivityLevel
 import antoni.kalorie.core.models.GoalEstimate
 import antoni.kalorie.core.models.GoalMacroMode
 import antoni.kalorie.core.models.GoalSex
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.usecases.FetchBodyWeightsUseCaseFake
 import antoni.kalorie.core.usecases.FetchBodyWeightsUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveBodyWeightUnitUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseFake
 import antoni.kalorie.core.usecases.SaveBodyWeightUseCaseProtocol
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCase
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCaseFake
 import antoni.kalorie.core.usecases.SaveDailyGoalUseCaseProtocol
+import antoni.kalorie.core.usecases.SaveHeightUnitUseCaseFake
 import antoni.kalorie.core.utils.Constants
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -1692,9 +1695,12 @@ class DailyGoalsViewModelTest {
     ): DailyGoalsViewModel = DailyGoalsViewModel(
         history = history,
         unit = unit,
+        heightUnit = HeightUnit.CM,
         fetchBodyWeights = fetchBodyWeights,
         saveDailyGoal = saveDailyGoal,
         saveBodyWeight = saveBodyWeight,
+        saveBodyWeightUnit = SaveBodyWeightUnitUseCaseFake(),
+        saveHeightUnit = SaveHeightUnitUseCaseFake(),
         alwaysLogsWeight = alwaysLogsWeight,
         highlightsMuscleFocus = highlightsMuscleFocus,
         now = now,

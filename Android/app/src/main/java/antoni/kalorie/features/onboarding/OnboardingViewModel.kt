@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import antoni.kalorie.R
 import antoni.kalorie.core.models.AppSettingsDomain
+import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.DailyGoalHistory
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.core.usecases.SaveOnboardingStateUseCaseProtocol
 import antoni.kalorie.core.utils.AlertItem
 import antoni.kalorie.core.utils.Constants
@@ -16,7 +18,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-typealias MakeGoalsViewModel = (onChanged: (DailyGoalHistory) -> Unit) -> DailyGoalsViewModel
+typealias MakeGoalsViewModel = (
+    onUnitChanged: (BodyWeightUnit) -> Unit,
+    onHeightUnitChanged: (HeightUnit) -> Unit,
+    onChanged: (DailyGoalHistory) -> Unit,
+) -> DailyGoalsViewModel
 
 enum class OnboardingScreen { WELCOME, BODY_DATA, GOAL }
 
@@ -43,10 +49,14 @@ class OnboardingViewModel(
     val isSaving: StateFlow<Boolean> = _isSaving
     val alertItem = MutableStateFlow<AlertItem?>(null)
     val goalsViewModel: DailyGoalsViewModel by lazy {
-        makeGoalsViewModel { history -> viewModelScope.launch { onGoalSaved(history) } }
+        makeGoalsViewModel(
+            { unit -> appSettings = appSettings.copy(bodyWeightUnit = unit) },
+            { unit -> appSettings = appSettings.copy(heightUnit = unit) },
+            { history -> viewModelScope.launch { onGoalSaved(history) } },
+        )
     }
 
-    private val appSettings = context.appSettings
+    private var appSettings = context.appSettings
     private var isGoalSaved = false
 
     // MARK: - Functions

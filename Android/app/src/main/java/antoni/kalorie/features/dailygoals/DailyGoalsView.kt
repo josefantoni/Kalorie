@@ -80,6 +80,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.AnnotatedString
@@ -113,11 +114,13 @@ import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
 import antoni.kalorie.core.extensions.KeyboardDoneContainer
 import antoni.kalorie.core.extensions.formattedGrams
+import antoni.kalorie.core.models.BodyWeightUnit
 import antoni.kalorie.core.models.GoalActivityLevel
 import antoni.kalorie.core.models.GoalLimits
 import antoni.kalorie.core.models.GoalMacroMode
 import antoni.kalorie.core.models.GoalSex
 import antoni.kalorie.core.models.GoalVariant
+import antoni.kalorie.core.models.HeightUnit
 import antoni.kalorie.features.dashboard.WeightPickerView
 import antoni.kalorie.features.onboarding.OnboardingSkipButton
 import antoni.kalorie.features.onboarding.OnboardingStepTitle
@@ -525,6 +528,8 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
     val birthYear by viewModel.birthYear.collectAsState()
     val heightCm by viewModel.heightCm.collectAsState()
     val weightKilograms by viewModel.weightKilograms.collectAsState()
+    val unit by viewModel.unit.collectAsState()
+    val heightUnit by viewModel.heightUnit.collectAsState()
     val isBirthYearPickerVisible by viewModel.isBirthYearPickerVisible.collectAsState()
     val isHeightPickerVisible by viewModel.isHeightPickerVisible.collectAsState()
     val isWeightPickerVisible by viewModel.isWeightPickerVisible.collectAsState()
@@ -545,7 +550,7 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
                     sex?.let { if (it == GoalSex.MALE) sexMale else sexFemale },
                     birthYear?.toString(),
                     heightCm?.let { viewModel.heightLabel(it) },
-                    weightKilograms?.let { viewModel.unit.formatted(it) },
+                    weightKilograms?.let { unit.formatted(it) },
                 ).joinToString(" · ")
                 SummaryRow(summary, onClick = viewModel::onBodyDataToggled)
             } else {
@@ -582,34 +587,50 @@ private fun BodyDataSection(viewModel: DailyGoalsViewModel, isCollapsible: Boole
                     )
                 }
                 SectionCardDivider()
-                WheelRow(
-                    title = stringResource(R.string.goals_field_height),
-                    value = heightCm?.let { viewModel.heightLabel(it) },
-                    isVisible = isHeightPickerVisible,
-                    onTap = viewModel::onHeightTapped,
-                    onDismiss = { viewModel.isHeightPickerVisible.value = false },
+                RowWithUnitSwitch(
+                    units = HeightUnit.entries,
+                    selected = heightUnit,
+                    symbol = HeightUnit::symbol,
+                    switchLabel = stringResource(R.string.settings_height_unit),
+                    onSelect = viewModel::onHeightUnitSelected,
                 ) {
-                    val heights = remember { GoalLimits.heightRangeCm.toList() }
-                    WheelPicker(
-                        options = heights,
-                        selection = heightCm ?: DEFAULT_PICKER_HEIGHT_CM,
-                        label = { viewModel.heightLabel(it) },
-                        onSelect = viewModel::onHeightChanged,
-                    )
+                    WheelRow(
+                        title = stringResource(R.string.goals_field_height),
+                        value = heightCm?.let { heightUnit.label(it) },
+                        isVisible = isHeightPickerVisible,
+                        onTap = viewModel::onHeightTapped,
+                        onDismiss = { viewModel.isHeightPickerVisible.value = false },
+                    ) {
+                        val heights = remember(heightUnit) { viewModel.heightWheelOptions }
+                        WheelPicker(
+                            options = heights,
+                            selection = viewModel.heightWheelSelection(heightCm ?: DEFAULT_PICKER_HEIGHT_CM),
+                            label = { heightUnit.label(it) },
+                            onSelect = viewModel::onHeightChanged,
+                        )
+                    }
                 }
                 SectionCardDivider()
-                WheelRow(
-                    title = stringResource(R.string.goals_field_weight),
-                    value = weightKilograms?.let { viewModel.unit.formatted(it) },
-                    isVisible = isWeightPickerVisible,
-                    onTap = viewModel::onWeightTapped,
-                    onDismiss = { viewModel.isWeightPickerVisible.value = false },
+                RowWithUnitSwitch(
+                    units = BodyWeightUnit.entries,
+                    selected = unit,
+                    symbol = BodyWeightUnit::symbol,
+                    switchLabel = stringResource(R.string.settings_bodyWeight_unit),
+                    onSelect = viewModel::onUnitSelected,
                 ) {
-                    WeightPickerView(
-                        kilograms = weightKilograms ?: antoni.kalorie.core.utils.Constants.BodyWeight.DEFAULT_KILOGRAMS,
-                        unit = viewModel.unit,
-                        onKilogramsChange = viewModel::onWeightChanged,
-                    )
+                    WheelRow(
+                        title = stringResource(R.string.goals_field_weight),
+                        value = weightKilograms?.let { unit.formatted(it) },
+                        isVisible = isWeightPickerVisible,
+                        onTap = viewModel::onWeightTapped,
+                        onDismiss = { viewModel.isWeightPickerVisible.value = false },
+                    ) {
+                        WeightPickerView(
+                            kilograms = weightKilograms ?: antoni.kalorie.core.utils.Constants.BodyWeight.DEFAULT_KILOGRAMS,
+                            unit = unit,
+                            onKilogramsChange = viewModel::onWeightChanged,
+                        )
+                    }
                 }
             }
         }
@@ -811,6 +832,35 @@ private fun MacroRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(18.dp),
         )
+    }
+}
+
+@Composable
+private fun <T> RowWithUnitSwitch(
+    units: List<T>,
+    selected: T,
+    symbol: (T) -> String,
+    switchLabel: String,
+    onSelect: (T) -> Unit,
+    row: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        row()
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { contentDescription = switchLabel },
+        ) {
+            units.forEachIndexed { index, unit ->
+                SegmentedButton(
+                    selected = selected == unit,
+                    onClick = { onSelect(unit) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = units.size),
+                    colors = appSegmentedButtonColors(),
+                    icon = {},
+                ) {
+                    Text(symbol(unit))
+                }
+            }
+        }
     }
 }
 
