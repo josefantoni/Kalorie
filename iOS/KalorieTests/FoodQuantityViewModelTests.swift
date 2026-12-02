@@ -500,7 +500,7 @@ final class FoodQuantityViewModelTests: XCTestCase {
     @MainActor
     func test_onAppear_whenSelectedDateIsEarlierToday_refreshesItToNowAndUpdatesTheMealTypeDefault() async {
         let cal = Calendar.current
-        let staleTime = cal.date(byAdding: .hour, value: -6, to: .now) ?? .now
+        let staleTime = cal.startOfDay(for: .now)
         let spy = SaveFoodConsumedUseCaseSpy()
         let sut = makeSUT(saveFoodConsumed: spy, selectedDate: staleTime)
 
@@ -519,7 +519,7 @@ final class FoodQuantityViewModelTests: XCTestCase {
     @MainActor
     func test_onAppear_whenUserAlreadyPickedAMealType_doesNotOverrideItWhileRefreshingTheDate() async {
         let cal = Calendar.current
-        let staleTime = cal.date(byAdding: .hour, value: -6, to: .now) ?? .now
+        let staleTime = cal.startOfDay(for: .now)
         let sut = makeSUT(selectedDate: staleTime, mealTypes: [makeMealType(id: "dinner", hour: 18, endHour: 21)])
         sut.onMealTypeSelected("dinner")
 
