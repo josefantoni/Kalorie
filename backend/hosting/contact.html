@@ -49,6 +49,9 @@
   .icon-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
   .burger { width: 40px; padding: 0; justify-content: center; }
   .burger svg { width: 20px; height: 20px; }
+  .social { border-color: #0866FF; background: #0866FF; color: #fff; text-decoration: none; }
+  .social:hover { background: #0759E0; }
+  .social svg { width: 20px; height: 20px; }
 
   .panel {
     position: absolute; right: 0; top: calc(100% + .45rem);
@@ -92,7 +95,7 @@
   .copy { height: 40px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: #FCE8A6; color: var(--ink); font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; }
   .copy:hover { background: #f8dc80; }
 </style>
-<noscript><style>.controls { display: none; }</style></noscript>
+<noscript><style>.controls .dropdown { display: none; }</style></noscript>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -102,6 +105,7 @@
 </svg>
 
 <div class="controls">
+    <a class="icon-btn social" href="https://www.facebook.com/kalorie.official/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v7h4v-7h3l.5-4h-3.5V8.8c0-.5.3-.8.5-.8z"/></svg>Facebook</a>
     <div class="dropdown">
       <button class="icon-btn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="lang-panel" aria-label="Jazyk / Language">
         <svg class="flag" id="lang-flag" aria-hidden="true"><use href="#flag-cs"/></svg>
