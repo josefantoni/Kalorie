@@ -2113,7 +2113,9 @@ outcomes, all from [ADR 0006](adr/0006-google-sign-in-identity-collisions.md):
   normal case on a second device). Handled by migrating, below. The abandoned anonymous account
   cannot be deleted from the client, so the migration writes a `mergedAnonymousAccounts/{sourceUid}`
   marker under the *target* user, the only one it can still write to after signing in.
-  `scripts/cleanup-merged-anonymous-accounts.js` deletes the marked accounts (dry run by default).
+  `scripts/cleanup-merged-anonymous-accounts.js` deletes the marked accounts (dry run by default), wiping their data the way
+  an account deletion does (§ 6.3): submissions and `submissionPhotos` are deleted, `foodItemReports` and `photoSuggestions`
+  are anonymised and the suggested photo files stay.
 - **`emailAlreadyInUse`** — the credential's e-mail belongs to an account reached through the
   *other* provider. `LinkOrMergeCredentialUseCase` throws
   `LinkOrMergeCredentialError.accountExistsWithAnotherProvider`, which `AccountViewModel` catches
