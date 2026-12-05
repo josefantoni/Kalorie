@@ -51,16 +51,23 @@ async function main() {
 
     const submissions = await db.collection('foodItemSubmissions').where('submitted_by', '==', sourceUid).get();
     const reports = await db.collection('foodItemReports').where('reported_by', '==', sourceUid).get();
+    const suggestions = await db.collection('photoSuggestions').where('suggested_by', '==', sourceUid).get();
     const [photos] = await bucket.getFiles({ prefix: `submissionPhotos/${sourceUid}/` });
 
     console.log(
       `${args.apply ? 'DELETE' : 'WOULD DELETE'} ${sourceUid} (merged into ${targetUid}${source ? '' : ', auth account already gone'}), ` +
-      `${submissions.size} submission(s), ${reports.size} report(s), ${photos.length} photo(s)`
+      `${submissions.size} submission(s), ${photos.length} photo(s), ` +
+      `anonymising ${reports.size} report(s), ${suggestions.size} photo suggestion(s)`
     );
     if (!args.apply) continue;
 
+    for (const doc of reports.docs) {
+      await doc.ref.update({ reported_by: admin.firestore.FieldValue.delete(), author_deleted: true });
+    }
+    for (const doc of suggestions.docs) {
+      await doc.ref.update({ suggested_by: admin.firestore.FieldValue.delete(), author_deleted: true });
+    }
     for (const doc of submissions.docs) await doc.ref.delete();
-    for (const doc of reports.docs) await doc.ref.delete();
     for (const photo of photos) await photo.delete();
     await db.recursiveDelete(db.doc(`users/${sourceUid}`));
     if (source) await admin.auth().deleteUser(sourceUid);
