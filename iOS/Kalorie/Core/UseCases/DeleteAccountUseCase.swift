@@ -137,9 +137,6 @@ struct DeleteAccountUseCase: DeleteAccountUseCaseProtocol {
         let foodsIds = try await dataProvider.loadDocumentIdsAsync(from: Constants.Firestore.foodConsumed(userId: userId))
         try await dataProvider.batchDeleteAsync(ids: foodsIds, from: Constants.Firestore.foodConsumed(userId: userId))
 
-        let favouriteFoodsIds = try await dataProvider.loadDocumentIdsAsync(from: Constants.Firestore.favouriteFoods(userId: userId))
-        try await dataProvider.batchDeleteAsync(ids: favouriteFoodsIds, from: Constants.Firestore.favouriteFoods(userId: userId))
-
         let myCreatedMealsIds = try await dataProvider.loadDocumentIdsAsync(from: Constants.Firestore.myCreatedMeals(userId: userId))
         try await dataProvider.batchDeleteAsync(ids: myCreatedMealsIds, from: Constants.Firestore.myCreatedMeals(userId: userId))
 

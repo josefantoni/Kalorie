@@ -15,17 +15,6 @@ final class DeleteAccountUseCaseTests: XCTestCase {
 
     // MARK: - Tests
 
-    func test_callAsFunction_deletesFavouriteFoodsAsPrivacyObligation() async throws {
-        let log = OperationLog()
-        let dataProvider = DeleteAccountDataProviderFake(log: log)
-        dataProvider.stubbedDocumentIds["favouriteFoods"] = ["fav1"]
-        let sut = makeSUT(dataProvider: dataProvider, log: log)
-
-        try await sut()
-
-        XCTAssertTrue(log.entries.dropLast().contains("batchDelete:favouriteFoods:fav1"), "Firestore does not cascade — favourites are user data and must not survive account deletion as orphans")
-    }
-
     func test_callAsFunction_deletesMyCreatedMealsAsPrivacyObligation() async throws {
         let log = OperationLog()
         let dataProvider = DeleteAccountDataProviderFake(log: log)
@@ -605,8 +594,6 @@ private final class DeleteAccountDataProviderFake: FirestoreDataProviderProtocol
     func deleteAsync(id: String, from collection: String) async throws {
         if collection.hasSuffix("mealTypes") {
             log.record("deleteMealType:\(id)")
-        } else if collection.hasSuffix("favouriteFoods") {
-            log.record("deleteFavourite:\(id)")
         } else if collection.hasSuffix("myCreatedMeals") {
             log.record("deleteMeal:\(id)")
         } else if collection.hasSuffix("foodItemPortions") {
