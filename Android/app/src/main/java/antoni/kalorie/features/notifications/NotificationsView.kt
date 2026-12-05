@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.outlined.Notifications
@@ -53,9 +55,11 @@ import antoni.kalorie.components.EmptyState
 import antoni.kalorie.components.LazySectionStack
 import antoni.kalorie.components.LoaderIndicator
 import antoni.kalorie.components.PromptAlert
+import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.RevealingSwipeToDeleteRow
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
+import antoni.kalorie.components.SectionRowMinHeight
 import antoni.kalorie.components.SheetSystemBarsAppearance
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
@@ -190,6 +194,7 @@ private fun NotificationsContent(
     val state by viewModel.state.collectAsState()
     val rows by viewModel.rows.collectAsState()
     val alertItem by viewModel.alertItem.collectAsState()
+    val isHideConfirmationVisible by viewModel.isHideConfirmationVisible.collectAsState()
     val scope = rememberCoroutineScope()
     var openSwipeRowId by remember { mutableStateOf<String?>(null) }
 
@@ -234,7 +239,7 @@ private fun NotificationsContent(
                                             id = row.id,
                                             openRowId = openSwipeRowId,
                                             onOpenRowChange = { openSwipeRowId = it },
-                                            onDeleteRequested = { scope.launch { viewModel.onHideTapped(row.id) } },
+                                            onDeleteRequested = { viewModel.onHideRequested(row.id) },
                                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                         ) {
                                             NotificationRowView(row = row, onClick = onClick)
@@ -255,6 +260,20 @@ private fun NotificationsContent(
                 }
             }
         }
+    }
+
+    if (isHideConfirmationVisible) {
+        PromptAlert(
+            icon = Icons.Filled.Delete,
+            title = stringResource(R.string.notifications_user_hide_confirm_title),
+            primary = PromptCardAction(stringResource(R.string.common_button_yes), isDestructive = true) {
+                viewModel.isHideConfirmationVisible.value = false
+                scope.launch { viewModel.onHideConfirmed() }
+            },
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
+                viewModel.isHideConfirmationVisible.value = false
+            },
+        )
     }
 
     alertItem?.let { item ->
@@ -288,6 +307,7 @@ private fun NotificationRowView(row: NotificationRow, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .heightIn(min = SectionRowMinHeight)
             .padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -302,7 +322,7 @@ private fun NotificationRowView(row: NotificationRow, onClick: () -> Unit) {
                 }
             },
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
