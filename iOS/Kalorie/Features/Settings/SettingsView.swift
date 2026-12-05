@@ -76,6 +76,7 @@ struct SettingsView: View {
                                         Image(systemName: BaseImageName.trash.rawValue)
                                     }
                                 }
+                                .moveDisabled(editMode == .inactive)
                         }
                         .onMove { from, to in
                             viewModel.onMove(from: from, to: to)
