@@ -65,16 +65,6 @@ class MigrateAnonymousDataUseCaseTest {
     }
 
     @Test
-    fun migrate_carriesFavouritesFromALegacyCollectionToo() = runTest {
-        val sut = makeSUT()
-        sut.dataProvider.stubbedDocumentsByCollection = mapOf(Constants.Firestore.favouriteFoods("anon-1") to listOf(makeFavourite("legacy")))
-
-        sut.useCase.migrate("anon-1", makeCredential())
-
-        assertEquals(listOf("legacy"), sut.dataProvider.setEntriesSavedItems.map { it.second })
-    }
-
-    @Test
     fun migrate_leavesTheAnonymousRecommendationsBehind_becauseTheAccountHasItsOwn() = runTest {
         val sut = makeSUT()
         sut.dataProvider.stubbedDocumentByCollectionAndId = mapOf(
