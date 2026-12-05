@@ -17,6 +17,7 @@ struct PromptCard: View {
     var input: Input?
     let actionTitle: String
     var isActionDestructive = false
+    var isActionDestructiveSecondary = false
     var actionDelay: Duration?
     var secondaryAction: SecondaryAction?
     var close: Close?
@@ -96,17 +97,15 @@ struct PromptCard: View {
 
     // MARK: - Functions
 
-    private var actions: some View {
-        // Labels too long to sit side by side are stacked, with the main button last as in the row.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
+    @ViewBuilder private var actions: some View {
+        if secondaryAction != nil {
+            // Both buttons share one width: side by side when the longer label fits in half the row, else stacked.
+            EqualWidthActionsLayout(spacing: 8) {
                 secondaryButton
                 action
             }
-            VStack(spacing: 8) {
-                secondaryButton
-                action
-            }
+        } else {
+            action
         }
     }
 
@@ -124,19 +123,35 @@ struct PromptCard: View {
                     .fontWeight(.bold)
                     .foregroundStyle(secondaryAction.isDestructive ? Color.error : Color.primary)
                     .padding(.horizontal, 12)
-                    .frame(minHeight: actionHeight)
+                    .frame(maxWidth: .infinity, minHeight: actionHeight)
             }
             .buttonStyle(.glass)
         }
     }
 
-    private var action: some View {
+    @ViewBuilder private var action: some View {
+        if isActionDestructiveSecondary {
+            Button(action: onAction) {
+                Text(actionTitle)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Color.error)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: secondaryAction == nil ? nil : .infinity, minHeight: actionHeight)
+            }
+            .buttonStyle(.glass)
+            .disabled(!(input?.isSubmittable ?? true))
+        } else {
+            filledAction
+        }
+    }
+
+    private var filledAction: some View {
         Button(action: onAction) {
             Text(actionTitle)
                 .fontWeight(.bold)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
-                .frame(minHeight: actionHeight)
+                .frame(maxWidth: secondaryAction == nil ? nil : .infinity, minHeight: actionHeight)
         }
         .buttonStyle(.glass(.regular.tint(isActionDestructive ? Color.error : Color.accentColor)))
         .disabled(!(input?.isSubmittable ?? true))
@@ -207,6 +222,60 @@ private extension View {
         opacity(isDelayed ? 0 : 1)
             .disabled(isDelayed)
             .accessibilityHidden(isDelayed)
+    }
+}
+
+// MARK: - EqualWidthActionsLayout
+
+private struct EqualWidthActionsLayout: Layout {
+
+    // MARK: - Properties
+
+    let spacing: CGFloat
+
+    // MARK: - Functions
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? idealWidth(subviews)
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: itemWidth(in: width, subviews), height: nil)).height }
+        if isSideBySide(in: width, subviews) {
+            return CGSize(width: width, height: heights.max() ?? 0)
+        }
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = itemWidth(in: bounds.width, subviews)
+        let isSideBySide = isSideBySide(in: bounds.width, subviews)
+        var originX = bounds.minX
+        var originY = bounds.minY
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            subview.place(at: CGPoint(x: originX, y: originY), proposal: ProposedViewSize(width: width, height: size.height))
+            if isSideBySide {
+                originX += width + spacing
+            } else {
+                originY += size.height + spacing
+            }
+        }
+    }
+
+    private func longestIdealWidth(_ subviews: Subviews) -> CGFloat {
+        subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    }
+
+    private func idealWidth(_ subviews: Subviews) -> CGFloat {
+        longestIdealWidth(subviews) * CGFloat(subviews.count) + spacing * CGFloat(max(subviews.count - 1, 0))
+    }
+
+    private func isSideBySide(in width: CGFloat, _ subviews: Subviews) -> Bool {
+        idealWidth(subviews) <= width
+    }
+
+    private func itemWidth(in width: CGFloat, _ subviews: Subviews) -> CGFloat {
+        guard isSideBySide(in: width, subviews) else { return width }
+        let count = CGFloat(max(subviews.count, 1))
+        return (width - spacing * (count - 1)) / count
     }
 }
 

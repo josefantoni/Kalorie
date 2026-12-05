@@ -74,7 +74,7 @@ struct ModerationReviewView: View {
                     placeholder: L10n.Moderation.rejectReasonPlaceholder,
                     text: $viewModel.rejectReason
                 ),
-                primary: PromptAlert.Action(title: L10n.Moderation.buttonReject, isDestructive: true) {
+                primary: PromptAlert.Action(title: L10n.Moderation.buttonReject, isDestructiveSecondary: true) {
                     Task { await viewModel.onRejectConfirmed() }
                 },
                 cancel: PromptAlert.Cancel()

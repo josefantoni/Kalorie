@@ -125,7 +125,7 @@ struct AccountView: View {
                 PromptAlert(
                     iconName: .question,
                     title: L10n.Account.alertSignOutConfirmTitle,
-                    primary: PromptAlert.Action(title: L10n.Account.buttonSignOut, isDestructive: true) {
+                    primary: PromptAlert.Action(title: L10n.Account.buttonSignOut, isDestructiveSecondary: true) {
                         viewModel.onSignOutTapped()
                     },
                     cancel: PromptAlert.Cancel()

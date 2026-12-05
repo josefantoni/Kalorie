@@ -80,7 +80,7 @@ struct UserNotificationDetailView: View {
             PromptAlert(
                 iconName: .question,
                 title: L10n.Notifications.userWithdrawConfirmTitle,
-                primary: PromptAlert.Action(title: L10n.Notifications.userWithdrawButton, isDestructive: true) {
+                primary: PromptAlert.Action(title: L10n.Notifications.userWithdrawButton, isDestructiveSecondary: true) {
                     Task { await withdraw() }
                 },
                 cancel: PromptAlert.Cancel()

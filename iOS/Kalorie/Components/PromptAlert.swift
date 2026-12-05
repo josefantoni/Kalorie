@@ -12,6 +12,7 @@ struct PromptAlert {
     struct Action {
         let title: String
         var isDestructive = false
+        var isDestructiveSecondary = false
         var handler: () -> Void = {}
     }
 
@@ -57,7 +58,11 @@ struct PromptAlert {
 
     func performing(_ completion: @escaping () -> Void) -> PromptAlert {
         func wrapped(_ action: Action) -> Action {
-            Action(title: action.title, isDestructive: action.isDestructive) {
+            Action(
+                title: action.title,
+                isDestructive: action.isDestructive,
+                isDestructiveSecondary: action.isDestructiveSecondary
+            ) {
                 completion()
                 action.handler()
             }
@@ -320,6 +325,7 @@ private struct PromptAlertCard: View {
             input: alert.input,
             actionTitle: alert.primary.title,
             isActionDestructive: alert.primary.isDestructive,
+            isActionDestructiveSecondary: alert.primary.isDestructiveSecondary,
             actionDelay: isDelayed ? DelayedActionPromptViewModel.buttonDelay : nil,
             secondaryAction: alert.secondary.map {
                 PromptCard.SecondaryAction(title: $0.title, isDestructive: $0.isDestructive, handler: $0.handler)
@@ -400,6 +406,53 @@ private struct PromptAlertCard: View {
             title: "Unsaved changes",
             primary: PromptAlert.Action(title: "Keep editing"),
             secondary: PromptAlert.Action(title: "Discard", isDestructive: true)
+        )
+    )
+}
+
+#Preview("Red text, one button") {
+    PromptAlertView(
+        alert: PromptAlert(
+            iconName: .question,
+            title: L10n.Account.alertSignOutConfirmTitle,
+            primary: PromptAlert.Action(title: L10n.Account.buttonSignOut, isDestructiveSecondary: true),
+            cancel: PromptAlert.Cancel()
+        )
+    )
+}
+
+#Preview("Red text, two buttons") {
+    PromptAlertView(
+        alert: PromptAlert(
+            iconName: .question,
+            title: L10n.Account.alertSignOutConfirmTitle,
+            message: "You can sign in again at any time.",
+            primary: PromptAlert.Action(title: L10n.Account.buttonSignOut, isDestructiveSecondary: true),
+            secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
+        )
+    )
+}
+
+#Preview("Red text, stacked buttons") {
+    PromptAlertView(
+        alert: PromptAlert(
+            iconName: .question,
+            title: "Labels too long for one row",
+            primary: PromptAlert.Action(title: "Yes, discard everything I have", isDestructiveSecondary: true),
+            secondary: PromptAlert.Action(title: "No, keep what I have now")
+        )
+    )
+}
+
+#Preview("Red text input") {
+    @Previewable @State var text = "The photo does not match the label."
+    PromptAlertView(
+        alert: PromptAlert(
+            iconName: .reject,
+            title: L10n.Moderation.buttonReject,
+            input: PromptCard.Input(placeholder: L10n.Moderation.rejectReasonPlaceholder, text: $text),
+            primary: PromptAlert.Action(title: L10n.Moderation.buttonReject, isDestructiveSecondary: true),
+            cancel: PromptAlert.Cancel()
         )
     )
 }
