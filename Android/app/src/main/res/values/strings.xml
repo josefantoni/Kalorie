@@ -366,6 +366,7 @@
     <string name="notifications_kind_submission">New product</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_user_hide">Delete</string>
+    <string name="notifications_user_hide_confirm_title">Delete this notification?</string>
     <string name="notifications_user_kind_photo">Food photo</string>
     <string name="notifications_user_kind_report">Food report</string>
     <string name="notifications_user_photo_message">I will look at your photo as soon as I can. I will let you know here once I have dealt with it.</string>
