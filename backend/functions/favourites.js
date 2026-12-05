@@ -46,24 +46,6 @@ async function seedRecommended(db, uid) {
   }
 }
 
-async function mirrorLegacyFavourite(db, FieldValue, uid, id, after) {
-  const ref = db.doc(favouritesPath(uid));
-  if (after) {
-    await ref.set({ entries: { [id]: { ...after, id } } }, { merge: true });
-    return;
-  }
-  await db.runTransaction(async (transaction) => {
-    const doc = await transaction.get(ref);
-    const entry = doc.exists ? doc.get(`entries.${id}`) : undefined;
-    if (!entry) return;
-    if (entry.recommended_order === undefined) {
-      transaction.update(ref, { [`entries.${id}`]: FieldValue.delete() });
-    } else {
-      transaction.update(ref, { [`entries.${id}.favourited_at`]: FieldValue.delete() });
-    }
-  });
-}
-
 async function deleteFavourites(db, uid) {
   try {
     await db.doc(favouritesPath(uid)).delete();
@@ -89,7 +71,6 @@ module.exports = {
   catalogueSnapshot,
   recommendedEntries,
   seedRecommended,
-  mirrorLegacyFavourite,
   deleteFavourites,
   mergedEntries,
   favouritesPath,
