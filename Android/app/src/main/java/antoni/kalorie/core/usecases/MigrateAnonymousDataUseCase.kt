@@ -110,15 +110,12 @@ class MigrateAnonymousDataUseCase(
         snapshotStore.delete()
     }
 
-    private suspend fun loadFavourites(userId: String): List<FavouriteFoodDTO> = coroutineScope {
-        val legacy = async { dataProvider.loadAsync<FavouriteFoodDTO>(from = Constants.Firestore.favouriteFoods(userId)) }
-        val document = async {
-            dataProvider.loadAsync<FavouritesDocumentDTO>(id = Constants.Firestore.FAVOURITES_DOCUMENT_ID, from = Constants.Firestore.stats(userId))
-        }
-        val entries = document.await()?.decodedEntries().orEmpty()
-        val legacyOnly = legacy.await().filter { it.id !in entries }
-        (entries.values + legacyOnly).filter { it.favouritedAt != null }
-    }
+    private suspend fun loadFavourites(userId: String): List<FavouriteFoodDTO> = dataProvider
+        .loadAsync<FavouritesDocumentDTO>(id = Constants.Firestore.FAVOURITES_DOCUMENT_ID, from = Constants.Firestore.stats(userId))
+        ?.decodedEntries()
+        .orEmpty()
+        .values
+        .filter { it.favouritedAt != null }
 
     private suspend fun writeFavourites(snapshot: PendingMergeSnapshot, userId: String) {
         val favourites = snapshot.favouriteFoods.filter { it.favouritedAt != null }

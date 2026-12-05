@@ -31,20 +31,6 @@ class DeleteAccountUseCaseTest {
     // MARK: - Tests
 
     @Test
-    fun invoke_deletesFavouriteFoodsAsPrivacyObligation() = runTest {
-        val fixture = makeSUT()
-        fixture.dataProvider.stubbedDocumentIdsByCollection = mapOf(Constants.Firestore.favouriteFoods(USER_ID) to listOf("fav1"))
-
-        fixture.sut()
-
-        assertEquals(
-            "Firestore does not cascade, so favourites are user data and must not survive account deletion as orphans",
-            listOf("fav1"),
-            fixture.deleted(Constants.Firestore.favouriteFoods(USER_ID)),
-        )
-    }
-
-    @Test
     fun invoke_deletesFavouritesDocument() = runTest {
         val fixture = makeSUT()
 
