@@ -48,13 +48,13 @@ struct RevealingSwipeToDeleteRow<Content: View>: View {
                     .foregroundStyle(.white)
                     .frame(width: max(actionWidth, -offset))
                     .frame(maxHeight: .infinity)
-                    .background(Color.error)
+                    .background(Color.error, in: .rect(cornerRadius: 24))
             }
             .opacity(offset < 0 ? 1 : 0)
             .accessibilityHidden(true)
 
             content
-                .background(Color(.secondarySystemGroupedBackground))
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: offset < 0 ? 24 : 0))
                 .offset(x: offset)
                 .accessibilityAction(named: L10n.Common.buttonDelete) {
                     onDelete()

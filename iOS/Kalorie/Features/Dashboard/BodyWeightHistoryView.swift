@@ -66,7 +66,8 @@ struct BodyWeightHistoryView: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 24))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .padding([.horizontal, .bottom])
         .padding(.top, Constants.Layout.topContentSpacing)

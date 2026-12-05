@@ -41,25 +41,31 @@ struct UserNotificationDetailView: View {
                         .fontWeight(.medium)
                         .foregroundStyle(statusColor)
                 }
+                .minimumRowHeight()
                 if notification.status == .pending {
                     Text(notification.kind.message)
+                        .minimumRowHeight()
                 }
                 Text(L10n.Notifications.userSentAt(notification.createdAt.formatted(date: .abbreviated, time: .shortened)))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .minimumRowHeight()
             }
             if let reason = notification.reason {
                 Section(header: Text(L10n.Notifications.userReasonTitle)) {
                     Text(reason)
+                        .minimumRowHeight()
                 }
             }
             if notification.status != .pending, let response = notification.response {
                 Section(header: Text(L10n.Notifications.userResponseTitle)) {
                     Text(response)
+                        .minimumRowHeight()
                     if let resolvedAt = notification.resolvedAt {
                         Text(L10n.Notifications.userResolvedAt(resolvedAt.formatted(date: .abbreviated, time: .shortened)))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .minimumRowHeight()
                     }
                 }
             }
@@ -110,6 +116,14 @@ struct UserNotificationDetailView: View {
         case .failed:
             isWithdrawErrorVisible = true
         }
+    }
+}
+
+private extension View {
+    func minimumRowHeight() -> some View {
+        padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: Constants.Layout.notificationRowMinHeight, alignment: .leading)
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
     }
 }
 

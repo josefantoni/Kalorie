@@ -12,6 +12,7 @@ enum Constants {
     enum Layout {
         static let topContentSpacing: CGFloat = 8
         static let hintCardSpacing: CGFloat = 16
+        static let notificationRowMinHeight: CGFloat = 56
         static let statusScreenCenterFraction: CGFloat = 0.48
         static let statusFreeAreaFraction: CGFloat = 0.6
         static let statusMinGap: CGFloat = 16
