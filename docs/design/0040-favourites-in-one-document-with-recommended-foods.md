@@ -1,6 +1,6 @@
 # Design: Favourites in one document, with recommended foods
 
-- **Status:** Draft
+- **Status:** Implemented in `7651da18`, `e2a7c192` and `e74612e3`
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-12-02
 

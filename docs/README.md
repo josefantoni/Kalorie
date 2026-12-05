@@ -265,7 +265,7 @@ understanding why.
 | [0029](design/0029-catalogue-contribution-hint.md) | Catalogue contribution hint | Implemented, superseded in part by ADR 0050, partly outdated | Cross-platform, iOS, Android |
 | [0030](design/0030-daily-goals.md) | Daily goals | Implemented, partly outdated | Cross-platform |
 | [0031](design/0031-community-product-photos-and-notification-bell.md) | Community product photos and the notification bell | Implemented, superseded in part by design 0033 and ADR 0049 | Backend, Cross-platform, iOS, Android |
-| [0032](design/0032-propagating-catalogue-changes.md) | Propagating catalogue name and photo changes into users' copies | Implemented, superseded in part by design 0034 | Backend |
+| [0032](design/0032-propagating-catalogue-changes.md) | Propagating catalogue name and photo changes into users' copies | Implemented, superseded in part by designs 0034 and 0040 | Backend |
 | [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Implemented | Backend, Cross-platform, iOS, Android |
 | [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Implemented, partly outdated | Backend, Cross-platform, iOS, Android |
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Implemented, superseded in part by ADR 0050 | Cross-platform, iOS, Android |
@@ -273,7 +273,7 @@ understanding why.
 | [0037](design/0037-default-macro-split-by-weight-and-activity.md) | Default macro split by weight and activity | Implemented, partly outdated | Cross-platform |
 | [0038](design/0038-in-app-announcements-in-the-notification-list.md) | In-app announcements in the notification list | Draft | Cross-platform, iOS, Android |
 | [0039](design/0039-test-firebase-project.md) | A test Firebase project | Draft | Backend, iOS, Android |
-| [0040](design/0040-favourites-in-one-document-with-recommended-foods.md) | Favourites in one document, with recommended foods | Draft | Backend, Cross-platform, iOS, Android |
+| [0040](design/0040-favourites-in-one-document-with-recommended-foods.md) | Favourites in one document, with recommended foods | Implemented | Backend, Cross-platform, iOS, Android |
 
 ### Decision records
 
