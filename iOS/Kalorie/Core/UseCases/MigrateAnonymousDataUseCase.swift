@@ -103,14 +103,11 @@ struct MigrateAnonymousDataUseCase: MigrateAnonymousDataUseCaseProtocol {
     }
 
     private func loadFavourites(userId: String) async throws -> [FavouriteFoodDTO] {
-        async let legacy: [FavouriteFoodDTO] = dataProvider.loadAsync(from: Constants.Firestore.favouriteFoods(userId: userId))
-        async let document: FavouritesDocumentDTO? = dataProvider.loadAsync(
+        let document: FavouritesDocumentDTO? = try await dataProvider.loadAsync(
             id: Constants.Firestore.favouritesDocumentId,
             from: Constants.Firestore.stats(userId: userId)
         )
-        let entries = try await document?.entries ?? [:]
-        let legacyOnly = try await legacy.filter { entries[$0.id] == nil }
-        return (Array(entries.values) + legacyOnly).filter { $0.favouritedAt != nil }
+        return (document?.entries ?? [:]).values.filter { $0.favouritedAt != nil }
     }
 
     private func writeFavourites(from snapshot: PendingMergeSnapshot, userId: String) async throws {

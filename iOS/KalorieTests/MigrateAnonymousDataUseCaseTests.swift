@@ -21,15 +21,6 @@ final class MigrateAnonymousDataUseCaseTests: XCTestCase {
         XCTAssertEqual(dataProvider.savedFavouritesCollection, "users/target-1/stats")
     }
 
-    func test_migrate_carriesFavouritesFromALegacyCollectionToo() async throws {
-        let (sut, dataProvider, _, _) = makeSUT()
-        dataProvider.stubbedLegacyFavouriteFoods = [makeFavourite(id: "legacy")]
-
-        try await sut.migrate(fromAnonymousUserId: "anon-1", credential: makeCredential())
-
-        XCTAssertEqual(dataProvider.savedFavouriteEntries.map(\.id), ["legacy"])
-    }
-
     func test_migrate_leavesTheAnonymousRecommendationsBehind_becauseTheAccountHasItsOwn() async throws {
         let (sut, dataProvider, _, _) = makeSUT()
         dataProvider.stubbedSourceFavourites = [makeFavourite(id: "egg", favouritedAt: nil, recommendedOrder: 0)]
@@ -332,7 +323,6 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
     // MARK: - Properties
 
     var stubbedFoodConsumed: [FoodConsumedDTO] = []
-    var stubbedLegacyFavouriteFoods: [FavouriteFoodDTO] = []
     var stubbedSourceFavourites: [FavouriteFoodDTO]?
     var stubbedTargetFavourites: [FavouriteFoodDTO]?
     var stubbedMyCreatedMeals: [MyCreatedMealDTO] = []
@@ -362,9 +352,6 @@ private final class MigrateAnonymousDataProviderFake: FirestoreDataProviderProto
         if collection.contains("bodyWeights") {
             let weights = collection.contains("anon-1") ? stubbedSourceBodyWeights : stubbedTargetBodyWeights
             return weights.compactMap { $0 as? T }
-        }
-        if collection.contains("favouriteFoods") {
-            return stubbedLegacyFavouriteFoods.compactMap { $0 as? T }
         }
         if collection.contains("myCreatedMeals") {
             return stubbedMyCreatedMeals.compactMap { $0 as? T }
