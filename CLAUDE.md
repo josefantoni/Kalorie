@@ -99,12 +99,14 @@ and claiming "nobody thought of this" or "a decision needs to be made here" abou
 
 ## Code review findings
 
-When I hand you the findings of a code review (several at once), triage them in parallel instead of one by one:
+When I hand you the findings of a code review (several at once), triage them all in one subagent:
 
-- Spawn **one subagent per finding** (`Agent`, `model: "sonnet"`), each with a fresh context. This is standing
-  permission to spawn them; do not ask first. Launch all of them in a single response so they run concurrently.
-- Each subagent gets a self-contained brief: the finding verbatim, the branch and the design doc / ADR it belongs to, and
-  the steps below. It does **not** edit files or commit — it returns a verdict only.
+- Spawn **one subagent for all the findings** (`Agent`, `model: "sonnet"`), not one per finding — the findings share
+  the same files and docs, and every extra subagent reads them again from a cold start. This is standing permission to
+  spawn it; do not ask first.
+- The subagent gets a self-contained brief: every finding verbatim, the branch and the design doc / ADR it belongs to,
+  and the steps below, applied to each finding in turn. It does **not** edit files or commit — it returns a verdict
+  per finding only.
   1. Verify the finding in the code (LSP, then grep, `Read` last).
   2. Grep `docs/` for the identifiers involved. A decision already accepted in a design doc or ADR is not a bug; narrow
      the finding to what remains after the accepted mitigation.
