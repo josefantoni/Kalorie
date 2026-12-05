@@ -55,7 +55,8 @@ the same three collections), [design 0020](design/0020-search-ranked-by-log-freq
 without signing in — see § 5.1 for the client side),
 [design 0034](design/0034-slovak-catalogue-names.md) (the `sk_name` fields on `foodItems` and
 `name_language` on `foodItemSubmissions`), [design 0032](design/0032-propagating-catalogue-changes.md)
-(the collection-group index overrides in § 1.6).
+(the collection-group index overrides in § 1.6), [design 0040](design/0040-favourites-in-one-document-with-recommended-foods.md) (favourites
+move from the `favouriteFoods` collection into one `stats/favourites` document, with recommended foods).
 
 ### 1.1 Layering
 
@@ -93,10 +94,10 @@ foodItems/{barcode}                        shared, global catalogue
 users/{userId}                             profile document (displayName, email)
 users/{userId}/mealTypes/{uuid}            the user's meal windows
 users/{userId}/foodConsumed/{uuid}         logged entries
-users/{userId}/favouriteFoods/{barcode}    explicitly favourited catalogue items
 users/{userId}/myCreatedMeals/{uuid}       user-composed meals
 users/{userId}/foodItemPortions/{barcode}  personal gram-shortcut portions
 users/{userId}/stats/foodFrequency         one document, per-food log counts (design 0020)
+users/{userId}/stats/favourites            one document, favourites and recommended foods (design 0040)
 users/{userId}/bodyWeights/{yyyy-MM-dd}    one entry per calendar day, keyed by the day (design 0028)
 users/{userId}/settings/app                one document, app-wide user settings (design 0028)
 users/{userId}/settings/goals              one document, the daily-goal history (design 0030)
@@ -127,8 +128,8 @@ deletes the old object afterwards, best effort.
 
 Document IDs are meaningful, not random:
 
-- `foodItems`, `favouriteFoods` and `foodItemPortions` are keyed by the item's **id**, which is
-  also its `id` field on the first two. The id has exactly two valid shapes, enforced identically by
+- `foodItems` and `foodItemPortions` are keyed by the item's **id**, which is also the `id` field
+  on `foodItems`; the `entries` of `stats/favourites` and `stats/foodFrequency` are keyed by it too. The id has exactly two valid shapes, enforced identically by
   `validItemId()` in `firestore.rules` and by `FoodItemValidation`: a **barcode** — 8, 12 or 13
   ASCII digits — or, for a food that has none ([design 0013](design/0013-catalogue-item-without-barcode.md)),
   a **UUID in canonical hyphenated form with uppercase hex** (`[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}`).
@@ -262,22 +263,31 @@ midnight (`endMinutes <= startMinutes`; equal values mean a window covering the 
 `SetupDefaultMealsUseCase`: one of `breakfast`, `secondBreakfast`, `lunch`, `snack`, `dinner`,
 the suffixes of the `defaultMeals_*` strings (§ 3.4).
 
-**`favouriteFoods`** (`FavouriteFoodDTO`) — a full copy of the `FoodItemDomain` plus
-`favourited_at`, `portions` included — leaving it out would silently drop a favourited item's
+**`stats/favourites`** (`FavouritesDocumentDTO`) — a single document, so opening the add-food sheet
+costs one read whatever the number of favourites ([design 0040](design/0040-favourites-in-one-document-with-recommended-foods.md)). `entries` is
+a map keyed by the food's id, each entry a `FavouriteFoodDTO`: a full copy of the `FoodItemDomain` plus
+`favourited_at` and `recommended_order`. An entry with `favourited_at` is a favourite, one with
+`recommended_order` a recommended food (its position in `RECOMMENDED_FOOD_IDS` in
+`backend/functions/favourites.js`), and an entry may have both. The backend creates the document with
+the recommendations when an account is created (`seedRecommendedFoods`) and deletes it with the
+account (`deleteFavouritesWithAccount`). Add and Remove read the document first and write one entry
+by its field path: adding keeps `recommended_order`, removing a recommendation drops only
+`favourited_at`. The snapshot carries `portions` — leaving it out would silently drop a favourited item's
 canonical portions, inconsistent with every other copied field. The snapshot is refreshed from the catalogue when the
 favourite is tapped (`RefreshFavouriteFoodUseCase`, every kind except `created_meal` — an `external` item that has since
 entered the catalogue is upgraded to it, [ADR 0044](adr/0044-external-favourites-are-upgraded-when-the-food-enters-the-catalogue.md) — rewritten only if it
-differs, `favourited_at` kept, any failure falls back to the stored copy). The document id is the food's own id, and
+differs, `favourited_at` and `recommended_order` kept, any failure falls back to the stored copy). The entry key is the food's own id, and
 `food_item_kind` says which of the three things that id is, exactly as on `foodConsumed`
 (ADR 0025) — required here too. Also carries `measure_unit`, for the same reason `portions` is
 carried: leaving it out would silently relabel a favourited millilitre item as grams. The same goes
-for optional `alcohol_by_volume` (§ 1.3), which would otherwise drop the hint, and for optional `photo_url` ([design 0022](design/0022-food-photos.md)), which lets a favourite open with its photo without a catalogue read. Fetched
-ordered by `favourited_at` descending, limit 50.
+for optional `alcohol_by_volume` (§ 1.3), which would otherwise drop the hint, and for optional `photo_url` ([design 0022](design/0022-food-photos.md)), which lets a favourite open with its photo without a catalogue read. `FetchFavouriteFoodsUseCase`
+returns the favourites ordered by `favourited_at` descending and the recommendations by
+`recommended_order`.
 
 **`stats/foodFrequency`** (`FoodFrequencyDocumentDTO`) — a single document, not a collection, so
 one read returns every count. `entries` is a map keyed by the food's id (the same value as
 `food_item_id` on `foodConsumed`), each entry holding `count`, `last_logged_at` and an `item`
-snapshot (`FoodFrequencyItemDTO`, the `favouriteFoods` field set without `favourited_at`).
+snapshot (`FoodFrequencyItemDTO`, the favourite entry field set without `favourited_at` and `recommended_order`).
 `RecordFoodFrequencyUseCase` writes it after a successful log with `updateData` on `FieldPath`
 keys (`FieldValue.increment(1)` for `count`, `item` replaced wholesale) and falls back to
 `setData(merge:)` when the document does not exist yet. It never uses `setAsync`, which would
@@ -547,7 +557,7 @@ mistypes the field is accepted by the server and then breaks every iOS reader. T
 Firestore double (an integer is still written as a number), *seconds* is `TimeInterval` per
 [ADR 0008](adr/0008-dates-as-epoch-seconds-not-firestore-timestamp.md), *string* is UTF-8.
 
-**Nutrition field set** — shared by `foodItems`, `favouriteFoods` and each `myCreatedMeals`
+**Nutrition field set** — shared by `foodItems`, the `stats/favourites` entries and each `myCreatedMeals`
 ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 
 | Wire name | Type | Required on read | `foodItems` rules |
@@ -580,9 +590,10 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | | `alcohol_by_volume` | number, % in `(0, 100]`; zero is never written | no — absent means not recorded | number in `(0, 100]` if present |
 | | `photo_url` | string, Storage download URL without an explicit port (§ 1.6) | no — absent means no photo (`foodItems`, OFF-sourced items); required on a `foodItemSubmissions` item | string ≤ 1024 chars if present; prefix-checked per collection |
 | | *nutrition field set* | | | as above |
-| **`favouriteFoods`** (`FavouriteFoodDTO`) | `id`, `cz_name`, `eng_name`, `sk_name`, `weight`, `date`, `photo_url`, `portions`, `measure_unit`, `alcohol_by_volume`, *nutrition field set* | as `foodItems` | as `foodItems` | user-scoped only (§ 1.6) |
+| **`stats/favourites`** `entries.<id>` (`FavouriteFoodDTO`) | `id`, `cz_name`, `eng_name`, `sk_name`, `weight`, `date`, `photo_url`, `portions`, `measure_unit`, `alcohol_by_volume`, *nutrition field set* | as `foodItems` | as `foodItems` | user-scoped only (§ 1.6) |
 | | `food_item_kind` | `catalogue` \| `external` \| `created_meal` | yes | none |
-| | `favourited_at` | number, seconds | yes | none |
+| | `favourited_at` | number, seconds | no — absent means a recommendation only | none |
+| | `recommended_order` | number, position in the backend list | no — absent means not recommended | none |
 | **`foodConsumed`** (`FoodConsumedDTO`) | `id` | string, UUID | yes | user-scoped only |
 | | `food_item_id` | string | yes | |
 | | `food_item_kind` | `catalogue` \| `external` \| `created_meal` | yes — an unknown value fails the whole day's fetch (ADR 0025) | |
@@ -636,7 +647,8 @@ ingredient (§ 1.4), and with the two renames noted below by `foodConsumed`:
 | | `min_version_android` | string, e.g. `1.0.1` | no — absent means no minimum | writes denied; edited in the console |
 
 Written by: `foodItems` — `CreateFoodItemUseCase` (only via `ApproveSubmissionUseCase`) and
-`UpdateFoodItemUseCase`; `favouriteFoods` — `AddFavouriteFoodUseCase`, `RefreshFavouriteFoodUseCase`;
+`UpdateFoodItemUseCase`; `stats/favourites` — `AddFavouriteFoodUseCase`, `RemoveFavouriteFoodUseCase`,
+`RefreshFavouriteFoodUseCase`, the `seedRecommendedFoods` and `propagateCatalogueChanges` functions;
 `foodConsumed` — `SaveFoodConsumedUseCase`, `UpdateFoodConsumedUseCase`, `AssignFoodMealTypeUseCase`,
 `CopyFoodsConsumedUseCase`; `myCreatedMeals` —
 `CreateMyCreatedMealUseCase`, `UpdateMyCreatedMealUseCase`; `mealTypes` — `SetupDefaultMealsUseCase`,
@@ -668,6 +680,7 @@ fallback behaviour; `iOS` for the scanner.
 **Read first:** [design 0020](design/0020-search-ranked-by-log-frequency.md) (ranking by how often
 the user logs each food), [design 0003](design/0003-favourite-foods.md) (favourites hoisted into the result
 list, and why an OpenFoodFacts item outside the catalogue is accepted),
+[design 0040](design/0040-favourites-in-one-document-with-recommended-foods.md) (the *Recommended* section below *Favourites*),
 [design 0006](design/0006-own-daily-meals.md) (a created meal appearing in the same search),
 [design 0009](design/0009-catalogue-moderation.md) (the author's own pending/rejected submissions
 as a fourth such list — see § 7),
@@ -754,7 +767,7 @@ it does not change the per-query `limit(10)` or add any ranking. Ranking by log 
 Ranking happens **above** the use case, in `AddFoodSheetViewModel.displayedResults`, which is a
 pure computed property over already-loaded lists:
 
-1. matching **favourites** (`favouriteFoods`, prefix on the displayed name),
+1. matching **favourites** (`favouriteFoods`, prefix on the displayed name; recommendations are never matched),
 2. matching **my created meals** (`asFoodItem()`, prefix on the meal name) not already listed as a
    favourite,
 3. matching **own catalogue submissions** ([design 0009](design/0009-catalogue-moderation.md)) not
@@ -786,7 +799,10 @@ trigger the OpenFoodFacts search in the same cases.
 Favourites, meals and submissions are loaded once in `onAppear`, not per keystroke, so this
 re-ranking costs nothing. With an empty query, `displayedResults` returns `localFoodItems`, which
 is empty — the Favourites and My submissions sections in the view render from `favouriteFoods` /
-`mySubmissions` directly. A submission row carries a *pending* or *rejected* marker
+`mySubmissions` directly. Below *Favourites*, a *Recommended* section (no heart) lists
+`visibleRecommendedFoods`: the recommendations not already favourited, only while there are fewer than
+`Constants.Favourites.recommendedFoodsThreshold` (5) favourites. Tapping one refreshes its snapshot
+like a favourite; hearting it moves it to *Favourites*, and removing the heart puts it back. A submission row carries a *pending* or *rejected* marker
 (`FoodItemRow.submissionStatus`); tapping a rejected one reopens the new-food form pre-filled from
 it instead of pushing to the quantity screen (§ 7).
 
@@ -2112,7 +2128,8 @@ outcomes, all from [ADR 0006](adr/0006-google-sign-in-identity-collisions.md):
 The migrate path is `MigrateAnonymousDataUseCase`, one type with two methods rather than a single
 `callAsFunction` — see [ADR 0004](adr/0004-migrate-usecase-exposes-two-methods.md) for why the
 convention is deviated from here. `migrate(fromAnonymousUserId:credential:)` is the live path: it
-loads `foodConsumed`, `favouriteFoods`, `myCreatedMeals`, `foodItemPortions`, `bodyWeights` and
+loads `foodConsumed`, the favourites of `stats/favourites` (recommendations are left behind, the
+target account has its own), `myCreatedMeals`, `foodItemPortions`, `bodyWeights` and
 `settings/app` and `settings/goals` for the anonymous user concurrently via `async let`, writes the result to disk as a `PendingMergeSnapshot` *before* calling
 `authCommandProvider.signIn(with:)`, then replays the snapshot under the new UID and deletes it.
 The disk write has to come first: the moment `signIn` succeeds, owner-only security rules mean the
@@ -2196,8 +2213,8 @@ only after `wipeFirestoreData` had already run, by `authCommandProvider.deleteCu
 itself throwing `requiresRecentLogin`. That second path still exists as a fallback for the race
 where the session goes stale between the check and the call, and is distinguished by
 `dataAlreadyDeleted: true` so `AccountViewModel.performDelete` knows whether a retry needs to wipe
-Firestore again. The wipe itself deletes `mealTypes`, `foodConsumed`, `favouriteFoods`,
-`myCreatedMeals`, `foodItemPortions`, `bodyWeights`, the `settings/app`, `settings/goals` and `stats/foodFrequency` documents, the user's own `foodItemSubmissions` documents (found by `submitted_by`) and the
+Firestore again. The wipe itself deletes `mealTypes`, `foodConsumed`,
+`myCreatedMeals`, `foodItemPortions`, `bodyWeights`, the `settings/app`, `settings/goals`, `stats/foodFrequency` and `stats/favourites` documents, the user's own `foodItemSubmissions` documents (found by `submitted_by`) and the
 `submissionPhotos/{uid}/` folder. The user's `foodItemReports` and `photoSuggestions` tickets are **anonymised, not deleted**
 (`anonymiseAsync` per ticket found by `reported_by` / `suggested_by`): the maintainer's record of what changed in the catalogue stays, a pending photo
 and its file stay and can still be approved, and only the link to the account goes. If an anonymisation fails, the Auth user is not deleted so the deletion can be retried. The `mergedAnonymousAccounts` markers are deliberately kept: they carry no personal data and let
