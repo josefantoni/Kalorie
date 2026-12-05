@@ -66,7 +66,8 @@ struct BodyWeightHistoryView: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Constants.Layout.cardCornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius))
         }
         .padding([.horizontal, .bottom])
         .padding(.top, Constants.Layout.topContentSpacing)
@@ -121,7 +122,7 @@ struct BodyWeightHistoryView: View {
                 )
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius))
     }
 
     private var loadFailedState: some View {
@@ -136,7 +137,7 @@ struct BodyWeightHistoryView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius))
         .padding([.horizontal, .bottom])
         .padding(.top, Constants.Layout.topContentSpacing)
     }
@@ -152,7 +153,7 @@ struct BodyWeightHistoryView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius))
         .padding([.horizontal, .bottom])
         .padding(.top, Constants.Layout.topContentSpacing)
     }
