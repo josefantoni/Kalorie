@@ -174,6 +174,7 @@ private fun PromptAlertContent(
             actionTitle = primary.title,
             onAction = primary.onClick,
             isActionDestructive = primary.isDestructive,
+            isActionDestructiveSecondary = primary.isDestructiveSecondary,
             actionDelayMillis = if (isDelayed) {
                 DelayedActionPromptViewModel.BUTTON_DELAY_MILLIS
             } else {

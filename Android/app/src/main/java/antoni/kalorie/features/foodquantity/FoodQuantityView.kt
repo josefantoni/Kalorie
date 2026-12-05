@@ -358,11 +358,11 @@ private fun FoodQuantityContent(
         PromptAlert(
             icon = Icons.Filled.Delete,
             title = stringResource(R.string.myCreatedMeal_confirm_delete),
-            primary = PromptCardAction(stringResource(R.string.myCreatedMeal_button_delete), isDestructive = true) {
+            primary = PromptCardAction(stringResource(R.string.common_button_yes), isDestructive = true) {
                 isDeleteConfirmationVisible = false
                 mealActions.onDelete()
             },
-            onCancel = {
+            secondary = PromptCardAction(stringResource(R.string.common_button_no)) {
                 isDeleteConfirmationVisible = false
             },
         )

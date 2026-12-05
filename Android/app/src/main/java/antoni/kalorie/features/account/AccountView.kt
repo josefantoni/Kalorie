@@ -240,7 +240,7 @@ fun AccountView(viewModel: AccountViewModel, onDismiss: () -> Unit) {
         PromptAlert(
             icon = Icons.Filled.QuestionMark,
             title = stringResource(R.string.account_alert_signOutConfirmTitle),
-            primary = PromptCardAction(stringResource(R.string.account_button_signOut), isDestructive = true) {
+            primary = PromptCardAction(stringResource(R.string.account_button_signOut), isDestructiveSecondary = true) {
                 viewModel.showSignOutConfirmation.value = false
                 scope.launch { viewModel.onSignOutTapped() }
             },
