@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
@@ -29,8 +30,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -48,6 +51,7 @@ import kotlin.math.roundToInt
 // MARK: - Properties
 
 private val ACTION_WIDTH = 80.dp
+private val CORNER_RADIUS = 12.dp
 private const val FULL_SWIPE_FRACTION = 0.5f
 private const val FULL_SWIPE_VELOCITY = 1_000f
 
@@ -117,6 +121,7 @@ fun RevealingSwipeToDeleteRow(
                     .width(with(LocalDensity.current) { revealedWidth.toDp() })
                     .fillMaxHeight()
                     .clearAndSetSemantics { }
+                    .clip(RoundedCornerShape(CORNER_RADIUS))
                     .background(AppColors.error)
                     .clickable(enabled = -offset.value >= actionWidthPx * 0.95f) {
                         close()
@@ -154,6 +159,7 @@ fun RevealingSwipeToDeleteRow(
                     },
                     interactionSource = dragInteractionSource,
                 ),
+            shape = if (offset.value < 0f) RoundedCornerShape(CORNER_RADIUS) else RectangleShape,
             color = containerColor,
         ) {
             content()
