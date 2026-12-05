@@ -1,6 +1,6 @@
 # Design: Propagating catalogue name and photo changes into users' copies
 
-- **Status:** Implemented in `fddc2923` — superseded in part by [design 0034](0034-slovak-catalogue-names.md) (`sk_name` propagates too)
+- **Status:** Implemented in `fddc2923` — superseded in part by [design 0034](0034-slovak-catalogue-names.md) (`sk_name` propagates too) and [design 0040](0040-favourites-in-one-document-with-recommended-foods.md) (favourites are `stats/favourites`, the `favouriteFoods` query and index are gone)
 - **Scope:** Backend
 - **Date:** 2026-11-08
 

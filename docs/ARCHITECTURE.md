@@ -175,8 +175,8 @@ These are the contract a second client has to match exactly.
   joined from `foodItems` at read time. See
   [ADR 0009](adr/0009-denormalised-nutrition-snapshots.md).
   Names and photos are the exception: a Cloud Function (`backend/functions`) copies `cz_name`, `sk_name` and `eng_name`
-  from `foodItems` into the `foodConsumed`, `favouriteFoods` and `stats` copies of catalogue and
-  external items, and `photo_url` into the `favouriteFoods` and `stats` copies only (`foodConsumed` has no photo); `myCreatedMeals` ingredients and `created_meal` entries keep their own names. The function also runs when a catalogue item is
+  from `foodItems` into the `foodConsumed` and `stats` copies of catalogue and
+  external items, and `photo_url` into the `stats` copies only (`foodConsumed` has no photo); `myCreatedMeals` ingredients and `created_meal` entries keep their own names. The function also runs when a catalogue item is
   created, so approving a submission renames the copies a user logged while it was pending. See
   [ADR 0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) and
   [design 0032](design/0032-propagating-catalogue-changes.md).
@@ -527,10 +527,10 @@ indexing on `foodItems`' `id`, `measure_unit` and numeric fields via `fieldOverr
 `*_name_folded` and `*_name_search_terms` fields, and lookups by id go through the document id
 (`FieldPath.documentID()`), not the `id` field, so those fields would otherwise be indexed in both
 directions for no reason. The plain and `*_lowercase` name fields have no override and are still
-indexed, although nothing queries them. Two overrides instead replace the automatic indexes of
-`foodConsumed.food_item_id` and `favouriteFoods.id` with a collection-group index only, which the
-propagation function's `collectionGroup` queries need (`backend/functions/propagate.js`, design 0032);
-neither field is indexed at collection scope, so a client query on it within one user's collection fails. It also carries composite
+indexed, although nothing queries them. One override instead replaces the automatic index of
+`foodConsumed.food_item_id` with a collection-group index only, which the propagation function's
+`collectionGroup` query needs (`backend/functions/propagate.js`, design 0032); the field is not indexed at
+collection scope, so a client query on it within one user's collection fails. It also carries composite
 indexes for a `where` + `orderBy` on two different fields, which a single-field index cannot serve:
 `foodItemSubmissions` (`status` + `submitted_at` for the maintainer's queue, `submitted_by` + `submitted_at` for
 the user's list) and, for each ticket collection (design 0033), the owner + created field (the account-deletion
