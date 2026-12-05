@@ -44,14 +44,10 @@ async function propagate(db, id, before, after) {
   const { names, photoChanged } = changedFields(before, after);
   if (names.length === 0 && !photoChanged) return;
 
-  const [consumed, favourites, stats] = await Promise.all([
+  const [consumed, stats] = await Promise.all([
     db.collectionGroup('foodConsumed')
       .select('food_item_kind', ...NAME_FIELDS)
       .where('food_item_id', '==', id)
-      .get(),
-    db.collectionGroup('favouriteFoods')
-      .select('food_item_kind', ...NAME_FIELDS, PHOTO_FIELD)
-      .where('id', '==', id)
       .get(),
     db.collectionGroup('stats').select(new FieldPath('entries', id)).get(),
   ]);
@@ -71,14 +67,6 @@ async function propagate(db, id, before, after) {
     const data = snapshot.data();
     if (data.food_item_kind === CREATED_MEAL) continue;
     const updates = nameUpdates(data, names, after);
-    if (Object.keys(updates).length > 0) write(snapshot.ref, updates);
-  }
-
-  for (const snapshot of favourites.docs) {
-    const data = snapshot.data();
-    if (data.food_item_kind === CREATED_MEAL) continue;
-    const updates = nameUpdates(data, names, after);
-    if (photoChanged) Object.assign(updates, photoUpdate(data, after));
     if (Object.keys(updates).length > 0) write(snapshot.ref, updates);
   }
 

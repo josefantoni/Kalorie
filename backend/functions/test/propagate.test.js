@@ -34,12 +34,6 @@ const consumed = (uid, id, extra = {}) =>
     weight: 120, calories_per_hundred_grams: 70, date: 1_700_000_000, ...extra,
   });
 
-const favourite = (uid, extra = {}) =>
-  db.doc(`users/${uid}/favouriteFoods/${BARCODE}`).set(defined({
-    id: BARCODE, food_item_kind: 'catalogue', ...OLD, photo_url: PHOTO,
-    calories_per_hundred_grams: 70, ...extra,
-  }));
-
 const frequency = (uid, key = BARCODE, itemExtra = {}) =>
   db.doc(`users/${uid}/stats/foodFrequency`).set({
     entries: { [key]: { count: 3, last_logged_at: 1_700_000_000, item: defined({
@@ -51,10 +45,9 @@ const frequency = (uid, key = BARCODE, itemExtra = {}) =>
 const read = async (path) => (await db.doc(path).get());
 
 describe('propagate', () => {
-  it('renames foodConsumed, favouriteFoods and foodFrequency of every user and leaves nutrition alone', async () => {
+  it('renames foodConsumed and foodFrequency of every user and leaves nutrition alone', async () => {
     for (const uid of ['a', 'b']) {
       await consumed(uid, 'x');
-      await favourite(uid);
       await frequency(uid);
     }
     await propagate(db, BARCODE, { ...OLD }, { ...NEW, photo_url: PHOTO });
@@ -67,9 +60,6 @@ describe('propagate', () => {
       assert.equal(c.date, 1_700_000_000);
       assert.equal(c.food_item_kind, 'catalogue');
       assert.equal('photo_url' in c, false);
-      const f = (await read(`users/${uid}/favouriteFoods/${BARCODE}`)).data();
-      assert.equal(f.cz_name, NEW.cz_name);
-      assert.equal(f.calories_per_hundred_grams, 70);
       const s = (await read(`users/${uid}/stats/foodFrequency`)).data().entries[BARCODE];
       assert.equal(s.item.eng_name, NEW.eng_name);
       assert.equal(s.count, 3);
@@ -77,16 +67,14 @@ describe('propagate', () => {
     }
   });
 
-  it('carries a translated sk_name into foodConsumed, favouriteFoods and foodFrequency', async () => {
+  it('carries a translated sk_name into foodConsumed and foodFrequency', async () => {
     const before = { ...OLD, sk_name: 'Tvaroh' };
     const after = { ...OLD, sk_name: 'Tvaroh mäkký' };
     await consumed('a', 'x', { sk_name: 'Tvaroh' });
-    await favourite('a', { sk_name: 'Tvaroh' });
     await frequency('a', BARCODE, { sk_name: 'Tvaroh' });
     await propagate(db, BARCODE, before, after);
 
     assert.equal((await read('users/a/foodConsumed/x-a')).data().sk_name, 'Tvaroh mäkký');
-    assert.equal((await read(`users/a/favouriteFoods/${BARCODE}`)).data().sk_name, 'Tvaroh mäkký');
     const s = (await read('users/a/stats/foodFrequency')).data().entries[BARCODE];
     assert.equal(s.item.sk_name, 'Tvaroh mäkký');
     assert.equal(s.item.cz_name, OLD.cz_name);
@@ -108,32 +96,27 @@ describe('propagate', () => {
 
   it('renames copies made while the submission was pending when the item is created', async () => {
     await consumed('a', 'x');
-    await favourite('a', { photo_url: undefined });
+    await frequency('a', BARCODE, { photo_url: undefined });
     await propagate(db, BARCODE, null, NEW);
     assert.equal((await read('users/a/foodConsumed/x-a')).data().cz_name, NEW.cz_name);
-    assert.equal((await read(`users/a/favouriteFoods/${BARCODE}`)).data().eng_name, NEW.eng_name);
+    assert.equal((await read('users/a/stats/foodFrequency')).data().entries[BARCODE].item.eng_name, NEW.eng_name);
   });
 
-  it('removes photo_url from favourite and frequency copies instead of writing null', async () => {
+  it('removes photo_url from frequency copies instead of writing null', async () => {
     await consumed('a', 'x');
-    await favourite('a');
     await frequency('a');
     await propagate(db, BARCODE, { ...OLD, photo_url: PHOTO }, { ...OLD });
 
-    const f = (await read(`users/a/favouriteFoods/${BARCODE}`)).data();
-    assert.equal('photo_url' in f, false);
     const s = (await read('users/a/stats/foodFrequency')).data().entries[BARCODE].item;
     assert.equal('photo_url' in s, false);
     assert.equal('photo_url' in (await read('users/a/foodConsumed/x-a')).data(), false);
   });
 
-  it('copies a new photo into favourite and frequency but never into foodConsumed', async () => {
+  it('copies a new photo into frequency but never into foodConsumed', async () => {
     await consumed('a', 'x');
-    await favourite('a', { photo_url: undefined });
     await frequency('a', BARCODE, { photo_url: undefined });
     await propagate(db, BARCODE, { ...OLD }, { ...OLD, photo_url: PHOTO });
 
-    assert.equal((await read(`users/a/favouriteFoods/${BARCODE}`)).data().photo_url, PHOTO);
     assert.equal((await read('users/a/stats/foodFrequency')).data().entries[BARCODE].item.photo_url, PHOTO);
     assert.equal('photo_url' in (await read('users/a/foodConsumed/x-a')).data(), false);
   });
@@ -224,10 +207,10 @@ describe('propagate', () => {
       get(target, prop) {
         if (prop === 'collectionGroup') {
           return (name) => {
-            if (name !== 'favouriteFoods') return target.collectionGroup(name);
+            if (name !== 'stats') return target.collectionGroup(name);
             const failingQuery = {
               select: () => failingQuery,
-              where: () => ({ get: async () => { throw Object.assign(new Error('index building'), { code: 9 }); } }),
+              get: async () => { throw Object.assign(new Error('index building'), { code: 9 }); },
             };
             return failingQuery;
           };

@@ -1,11 +1,10 @@
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { initializeApp, deleteApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore } = require('firebase-admin/firestore');
 const {
   RECOMMENDED_FOOD_IDS,
   seedRecommended,
-  mirrorLegacyFavourite,
   deleteFavourites,
   mergedEntries,
   favouritesPath,
@@ -68,40 +67,6 @@ describe('seedRecommended', () => {
     await db.doc(favouritesPath('u')).set({ entries: { [OTHER]: { id: OTHER, favourited_at: 5 } } });
     await seedRecommended(db, 'u');
     assert.deepEqual(Object.keys(await entries('u')), [OTHER]);
-  });
-});
-
-describe('mirrorLegacyFavourite', () => {
-  it('copies a favourite written by an old client and keeps the recommendation of the same food', async () => {
-    await catalogue(EGG);
-    await seedRecommended(db, 'u');
-    await mirrorLegacyFavourite(db, FieldValue, 'u', EGG, { id: EGG, cz_name: 'Vejce', favourited_at: 7 });
-
-    const egg = (await entries('u'))[EGG];
-    assert.equal(egg.favourited_at, 7);
-    assert.equal(egg.recommended_order, 0);
-  });
-
-  it('turns a removed recommended favourite back into a recommendation', async () => {
-    await catalogue(EGG);
-    await seedRecommended(db, 'u');
-    await mirrorLegacyFavourite(db, FieldValue, 'u', EGG, { id: EGG, favourited_at: 7 });
-    await mirrorLegacyFavourite(db, FieldValue, 'u', EGG, null);
-
-    const egg = (await entries('u'))[EGG];
-    assert.equal('favourited_at' in egg, false);
-    assert.equal(egg.recommended_order, 0);
-  });
-
-  it('drops a removed favourite that was never recommended', async () => {
-    await mirrorLegacyFavourite(db, FieldValue, 'u', OTHER, { id: OTHER, favourited_at: 7 });
-    await mirrorLegacyFavourite(db, FieldValue, 'u', OTHER, null);
-    assert.deepEqual(await entries('u'), {});
-  });
-
-  it('does not create a document for a removal after the account was deleted', async () => {
-    await mirrorLegacyFavourite(db, FieldValue, 'u', OTHER, null);
-    assert.equal((await db.doc(favouritesPath('u')).get()).exists, false);
   });
 });
 

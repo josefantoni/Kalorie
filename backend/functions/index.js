@@ -1,9 +1,9 @@
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const functionsV1 = require('firebase-functions/v1');
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore } = require('firebase-admin/firestore');
 const { propagateCurrent } = require('./propagate');
-const { seedRecommended, mirrorLegacyFavourite, deleteFavourites } = require('./favourites');
+const { seedRecommended, deleteFavourites } = require('./favourites');
 
 initializeApp();
 
@@ -26,15 +26,3 @@ exports.deleteFavouritesWithAccount = functionsV1
   .region('europe-west1')
   .auth.user()
   .onDelete((user) => deleteFavourites(getFirestore(), user.uid));
-
-exports.mirrorLegacyFavourites = onDocumentWritten(
-  { document: 'users/{uid}/favouriteFoods/{id}', region: 'europe-west1' },
-  (event) =>
-    mirrorLegacyFavourite(
-      getFirestore(),
-      FieldValue,
-      event.params.uid,
-      event.params.id,
-      event.data.after.exists ? event.data.after.data() : null,
-    ),
-);
