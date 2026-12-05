@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 val SectionRowMinHeight = 56.dp
+val SectionCardCornerRadius = 12.dp
 
 // MARK: - Body
 
@@ -27,7 +28,7 @@ fun SectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(SectionCardCornerRadius),
         color = color,
         border = border,
     ) {

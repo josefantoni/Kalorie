@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
@@ -24,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +41,7 @@ import antoni.kalorie.components.PromptCardAction
 import antoni.kalorie.components.SectionCard
 import antoni.kalorie.components.SectionCardDivider
 import antoni.kalorie.components.SectionGroup
+import antoni.kalorie.components.SectionRowMinHeight
 import antoni.kalorie.components.SectionStack
 import antoni.kalorie.components.bottomOnly
 import antoni.kalorie.components.excludingBottom
@@ -104,8 +108,9 @@ fun UserNotificationDetailView(
                     SectionCardDivider()
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.notifications_user_status_title),
@@ -128,7 +133,7 @@ fun UserNotificationDetailView(
                     Text(
                         text = stringResource(notification.kind.messageRes()),
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
                 SectionCardDivider()
@@ -136,7 +141,7 @@ fun UserNotificationDetailView(
                     text = stringResource(R.string.notifications_user_sent_at, sentAt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
             notification.reason?.let { reason ->
@@ -145,7 +150,7 @@ fun UserNotificationDetailView(
                         Text(
                             text = reason,
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
                 }
@@ -157,7 +162,7 @@ fun UserNotificationDetailView(
                         Text(
                             text = response,
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                         notification.resolvedAt?.let { resolvedAt ->
                             SectionCardDivider()
@@ -165,7 +170,7 @@ fun UserNotificationDetailView(
                                 text = stringResource(R.string.notifications_user_resolved_at, formatter.format(resolvedAt)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = SectionRowMinHeight).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 16.dp, vertical = 12.dp),
                             )
                         }
                     }
