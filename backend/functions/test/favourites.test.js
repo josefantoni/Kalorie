@@ -6,12 +6,11 @@ const {
   RECOMMENDED_FOOD_IDS,
   seedRecommended,
   deleteFavourites,
-  mergedEntries,
   favouritesPath,
 } = require('../favourites');
 const { propagate } = require('../propagate');
 
-const [EGG, CHICKEN] = RECOMMENDED_FOOD_IDS;
+const [EGG] = RECOMMENDED_FOOD_IDS;
 const OTHER = '8593803625270';
 
 let app;
@@ -76,21 +75,6 @@ describe('deleteFavourites', () => {
     await deleteFavourites(db, 'u');
     await deleteFavourites(db, 'u');
     assert.equal((await db.doc(favouritesPath('u')).get()).exists, false);
-  });
-});
-
-describe('mergedEntries', () => {
-  it('keeps a favourite from the old collection when the food is also recommended', () => {
-    const merged = mergedEntries(
-      { [EGG]: { id: EGG, recommended_order: 0 } },
-      { [EGG]: { id: EGG, favourited_at: 7 }, [OTHER]: { id: OTHER, favourited_at: 8 } },
-      { [EGG]: { id: EGG, recommended_order: 0 }, [CHICKEN]: { id: CHICKEN, recommended_order: 1 } },
-    );
-    assert.equal(merged[EGG].favourited_at, 7);
-    assert.equal(merged[EGG].recommended_order, 0);
-    assert.equal(merged[OTHER].favourited_at, 8);
-    assert.equal(merged[CHICKEN].recommended_order, 1);
-    assert.equal('favourited_at' in merged[CHICKEN], false);
   });
 });
 

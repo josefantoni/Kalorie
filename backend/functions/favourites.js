@@ -54,24 +54,10 @@ async function deleteFavourites(db, uid) {
   }
 }
 
-function mergedEntries(existing, legacy, recommended) {
-  const ids = new Set([...Object.keys(recommended), ...Object.keys(legacy), ...Object.keys(existing)]);
-  const entries = {};
-  for (const id of ids) {
-    const entry = { ...recommended[id], ...legacy[id], ...existing[id] };
-    const favouritedAt = existing[id]?.favourited_at ?? legacy[id]?.favourited_at;
-    if (favouritedAt !== undefined) entry.favourited_at = favouritedAt;
-    entries[id] = entry;
-  }
-  return entries;
-}
-
 module.exports = {
   RECOMMENDED_FOOD_IDS,
   catalogueSnapshot,
-  recommendedEntries,
   seedRecommended,
   deleteFavourites,
-  mergedEntries,
   favouritesPath,
 };
