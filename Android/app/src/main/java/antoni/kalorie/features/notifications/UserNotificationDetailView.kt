@@ -183,7 +183,7 @@ fun UserNotificationDetailView(
         PromptAlert(
             icon = Icons.Filled.QuestionMark,
             title = stringResource(R.string.notifications_user_withdraw_confirm_title),
-            primary = PromptCardAction(stringResource(R.string.notifications_user_withdraw_button), isDestructive = true) {
+            primary = PromptCardAction(stringResource(R.string.notifications_user_withdraw_button), isDestructiveSecondary = true) {
                 isWithdrawConfirmationVisible = false
                 scope.launch {
                     isWithdrawing = true
