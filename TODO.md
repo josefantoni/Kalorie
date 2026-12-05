@@ -53,3 +53,19 @@
 - **Android moderation queue shows the loader on pull to refresh** — `ModerationQueueViewModel.onRefresh()` calls
   `onAppear()`, which sets `LoadingState.Loading`, so the full-screen loader appears on top of the pull indicator. iOS
   `onRefresh()` calls a private `load()` that leaves the state alone. Do the same on Android and cover it with a test.
+- **Remove the legacy favourites collection (design 0040 step 3)** — the code is done on branch
+  `refactor/remove-legacy-favourites` (backend mirror, `favouriteFoods` query and index, the one-off migration script,
+  the legacy reads in both clients, ARCHITECTURE, iOS Staging `MARKETING_VERSION` 1.5); it is not deployed yet. Done in
+  production so far: the migration ran once on 2026-12-03 (145 users, no favourite lost), 1.5 is live on both stores
+  and `config/app` has `min_version_ios` / `min_version_android` set to `"1.5"`. Remaining, strictly in this order:
+  1. Merge the branch, then deploy to `kalorie-test`, then production, in two separate deploys: first
+     `firebase deploy --only functions` (confirm the deletion of `mirrorLegacyFavourites`), and only once it is live
+     `firebase deploy --only firestore:indexes` (confirm the deletion of the `favouriteFoods.id` override). A combined
+     deploy ships the indexes first, and until the new `propagateCatalogueChanges` is live its `favouriteFoods` query
+     fails without the override, so a catalogue rename in that window propagates nowhere. After this, rolling back to
+     `"1.4"` is no longer safe.
+  2. Only then delete every `users/{uid}/favouriteFoods` collection in production, after a dry-run count. Never while
+     `mirrorLegacyFavourites` is deployed: every deleted document would trigger it and remove that favourite from
+     `stats/favourites` too.
+  3. Only after step 2 release the next app version (1.6): it no longer deletes `favouriteFoods` on account deletion,
+     so legacy documents still present would be left behind as orphaned personal data.
