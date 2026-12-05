@@ -366,6 +366,7 @@
     <string name="notifications_kind_submission">Nový produkt</string>
     <string name="notifications_title">Oznámenia</string>
     <string name="notifications_user_hide">Zmazať</string>
+    <string name="notifications_user_hide_confirm_title">Chceš zmazať toto oznámenie?</string>
     <string name="notifications_user_kind_photo">Fotka potraviny</string>
     <string name="notifications_user_kind_report">Nahlásenie potraviny</string>
     <string name="notifications_user_photo_message">Na tvoju fotku sa čo najskôr pozriem. Keď ju vybavím, dám ti tu vedieť.</string>

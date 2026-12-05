@@ -8425,6 +8425,29 @@
         }
       }
     },
+    "notifications_user_hide_confirm_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chceš smazat toto oznámení?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this notification?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chceš zmazať toto oznámenie?"
+          }
+        }
+      }
+    },
     "notifications_user_kind_photo" : {
       "extractionState" : "manual",
       "localizations" : {
