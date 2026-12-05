@@ -341,10 +341,10 @@ struct DashboardView: View {
                     }
                 }
             }
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 24))
-            .clipShape(.rect(cornerRadius: 24))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Constants.Layout.cardCornerRadius))
+            .clipShape(.rect(cornerRadius: Constants.Layout.cardCornerRadius))
             .overlay {
-                RoundedRectangle(cornerRadius: 24)
+                RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius)
                     .stroke(Color.accentColor, lineWidth: isDropTarget ? 3 : 0)
             }
         }

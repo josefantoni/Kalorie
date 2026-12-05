@@ -12,6 +12,7 @@ struct NotificationsView: View {
     // MARK: - Properties
 
     @StateObject var viewModel: NotificationsViewModel
+    @State private var openSwipeRowId: String?
     private let makeSubmissionView: (FoodItemSubmissionDomain, @escaping () -> Void) -> ModerationReviewView
     private let makeReportView: (FoodItemReportDomain, @escaping () -> Void) -> ModerationCatalogueEditorView
     private let makePhotoSuggestionView: (PhotoSuggestionDomain, @escaping () -> Void) -> ModerationPhotoSuggestionView
@@ -37,28 +38,25 @@ struct NotificationsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(viewModel.rows) { row in
-                    NavigationLink {
-                        destination(for: row)
-                    } label: {
-                        label(for: row)
-                    }
-                    .swipeActions(edge: .trailing) {
-                        if row.isHideable {
-                            Button(role: .destructive) {
-                                Task { await viewModel.onHideTapped(id: row.id) }
-                            } label: {
-                                Image(systemName: BaseImageName.trash.rawValue)
-                            }
-                            .accessibilityLabel(L10n.Notifications.userHide)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(viewModel.rows) { row in
+                        self.row(row)
+                        if row.id != viewModel.rows.last?.id {
+                            Divider()
                         }
                     }
                 }
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Constants.Layout.cardCornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: Constants.Layout.cardCornerRadius))
+                .padding([.horizontal, .bottom])
+                .padding(.top, Constants.Layout.topContentSpacing)
             }
-            .appSectionSpacing()
-            .scrollContentBackground(.hidden)
             .background(Color(.systemGroupedBackground))
+            .simultaneousGesture(TapGesture().onEnded { openSwipeRowId = nil })
+            .onScrollPhaseChange { _, newPhase in
+                if newPhase == .interacting { openSwipeRowId = nil }
+            }
             .overlay {
                 if viewModel.rows.isEmpty && !viewModel.state.isLoading {
                     EmptyStateView(imageName: .bell, title: L10n.Notifications.empty)
@@ -70,6 +68,16 @@ struct NotificationsView: View {
             .toolbar {
                 DismissToolbarItem()
             }
+            .promptAlert(isPresented: $viewModel.isHideConfirmationVisible) {
+                PromptAlert(
+                    iconName: .trash,
+                    title: L10n.Notifications.userHideConfirmTitle,
+                    primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
+                        Task { await viewModel.onHideConfirmed() }
+                    },
+                    secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
+                )
+            }
             .promptAlert(item: $viewModel.alertItem)
             .task { await viewModel.onAppear() }
             .refreshable { await viewModel.onRefresh() }
@@ -77,6 +85,39 @@ struct NotificationsView: View {
     }
 
     // MARK: - Functions
+
+    @ViewBuilder
+    private func row(_ row: NotificationsViewModel.Row) -> some View {
+        if row.isHideable {
+            RevealingSwipeToDeleteRow(id: row.id, openRowId: $openSwipeRowId) {
+                viewModel.onHideRequested(id: row.id)
+            } content: {
+                link(for: row)
+            }
+        } else {
+            link(for: row)
+                .background(Color(.secondarySystemGroupedBackground))
+        }
+    }
+
+    private func link(for row: NotificationsViewModel.Row) -> some View {
+        NavigationLink {
+            destination(for: row)
+        } label: {
+            HStack(spacing: 12) {
+                label(for: row)
+                Spacer()
+                Image(systemName: BaseImageName.chevronRight.rawValue)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 15)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(openSwipeRowId == nil)
+    }
 
     @ViewBuilder
     private func destination(for row: NotificationsViewModel.Row) -> some View {
@@ -110,6 +151,7 @@ struct NotificationsView: View {
     private func label(for row: NotificationsViewModel.Row) -> some View {
         HStack(spacing: 12) {
             Image(systemName: iconName(for: row.kind))
+                .font(.title2)
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
                 .overlay(alignment: .topTrailing) {

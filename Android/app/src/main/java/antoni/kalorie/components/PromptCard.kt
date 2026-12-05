@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
 
@@ -61,10 +63,12 @@ private const val INPUT_MAX_LINES = 8
 private val BADGE_SIZE = 36.dp
 private val MIN_TARGET = 48.dp
 private val RING_SIZE = 28.dp
+private val ACTION_SPACING = 8.dp
 
 data class PromptCardAction(
     val title: String,
     val isDestructive: Boolean = false,
+    val isDestructiveSecondary: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -99,6 +103,7 @@ fun PromptCard(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     isActionDestructive: Boolean = false,
+    isActionDestructiveSecondary: Boolean = false,
     actionDelayMillis: Long? = null,
     secondaryAction: PromptCardAction? = null,
     close: PromptCardClose? = null,
@@ -146,35 +151,20 @@ fun PromptCard(
             }
             // The counter is laid over the button row, so it adds no height between the field and the button.
             Box {
-                // Labels too long to sit side by side wrap onto the next line, the main button last.
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().hiddenIf(isDelayed),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, actionsAlignment),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (secondaryAction != null) {
-                        OutlinedButton(
-                            onClick = secondaryAction.onClick,
-                            enabled = !isDelayed,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = if (secondaryAction.isDestructive) AppColors.error else MaterialTheme.colorScheme.onSurface,
-                            ),
-                            modifier = Modifier.defaultMinSize(minHeight = MIN_TARGET),
-                        ) {
-                            Text(secondaryAction.title, fontWeight = FontWeight.Bold)
-                        }
+                if (secondaryAction != null) {
+                    // Both buttons share one width: side by side when the longer label fits in half the row, else stacked.
+                    EqualWidthActions(modifier = Modifier.fillMaxWidth().hiddenIf(isDelayed)) {
+                        SecondaryActionButton(secondaryAction, isDelayed, Modifier.fillMaxWidth())
+                        MainActionButton(actionTitle, onAction, isActionDestructive, isActionDestructiveSecondary, isDelayed, input, Modifier.fillMaxWidth())
                     }
-                    Box(modifier = Modifier.heightIn(min = MIN_TARGET), contentAlignment = Alignment.Center) {
-                        Button(
-                            onClick = onAction,
-                            enabled = !isDelayed && input?.isSubmittable ?: true,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isActionDestructive) AppColors.error else AppColors.accent,
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier.defaultMinSize(minHeight = MIN_TARGET),
-                        ) {
-                            Text(actionTitle, fontWeight = FontWeight.Bold)
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().hiddenIf(isDelayed),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, actionsAlignment),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(modifier = Modifier.heightIn(min = MIN_TARGET), contentAlignment = Alignment.Center) {
+                            MainActionButton(actionTitle, onAction, isActionDestructive, isActionDestructiveSecondary, isDelayed, input, Modifier)
                         }
                     }
                 }
@@ -238,6 +228,83 @@ private fun PromptText(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun SecondaryActionButton(action: PromptCardAction, isDelayed: Boolean, modifier: Modifier) {
+    OutlinedButton(
+        onClick = action.onClick,
+        enabled = !isDelayed,
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (action.isDestructive) AppColors.error else MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = modifier.defaultMinSize(minHeight = MIN_TARGET),
+    ) {
+        Text(action.title, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun MainActionButton(
+    title: String,
+    onClick: () -> Unit,
+    isDestructive: Boolean,
+    isDestructiveSecondary: Boolean,
+    isDelayed: Boolean,
+    input: PromptCardInput?,
+    modifier: Modifier,
+) {
+    if (isDestructiveSecondary) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = !isDelayed && input?.isSubmittable ?: true,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.error),
+            modifier = modifier.defaultMinSize(minHeight = MIN_TARGET),
+        ) {
+            Text(title, fontWeight = FontWeight.Bold)
+        }
+        return
+    }
+    Button(
+        onClick = onClick,
+        enabled = !isDelayed && input?.isSubmittable ?: true,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isDestructive) AppColors.error else AppColors.accent,
+            contentColor = Color.White,
+        ),
+        modifier = modifier.defaultMinSize(minHeight = MIN_TARGET),
+    ) {
+        Text(title, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun EqualWidthActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val gap = ACTION_SPACING.roundToPx()
+        val longest = measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val width = constraints.maxWidth
+        val isSideBySide = longest * measurables.size + gap * (measurables.size - 1) <= width
+        val itemWidth = if (isSideBySide) (width - gap * (measurables.size - 1)) / measurables.size else width
+        val placeables = measurables.map { it.measure(Constraints.fixedWidth(itemWidth)) }
+        val height = if (isSideBySide) {
+            placeables.maxOf { it.height }
+        } else {
+            placeables.sumOf { it.height } + gap * (placeables.size - 1)
+        }
+        layout(width, height) {
+            var position = 0
+            placeables.forEach { placeable ->
+                if (isSideBySide) {
+                    placeable.placeRelative(position, 0)
+                    position += placeable.width + gap
+                } else {
+                    placeable.placeRelative(0, position)
+                    position += placeable.height + gap
+                }
+            }
         }
     }
 }

@@ -1459,6 +1459,11 @@
     "en": "Delete",
     "sk": "Zmazať"
   },
+  "notifications_user_hide_confirm_title": {
+    "cs": "Chceš smazat toto oznámení?",
+    "en": "Delete this notification?",
+    "sk": "Chceš zmazať toto oznámenie?"
+  },
   "notifications_user_kind_photo": {
     "cs": "Fotka potraviny",
     "en": "Food photo",

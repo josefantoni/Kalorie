@@ -57,6 +57,9 @@ final class NotificationsViewModel: ObservableObject {
     @Published private(set) var state: LoadingState<Void> = .idle
     @Published private(set) var rows: [Row] = []
     @Published var alertItem: AlertItem?
+    @Published var isHideConfirmationVisible = false
+
+    private var rowIdPendingHide: String?
 
     private let fetchPendingSubmissions: any FetchPendingSubmissionsUseCaseProtocol
     private let fetchFoodItemReports: any FetchFoodItemReportsUseCaseProtocol
@@ -161,6 +164,19 @@ final class NotificationsViewModel: ObservableObject {
         rows.removeAll { $0.id == id }
         notificationsStore.mayHaveUnread = rows.contains(where: \.isUnreadTicket)
         return .withdrawn
+    }
+
+    @MainActor
+    func onHideRequested(id: String) {
+        rowIdPendingHide = id
+        isHideConfirmationVisible = true
+    }
+
+    @MainActor
+    func onHideConfirmed() async {
+        guard let id = rowIdPendingHide else { return }
+        rowIdPendingHide = nil
+        await onHideTapped(id: id)
     }
 
     @MainActor

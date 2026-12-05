@@ -89,10 +89,10 @@ struct FoodQuantityView: View {
             PromptAlert(
                 iconName: .trash,
                 title: L10n.MyCreatedMeal.confirmDelete,
-                primary: PromptAlert.Action(title: L10n.MyCreatedMeal.buttonDelete, isDestructive: true) {
+                primary: PromptAlert.Action(title: L10n.Common.buttonYes, isDestructive: true) {
                     onDeleteMealConfirmed?()
                 },
-                cancel: PromptAlert.Cancel()
+                secondary: PromptAlert.Action(title: L10n.Common.buttonNo)
             )
         }
         .foodPhotoPill(state: viewModel.photoPillState) { data in await viewModel.onPhotoSent(data) }

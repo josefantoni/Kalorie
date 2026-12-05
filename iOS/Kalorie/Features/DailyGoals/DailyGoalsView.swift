@@ -163,7 +163,7 @@ struct DailyGoalsView: View {
                     iconName: .dailyGoal,
                     title: L10n.Goals.endTitle,
                     message: L10n.Goals.endMessage,
-                    primary: PromptAlert.Action(title: L10n.Goals.buttonEnd, isDestructive: true) {
+                    primary: PromptAlert.Action(title: L10n.Goals.buttonEnd, isDestructiveSecondary: true) {
                         Task { await viewModel.onEndConfirmed() }
                     },
                     cancel: PromptAlert.Cancel()

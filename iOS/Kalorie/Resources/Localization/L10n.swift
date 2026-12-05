@@ -353,6 +353,7 @@ enum L10n {
         static var userStatusTitle: String { String(localized: "notifications_user_status_title") }
         static var userResponseTitle: String { String(localized: "notifications_user_response_title") }
         static var userHide: String { String(localized: "notifications_user_hide") }
+        static var userHideConfirmTitle: String { String(localized: "notifications_user_hide_confirm_title") }
 
         static func userResolvedAt(_ date: String) -> String {
             String(format: String(localized: "notifications_user_resolved_at"), date)

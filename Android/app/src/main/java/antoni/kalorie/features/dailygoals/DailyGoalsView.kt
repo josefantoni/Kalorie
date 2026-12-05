@@ -360,7 +360,7 @@ fun DailyGoalsView(viewModel: DailyGoalsViewModel, presentation: DailyGoalsPrese
             icon = Icons.Filled.TrackChanges,
             title = stringResource(R.string.goals_end_title),
             message = stringResource(R.string.goals_end_message),
-            primary = PromptCardAction(stringResource(R.string.goals_button_end), isDestructive = true) {
+            primary = PromptCardAction(stringResource(R.string.goals_button_end), isDestructiveSecondary = true) {
                 viewModel.isEndConfirmationVisible.value = false
                 scope.launch { viewModel.onEndConfirmed() }
             },

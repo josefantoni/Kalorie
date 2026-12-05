@@ -170,7 +170,7 @@ fun ModerationReviewView(viewModel: ModerationReviewViewModel, onDismiss: () -> 
         PromptAlert(
             icon = Icons.Filled.Block,
             title = stringResource(R.string.moderation_button_reject),
-            primary = PromptCardAction(stringResource(R.string.moderation_button_reject), isDestructive = true) {
+            primary = PromptCardAction(stringResource(R.string.moderation_button_reject), isDestructiveSecondary = true) {
                 viewModel.isRejectSheetVisible.value = false
                 scope.launch { viewModel.onRejectConfirmed() }
             },

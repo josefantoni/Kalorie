@@ -82,6 +82,8 @@ class NotificationsViewModel(
     private val _rows = MutableStateFlow<List<NotificationRow>>(emptyList())
     val rows: StateFlow<List<NotificationRow>> = _rows
     val alertItem = MutableStateFlow<AlertItem?>(null)
+    val isHideConfirmationVisible = MutableStateFlow(false)
+    private var rowIdPendingHide: String? = null
     val backStack = mutableStateListOf<NotificationsDestination>(NotificationsDestination.List)
 
     // MARK: - Functions
@@ -144,6 +146,17 @@ class NotificationsViewModel(
             notificationsStore.mayHaveUnread = _rows.value.any { it.isUnreadTicket }
             WithdrawResult.WITHDRAWN
         }
+    }
+
+    fun onHideRequested(id: String) {
+        rowIdPendingHide = id
+        isHideConfirmationVisible.value = true
+    }
+
+    suspend fun onHideConfirmed() {
+        val id = rowIdPendingHide ?: return
+        rowIdPendingHide = null
+        onHideTapped(id)
     }
 
     suspend fun onHideTapped(id: String) {
