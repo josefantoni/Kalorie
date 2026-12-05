@@ -236,7 +236,7 @@ understanding why.
 |---|---|---|---|
 | [0001](design/0001-user-authentication.md) | User authentication | Implemented, partly outdated | Backend, Cross-platform, iOS |
 | [0002](design/0002-google-sign-in.md) | Google sign-in as a second provider | Implemented, superseded in part by design 0025 and ADR 0045, partly outdated | Cross-platform, iOS |
-| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented, partly outdated | Backend, Cross-platform, iOS |
+| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented, partly outdated, superseded in part by design 0040 | Backend, Cross-platform, iOS |
 | [0004](design/0004-shared-macro-calculation-module.md) | Shared macro calculation module (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
 | [0005](design/0005-meal-window-and-html-entity-decoding.md) | Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
 | [0006](design/0006-own-daily-meals.md) | My created meals | Implemented, partly outdated | Backend, Cross-platform, iOS |
