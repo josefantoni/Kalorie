@@ -12,7 +12,6 @@ import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.Log
 import antoni.kalorie.core.utils.epochSecondsAsExactDouble
 import antoni.kalorie.textkit.completeNames
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -43,29 +42,31 @@ class ApproveSubmissionUseCase(
         // The catalogue gets its own copy: the author keeps delete rights on their submission folder,
         // so pointing the catalogue at that file would let them remove a photo every user sees.
         val photoData = bytesOf(photo)
-        val catalogueUrl = uploadFoodPhoto(photoData, "${Constants.Storage.CATALOG_PHOTOS_FOLDER}/${item.id}")
-        try {
-            // Re-read after the slow photo transfer so an edit the author resubmitted in the
-            // meantime is never overwritten by the maintainer's stale form values.
-            val current: FoodItemSubmissionDTO = dataProvider.loadFromServerAsync(
-                id = submission.id,
-                from = Constants.Firestore.FOOD_ITEM_SUBMISSIONS,
-            ) ?: throw ApproveSubmissionError.AlreadyResolved
-            if (current.submittedAt != submission.submittedAt.epochSecondsAsExactDouble()) throw ApproveSubmissionError.ChangedSinceReview
-            createFoodItem(completedNames(item, submission).withPhotoUrl(catalogueUrl))
-        } catch (error: Exception) {
-            withContext(NonCancellable) { deleteFoodPhoto.deleteQuietly(catalogueUrl) }
-            throw error
-        }
-        try {
-            dataProvider.deleteAsync(id = submission.id, from = Constants.Firestore.FOOD_ITEM_SUBMISSIONS)
-            submission.item.photoUrl?.let { deleteFoodPhoto.deleteQuietly(it) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            // The catalogue write already succeeded. A submission that survives this failed delete
-            // resurfaces as a collision in the queue and is cleared by hand (design 0009, Risks).
-            Log.error(error, Constants.LogCategory.MODERATION)
+        // Cancelling stops only the await, the server still applies the write, so the cleanup below
+        // would delete the photo of an item that does get created.
+        withContext(NonCancellable) {
+            val catalogueUrl = uploadFoodPhoto(photoData, "${Constants.Storage.CATALOG_PHOTOS_FOLDER}/${item.id}")
+            try {
+                // Re-read after the slow photo transfer so an edit the author resubmitted in the
+                // meantime is never overwritten by the maintainer's stale form values.
+                val current: FoodItemSubmissionDTO = dataProvider.loadFromServerAsync(
+                    id = submission.id,
+                    from = Constants.Firestore.FOOD_ITEM_SUBMISSIONS,
+                ) ?: throw ApproveSubmissionError.AlreadyResolved
+                if (current.submittedAt != submission.submittedAt.epochSecondsAsExactDouble()) throw ApproveSubmissionError.ChangedSinceReview
+                createFoodItem(completedNames(item, submission).withPhotoUrl(catalogueUrl))
+            } catch (error: Exception) {
+                deleteFoodPhoto.deleteQuietly(catalogueUrl)
+                throw error
+            }
+            try {
+                dataProvider.deleteAsync(id = submission.id, from = Constants.Firestore.FOOD_ITEM_SUBMISSIONS)
+                submission.item.photoUrl?.let { deleteFoodPhoto.deleteQuietly(it) }
+            } catch (error: Exception) {
+                // The catalogue write already succeeded. A submission that survives this failed delete
+                // resurfaces as a collision in the queue and is cleared by hand (design 0009, Risks).
+                Log.error(error, Constants.LogCategory.MODERATION)
+            }
         }
     }
 

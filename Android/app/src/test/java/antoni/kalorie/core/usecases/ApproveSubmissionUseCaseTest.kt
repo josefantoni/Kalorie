@@ -12,6 +12,9 @@ import antoni.kalorie.core.networking.FoodItemSubmissionDTO
 import antoni.kalorie.core.networking.StorageDataProviderFake
 import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.textkit.FoodNames
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -231,6 +234,26 @@ class ApproveSubmissionUseCaseTest {
         assertNotNull(storage.files[authorFile])
     }
 
+    @Test
+    fun approve_whenTheScreenIsLeftDuringTheCatalogueWrite_stillFinishesAndKeepsTheCataloguePhoto() = runTest {
+        val (sut, dataProvider, createFoodItem, storage) = makeSUT()
+        val submission = makeSubmission()
+        dataProvider.stubbedServerDocument = makeDTO(submission)
+        val write = CompletableDeferred<Unit>()
+        createFoodItem.pendingWrite = write
+        val approval = launch { sut(submission, submission.item, localPhoto) }
+        runCurrent()
+
+        approval.cancel()
+        runCurrent()
+        write.complete(Unit)
+        approval.join()
+
+        val catalogueUrl = checkNotNull(createFoodItem.receivedItem?.photoUrl)
+        assertNotNull("the server finishes the write anyway, so its photo has to survive", storage.files[catalogueUrl])
+        assertEquals(submission.id, dataProvider.deletedId)
+    }
+
     // MARK: - Helpers
 
     private class Fixture(
@@ -313,12 +336,14 @@ private class RecordingCreateFoodItemUseCase : CreateFoodItemUseCaseProtocol {
     // MARK: - Properties
 
     var errorToThrow: Exception? = null
+    var pendingWrite: CompletableDeferred<Unit>? = null
     var receivedItem: FoodItemDomain? = null
 
     // MARK: - Functions
 
     override suspend fun invoke(item: FoodItemDomain): FoodItemDomain {
         receivedItem = item
+        pendingWrite?.await()
         errorToThrow?.let { throw it }
         return item
     }
