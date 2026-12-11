@@ -1,6 +1,6 @@
 # Design: User notifications for own reports and photo suggestions
 
-- **Status:** Implemented
+- **Status:** Implemented, partly outdated, current state: ARCHITECTURE § 7.7
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-11-14
 
