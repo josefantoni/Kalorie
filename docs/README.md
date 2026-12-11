@@ -266,7 +266,7 @@ understanding why.
 | [0030](design/0030-daily-goals.md) | Daily goals | Implemented, partly outdated | Cross-platform |
 | [0031](design/0031-community-product-photos-and-notification-bell.md) | Community product photos and the notification bell | Implemented, superseded in part by design 0033 and ADR 0049 | Backend, Cross-platform, iOS, Android |
 | [0032](design/0032-propagating-catalogue-changes.md) | Propagating catalogue name and photo changes into users' copies | Implemented, superseded in part by designs 0034 and 0040 | Backend |
-| [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Implemented | Backend, Cross-platform, iOS, Android |
+| [0033](design/0033-user-notifications-for-own-reports-and-photos.md) | User notifications for own reports and photo suggestions | Implemented, partly outdated | Backend, Cross-platform, iOS, Android |
 | [0034](design/0034-slovak-catalogue-names.md) | Slovak catalogue names | Implemented, partly outdated | Backend, Cross-platform, iOS, Android |
 | [0035](design/0035-store-review-prompt.md) | Store review prompt | Implemented, superseded in part by ADR 0050 | Cross-platform, iOS, Android |
 | [0036](design/0036-onboarding.md) | Onboarding | Implemented | Cross-platform, iOS, Android |
