@@ -2528,9 +2528,10 @@ when the notification is unread (repeated writes are allowed). The detail shows 
 while pending, the message "I will look at your…" only while pending, the sent date, the note of a report and,
 once resolved, the response and the resolution date.
 
-*Hide* is a swipe (`RevealingSwipeToDeleteRow` on both clients) and writes `hidden: true`
-(`HideUserNotificationUseCase`); the row disappears at once and is restored in place with an error alert if the
-write fails. The maintainer's resolve writes `hidden: false`, so a ticket hidden while pending comes back,
+*Hide* is a swipe (`RevealingSwipeToDeleteRow` on both clients) followed by a confirmation, for tickets and
+announcements alike. Confirming writes `hidden: true` (`HideUserNotificationUseCase`); the row disappears at once
+and is restored in place with an error alert if the write fails. The maintainer's resolve writes `hidden: false`,
+so a ticket hidden while pending comes back,
 unread; one hidden after resolution stays hidden. *Withdraw* exists only while pending, with a confirmation
 (`WithdrawUserNotificationUseCase`): a report document is deleted; for a photo the file is deleted first
 (a missing file is fine, another failure keeps the document), then the document. `PERMISSION_DENIED` means the

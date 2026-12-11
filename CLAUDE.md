@@ -97,25 +97,13 @@ and claiming "nobody thought of this" or "a decision needs to be made here" abou
 - When a decision in a design doc was already accepted together with a mitigation, the finding is not erased by that,
   but it must acknowledge the mitigation and narrow itself to what actually remains.
 
-## Code review findings
+## Code review
 
-When I hand you the findings of a code review (several at once), triage them all in one subagent:
+Code review follows the global review → fix loop. Kalorie specifics:
 
-- Spawn **one subagent for all the findings** (`Agent`, `model: "sonnet"`), not one per finding — the findings share
-  the same files and docs, and every extra subagent reads them again from a cold start. This is standing permission to
-  spawn it; do not ask first.
-- The subagent gets a self-contained brief: every finding verbatim, the branch and the design doc / ADR it belongs to,
-  and the steps below, applied to each finding in turn. It does **not** edit files or commit — it returns a verdict
-  per finding only.
-  1. Verify the finding in the code (LSP, then grep, `Read` last).
-  2. Grep `docs/` for the identifiers involved. A decision already accepted in a design doc or ADR is not a bug; narrow
-     the finding to what remains after the accepted mitigation.
-  3. Classify: real bug / false positive / accepted decision / out of scope.
-  4. For a real bug: a minimal fix proposal and a test that fails without it.
-- Merge the verdicts into one table (finding, classification, reason, proposed fix) and stop there. Fixes are applied
-  only after I have read the table, one commit per platform, and only for real bugs.
+- The reviewer greps `docs/` (and `docs/ARCHITECTURE.md`) for the identifiers involved — see Documentation navigation above.
+- Fixes are applied one commit per platform.
 - A fix that would change behaviour an ADR accepted is a decision, not a bug fix — ask me first.
-- Fixes themselves are applied sequentially in the main session, never by parallel subagents, so edits do not collide.
 
 ---
 
