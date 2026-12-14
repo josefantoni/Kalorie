@@ -530,7 +530,7 @@ final class AddFoodSheetViewModelTests: XCTestCase {
     @MainActor
     func test_displayedResults_doesNotAddCreatedMealSnapshotButRanksTheLiveMealByItsCount() async {
         let sut = makeSUT(
-            fetchMyCreatedMeals: FetchMyCreatedMealsUseCaseFake(stubbedMeals: [makeMeal(id: "meal", name: "Ovesná kaše")]),
+            fetchMyCreatedMeals: FetchMyCreatedMealsUseCaseFake(stubbedMeals: [makeMeal(id: "meal", name: "Kaše ovesná")]),
             fetchFoodFrequency: FetchFoodFrequencyUseCaseFake(stubbedEntries: [
                 "meal": makeFrequencyEntry(id: "meal", czName: "Stará kaše", kind: .createdMeal, count: 4),
                 "deleted": makeFrequencyEntry(id: "deleted", czName: "Smazaná kaše", kind: .createdMeal, count: 8)
@@ -540,7 +540,7 @@ final class AddFoodSheetViewModelTests: XCTestCase {
         sut.localFoodItems = [makeFoodItem(id: "cat", czName: "Kaše")]
         sut.searchText = "kaše"
         XCTAssertEqual(sut.displayedResults.map(\.id), ["meal", "cat"])
-        XCTAssertEqual(sut.displayedResults.first?.displayName, "Ovesná kaše")
+        XCTAssertEqual(sut.displayedResults.first?.displayName, "Kaše ovesná")
     }
 
     @MainActor
@@ -559,6 +559,49 @@ final class AddFoodSheetViewModelTests: XCTestCase {
         sut.localFoodItems = [makeFoodItem(id: "cat", czName: "Ovar 3")]
         sut.searchText = "ovar"
         XCTAssertEqual(sut.displayedResults.map(\.id), ["fav2", "fav1", "cat"])
+    }
+
+    @MainActor
+    func test_displayedResults_listsAFoodStartingWithTheQueryAboveAFavouriteThatOnlyContainsIt() async {
+        let sut = makeSUT(fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedItems: [
+            makeFoodItem(id: "fav", czName: "Polotučné mléko")
+        ]))
+        await sut.onAppear()
+        sut.localFoodItems = [makeFoodItem(id: "cat", czName: "Mléko kozí")]
+        sut.searchText = "mléko"
+        XCTAssertEqual(sut.displayedResults.map(\.id), ["cat", "fav"])
+    }
+
+    @MainActor
+    func test_displayedResults_doesNotAddAFrequentFoodMatchingOnlyTheLastTypedWord() async {
+        let sut = makeSUT(fetchFoodFrequency: FetchFoodFrequencyUseCaseFake(stubbedEntries: [
+            "x": makeFrequencyEntry(id: "x", czName: "Choco Mini Stars Milka", count: 9)
+        ]))
+        await sut.onAppear()
+        sut.searchText = "kuřecí st"
+        XCTAssertTrue(sut.displayedResults.isEmpty)
+    }
+
+    @MainActor
+    func test_displayedResults_amongNamesStartingWithTheQuery_keepsFavouritesFirstThenCounts() async {
+        let sut = makeSUT(
+            fetchFavouriteFoods: FetchFavouriteFoodsUseCaseFake(stubbedItems: [
+                makeFoodItem(id: "fav1", czName: "Ovar 1"),
+                makeFoodItem(id: "fav2", czName: "Ovar 2")
+            ]),
+            fetchFoodFrequency: FetchFoodFrequencyUseCaseFake(stubbedEntries: [
+                "fav2": makeFrequencyEntry(id: "fav2", count: 1),
+                "cat2": makeFrequencyEntry(id: "cat2", count: 50)
+            ])
+        )
+        await sut.onAppear()
+        sut.localFoodItems = [
+            makeFoodItem(id: "contains", czName: "Pečený ovar"),
+            makeFoodItem(id: "cat1", czName: "Ovar 3"),
+            makeFoodItem(id: "cat2", czName: "Ovar 4")
+        ]
+        sut.searchText = "ovar"
+        XCTAssertEqual(sut.displayedResults.map(\.id), ["fav2", "fav1", "cat2", "cat1", "contains"])
     }
 
     @MainActor
