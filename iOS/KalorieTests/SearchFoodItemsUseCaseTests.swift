@@ -96,12 +96,71 @@ final class SearchFoodItemsUseCaseTests: XCTestCase {
         XCTAssertEqual(dataProvider.arrayContainsValuesByField["cz_name_search_terms"], "mlek")
     }
 
-    func test_search_withMultiWordQuery_matchesTokenFieldByLastWordOnly() async throws {
+    func test_search_withMultiWordQuery_matchesTokenFieldByTheLongestWord() async throws {
         let (sut, dataProvider) = makeSUT()
 
         _ = try await sut(query: "polotučné mlék")
 
-        XCTAssertEqual(dataProvider.arrayContainsValuesByField["cz_name_search_terms"], "mlek")
+        XCTAssertEqual(dataProvider.arrayContainsValuesByField["cz_name_search_terms"], "polotucne")
+    }
+
+    func test_search_withTwoEquallyLongWords_looksUpTheFirstOne() async throws {
+        let (sut, dataProvider) = makeSUT()
+
+        _ = try await sut(query: "sýr che")
+
+        XCTAssertEqual(dataProvider.arrayContainsValuesByField["cz_name_search_terms"], "syr")
+    }
+
+    func test_search_listsAPrefixResultAboveATokenResultThatOnlyContainsTheQuery() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByCzNameFolded = [makeDTO(id: "starts", czName: "Mléko kozí")]
+        dataProvider.stubbedByCzNameToken = [makeDTO(id: "contains", czName: "Polotučné mléko"), makeDTO(id: "starts", czName: "Mléko kozí")]
+
+        let result = try await sut(query: "mléko")
+
+        XCTAssertEqual(result.map(\.id), ["starts", "contains"])
+    }
+
+    func test_search_withTwoWords_readsMoreTokenResultsThanWithOne() async throws {
+        let (sut, dataProvider) = makeSUT()
+
+        _ = try await sut(query: "mléko")
+        let oneWord = dataProvider.arrayContainsLimitsByField["cz_name_search_terms"]
+        _ = try await sut(query: "polotučné mléko")
+        let twoWords = dataProvider.arrayContainsLimitsByField["cz_name_search_terms"]
+
+        XCTAssertEqual(oneWord, 10)
+        XCTAssertEqual(twoWords, 50)
+    }
+
+    func test_search_dropsATokenResultMissingOneOfTheTypedWords() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByCzNameToken = [makeDTO(id: "1", czName: "Choco Mini Stars Milka")]
+
+        let result = try await sut(query: "Kuřecí st")
+
+        XCTAssertEqual(result, [])
+    }
+
+    func test_search_listsNamesStartingWithTheQueryFirst() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByCzNameToken = [makeDTO(id: "contains", czName: "Polotučné mléko"), makeDTO(id: "starts", czName: "Mléko kozí")]
+
+        let result = try await sut(query: "mléko")
+
+        XCTAssertEqual(result.map(\.id), ["starts", "contains"])
+    }
+
+    func test_search_inSimilarNameMode_looksUpTheLastWordAndKeepsAReorderedName() async throws {
+        let (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByCzNameToken = [makeDTO(id: "1", czName: "Bílý jogurt")]
+
+        let result = try await sut(query: "Olma jogurt bílý", languageCode: "cs", mode: .similarName)
+
+        XCTAssertEqual(dataProvider.arrayContainsValuesByField["cz_name_search_terms"], "bily")
+        XCTAssertEqual(dataProvider.arrayContainsLimitsByField["cz_name_search_terms"], 10)
+        XCTAssertEqual(result.map(\.id), ["1"])
     }
 
     func test_search_withResultFromBothPrefixAndTokenFields_deduplicatesById() async throws {
@@ -237,9 +296,13 @@ private final class SearchDataProviderFake: FirestoreDataProviderProtocol {
     var stubbedByEngNameToken: [FoodItemDTO] = []
     private let arrayContainsValuesLock = NSLock()
     private var _arrayContainsValuesByField: [String: String] = [:]
+    private var _arrayContainsLimitsByField: [String: Int] = [:]
     private var _queriedFields: [String] = []
     var arrayContainsValuesByField: [String: String] {
         arrayContainsValuesLock.withLock { _arrayContainsValuesByField }
+    }
+    var arrayContainsLimitsByField: [String: Int] {
+        arrayContainsValuesLock.withLock { _arrayContainsLimitsByField }
     }
     var queriedFields: [String] {
         arrayContainsValuesLock.withLock { _queriedFields }
@@ -267,6 +330,7 @@ private final class SearchDataProviderFake: FirestoreDataProviderProtocol {
     func loadAsync<T: Decodable>(from collection: String, where field: String, arrayContains value: String, limit: Int) async throws -> [T] {
         arrayContainsValuesLock.withLock {
             _arrayContainsValuesByField[field] = value
+            _arrayContainsLimitsByField[field] = limit
             _queriedFields.append(field)
         }
         switch field {

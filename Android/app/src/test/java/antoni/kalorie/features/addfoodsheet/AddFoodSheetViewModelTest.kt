@@ -32,6 +32,7 @@ import antoni.kalorie.core.usecases.FetchMyCreatedMealsUseCaseFake
 import antoni.kalorie.core.usecases.FetchMyCreatedMealsUseCaseProtocol
 import antoni.kalorie.core.usecases.FetchMySubmissionsUseCaseFake
 import antoni.kalorie.core.usecases.FetchMySubmissionsUseCaseProtocol
+import antoni.kalorie.core.usecases.FoodSearchMode
 import antoni.kalorie.core.usecases.RefreshFavouriteFoodUseCaseFake
 import antoni.kalorie.core.usecases.RefreshFavouriteFoodUseCaseProtocol
 import antoni.kalorie.core.usecases.SearchFoodExternallyUseCaseFake
@@ -1704,7 +1705,7 @@ class AddFoodSheetViewModelTest {
     private class SearchFoodItemsUseCaseSpy : SearchFoodItemsUseCaseProtocol {
         val queries = mutableListOf<String>()
 
-        override suspend fun invoke(query: String, languageCode: String?): List<FoodItemDomain> {
+        override suspend fun invoke(query: String, languageCode: String?, mode: FoodSearchMode): List<FoodItemDomain> {
             queries += query
             return emptyList()
         }

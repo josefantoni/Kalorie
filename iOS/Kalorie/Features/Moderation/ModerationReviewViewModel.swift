@@ -75,7 +75,8 @@ final class ModerationReviewViewModel: ObservableObject, NutritionLabelPrefillin
                     slovak: submission.item.skName,
                     english: submission.item.engName
                 ),
-                languageCode: submission.nameLanguage
+                languageCode: submission.nameLanguage,
+                mode: .similarName
             )
         } catch {
             Log.warning(error, category: Constants.LogCategory.moderation)

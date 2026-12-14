@@ -8,13 +8,22 @@
 import Foundation
 import TextKit
 
+enum FoodSearchMode {
+    case typed
+    case similarName
+}
+
 protocol SearchFoodItemsUseCaseProtocol {
-    func callAsFunction(query: String, languageCode: String?) async throws -> [FoodItemDomain]
+    func callAsFunction(query: String, languageCode: String?, mode: FoodSearchMode) async throws -> [FoodItemDomain]
 }
 
 extension SearchFoodItemsUseCaseProtocol {
     func callAsFunction(query: String) async throws -> [FoodItemDomain] {
-        try await callAsFunction(query: query, languageCode: nil)
+        try await callAsFunction(query: query, languageCode: nil, mode: .typed)
+    }
+
+    func callAsFunction(query: String, languageCode: String?) async throws -> [FoodItemDomain] {
+        try await callAsFunction(query: query, languageCode: languageCode, mode: .typed)
     }
 }
 
@@ -37,21 +46,29 @@ struct SearchFoodItemsUseCase: SearchFoodItemsUseCaseProtocol {
 
     // MARK: - Functions
 
-    func callAsFunction(query: String, languageCode searchLanguageCode: String?) async throws -> [FoodItemDomain] {
+    func callAsFunction(query: String, languageCode searchLanguageCode: String?, mode: FoodSearchMode) async throws -> [FoodItemDomain] {
         let language = searchLanguageCode ?? languageCode()
         guard query.trimmingCharacters(in: .whitespaces).count >= Constants.Search.minimumQueryLength else { return [] }
-        let searchQuery = SearchTermsKt.searchQuery(query: query)
+        let searchQuery = switch mode {
+        case .typed: SearchTermsKt.searchQuery(query: query)
+        case .similarName: SearchTermsKt.similarNameQuery(name: query)
+        }
         let foldedQuery = searchQuery.folded
-        let foldedLastWord = searchQuery.lastWord
+        let lookupWord = searchQuery.lookupWord
+        let tokenLimit = searchQuery.words.count > 1 ? Constants.Search.multiWordTokenResultLimit : Constants.Search.resultLimit
         let (prefixFields, tokenFields) = searchFields(for: language)
         async let prefixResults = loadByPrefix(fields: prefixFields, prefix: foldedQuery)
-        async let tokenResults = loadByToken(fields: tokenFields, token: foldedLastWord)
+        async let tokenResults = loadByToken(fields: tokenFields, token: lookupWord, limit: tokenLimit)
         let results = try await prefixResults + tokenResults
         var seen = Set<String>()
-        return results
+        let matches = results
             .filter { seen.insert($0.id).inserted }
             .map { $0.asDomain() }
             .filter { SearchTermsKt.matchesSearchQuery(name: $0.displayName(languageCode: language), query: searchQuery) }
+        let startsWithQuery = { (item: FoodItemDomain) in
+            SearchTermsKt.startsWithSearchQuery(name: item.displayName(languageCode: language), query: searchQuery)
+        }
+        return matches.filter(startsWithQuery) + matches.filter { !startsWithQuery($0) }
     }
 
     private func searchFields(for languageCode: String) -> (prefix: [String], token: [String]) {
@@ -73,7 +90,7 @@ struct SearchFoodItemsUseCase: SearchFoodItemsUseCaseProtocol {
                         from: Constants.Firestore.foodItems,
                         where: field,
                         hasPrefix: prefix,
-                        limit: 10
+                        limit: Constants.Search.resultLimit
                     ))
                 }
             }
@@ -83,7 +100,7 @@ struct SearchFoodItemsUseCase: SearchFoodItemsUseCaseProtocol {
         }
     }
 
-    private func loadByToken(fields: [String], token: String) async throws -> [FoodItemDTO] {
+    private func loadByToken(fields: [String], token: String, limit: Int) async throws -> [FoodItemDTO] {
         try await withThrowingTaskGroup(of: (Int, [FoodItemDTO]).self) { group in
             for (index, field) in fields.enumerated() {
                 group.addTask {
@@ -91,7 +108,7 @@ struct SearchFoodItemsUseCase: SearchFoodItemsUseCaseProtocol {
                         from: Constants.Firestore.foodItems,
                         where: field,
                         arrayContains: token,
-                        limit: 10
+                        limit: limit
                     ))
                 }
             }
@@ -112,7 +129,7 @@ struct SearchFoodItemsUseCaseFake: SearchFoodItemsUseCaseProtocol {
 
     // MARK: - Functions
 
-    func callAsFunction(query: String, languageCode: String?) async throws -> [FoodItemDomain] {
+    func callAsFunction(query: String, languageCode: String?, mode: FoodSearchMode) async throws -> [FoodItemDomain] {
         if shouldThrow { throw NSError(domain: "SearchFoodItemsUseCaseFake", code: 0) }
         return stubbedItems
     }

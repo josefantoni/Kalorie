@@ -11,6 +11,7 @@ import antoni.kalorie.core.usecases.ApproveSubmissionError
 import antoni.kalorie.core.usecases.ApproveSubmissionUseCaseFake
 import antoni.kalorie.core.usecases.ApproveSubmissionUseCaseProtocol
 import antoni.kalorie.core.usecases.CreateFoodItemError
+import antoni.kalorie.core.usecases.FoodSearchMode
 import antoni.kalorie.core.usecases.RejectSubmissionError
 import antoni.kalorie.core.usecases.RejectSubmissionUseCaseFake
 import antoni.kalorie.core.usecases.RejectSubmissionUseCaseProtocol
@@ -223,6 +224,16 @@ class ModerationReviewViewModelTest {
     }
 
     @Test
+    fun onAppear_looksUpSimilarNamesNotATypedQuery() = runTest {
+        val searchFoodItems = SearchFoodItemsUseCaseSpy()
+        val sut = makeSUT(submission = makeSubmission(barcode = null), searchFoodItems = searchFoodItems)
+
+        sut.onAppear()
+
+        assertEquals("a typed search requires every word of the submitted name, which would hide the duplicates the maintainer is looking for", FoodSearchMode.SIMILAR_NAME, searchFoodItems.receivedMode)
+    }
+
+    @Test
     fun onAppear_searchesInTheSubmissionsLanguageNotTheMaintainersDeviceLanguage() = runTest {
         val searchFoodItems = SearchFoodItemsUseCaseSpy()
         val sut = makeSUT(submission = makeSubmission(barcode = null, nameLanguage = "sk"), searchFoodItems = searchFoodItems)
@@ -350,12 +361,14 @@ private class SearchFoodItemsUseCaseSpy(
 
     var receivedQuery: String? = null
     var receivedLanguageCode: String? = null
+    var receivedMode: FoodSearchMode? = null
 
     // MARK: - Functions
 
-    override suspend fun invoke(query: String, languageCode: String?): List<FoodItemDomain> {
+    override suspend fun invoke(query: String, languageCode: String?, mode: FoodSearchMode): List<FoodItemDomain> {
         receivedQuery = query
         receivedLanguageCode = languageCode
+        receivedMode = mode
         if (shouldThrow) throw RuntimeException("search failed")
         return stubbedItems
     }
