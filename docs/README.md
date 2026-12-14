@@ -236,7 +236,7 @@ understanding why.
 |---|---|---|---|
 | [0001](design/0001-user-authentication.md) | User authentication | Implemented, partly outdated | Backend, Cross-platform, iOS |
 | [0002](design/0002-google-sign-in.md) | Google sign-in as a second provider | Implemented, superseded in part by design 0025 and ADR 0045, partly outdated | Cross-platform, iOS |
-| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented, partly outdated, superseded in part by design 0040 | Backend, Cross-platform, iOS |
+| [0003](design/0003-favourite-foods.md) | Favourite foods | Implemented, partly outdated, superseded in part by design 0040 and ADR 0054 | Backend, Cross-platform, iOS |
 | [0004](design/0004-shared-macro-calculation-module.md) | Shared macro calculation module (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
 | [0005](design/0005-meal-window-and-html-entity-decoding.md) | Meal-window arithmetic and HTML entity decoding (Kotlin Multiplatform) | Implemented, partly outdated | Cross-platform, iOS |
 | [0006](design/0006-own-daily-meals.md) | My created meals | Implemented, partly outdated | Backend, Cross-platform, iOS |
@@ -253,7 +253,7 @@ understanding why.
 | [0017](design/0017-sign-in-spotlight.md) | Sign-in spotlight | Implemented | Cross-platform, iOS, Android |
 | [0018](design/0018-feedback-by-mail.md) | Feedback by mail | Implemented | Cross-platform, iOS, Android |
 | [0019](design/0019-alcoholic-drink-accuracy-hint.md) | Alcoholic-drink accuracy hint | Implemented | Backend, Cross-platform, iOS, Android |
-| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented, superseded in part by ADR 0042 and ADR 0044 | Backend, Cross-platform, iOS, Android |
+| [0020](design/0020-search-ranked-by-log-frequency.md) | Search results ranked by log frequency | Implemented, superseded in part by ADR 0042, ADR 0044 and ADR 0054 | Backend, Cross-platform, iOS, Android |
 | [0021](design/0021-privacy-policy.md) | Privacy policy | Implemented | Cross-platform, Backend, iOS, Android |
 | [0022](design/0022-food-photos.md) | Food photos | Implemented, superseded in part by design 0031 and ADR 0049 | Backend, Cross-platform, iOS, Android |
 | [0023](design/0023-support-development-tips.md) | Support development with in-app tips | Proposed, implemented and switched off | Cross-platform, iOS, Android |
@@ -302,7 +302,7 @@ understanding why.
 | [0021](adr/0021-meal-type-ids-are-uuids.md) | Meal type ids are UUIDs, assigned client-side at creation | Accepted | Backend, Cross-platform |
 | [0022](adr/0022-meal-assignment-may-be-pinned-by-the-user.md) | A logged food may be pinned to a meal type, overriding the time-of-day rule | Superseded in part | Backend, Cross-platform |
 | [0023](adr/0023-external-search-gate-includes-favourites-and-meals.md) | External search fallback gate description corrected — favourites and saved meals count as "found" | Accepted | Cross-platform |
-| [0024](adr/0024-token-array-field-for-whole-word-search.md) | A per-word prefix array closes the "second word" gap in catalogue search | Partly outdated, superseded in part by 0040, 0042, 0046 and design 0034 | Backend, Cross-platform |
+| [0024](adr/0024-token-array-field-for-whole-word-search.md) | A per-word prefix array closes the "second word" gap in catalogue search | Partly outdated, superseded in part by 0040, 0042, 0046, 0054 and design 0034 | Backend, Cross-platform |
 | [0025](adr/0025-food-item-kind-discriminates-entry-origin.md) | `food_item_kind` discriminates what `food_item_id` points to | Superseded in part by 0044 | Backend, Cross-platform |
 | [0026](adr/0026-js-backfill-duplicates-textkit-under-a-shared-fixture.md) | The JS backfill scripts' TextKit duplication is governed by a shared fixture | Superseded (Kotlin half) | Backend, Cross-platform |
 | [0027](adr/0027-catalogue-writes-require-a-maintainer-claim.md) | Catalogue writes require a maintainer claim, with user contributions queued for approval | Partly outdated | Backend, Cross-platform |
@@ -317,14 +317,14 @@ understanding why.
 | [0036](adr/0036-food-display-name-is-chosen-by-device-language-at-render-time.md) | The name shown for a food is chosen by device language at render time, never stored | Partly outdated | Cross-platform |
 | [0037](adr/0037-shared-modules-target-ios-and-jvm-and-are-consumed-by-composite-build.md) | Shared KMP modules target iOS and JVM and are consumed by composite build | Accepted | Cross-platform |
 | [0038](adr/0038-android-client-mirrors-the-ios-architecture-natively.md) | The Android client is native Kotlin mirroring the iOS architecture, sharing only pure logic | Partly outdated | Android |
-| [0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) | Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures | Partly outdated | Cross-platform, Backend |
-| [0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) | Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters | Partly outdated, superseded in part by 0042 | Backend, Cross-platform, iOS, Android |
+| [0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md) | Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures | Partly outdated, superseded in part by 0054 | Cross-platform, Backend |
+| [0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md) | Search is diacritic-insensitive everywhere, no longer queries the lowercase fields, and needs two characters | Partly outdated, superseded in part by 0042 and 0054 | Backend, Cross-platform, iOS, Android |
 | [0041](adr/0041-dashboard-reloads-only-the-affected-day-after-a-write-or-foreground.md) | The Dashboard reloads only the affected day after a write or on returning to the foreground | Accepted | iOS, Android |
 | [0042](adr/0042-search-matches-the-displayed-name-only.md) | Search matches the displayed name only | Partly outdated | Cross-platform |
 | [0043](adr/0043-portion-names-are-localized-and-normalized-at-render-time.md) | Portion names are localized and normalized at render time | Superseded in part by 0048 | Cross-platform |
 | [0044](adr/0044-external-favourites-are-upgraded-when-the-food-enters-the-catalogue.md) | An `external` food is upgraded to its catalogue version when it appears in `foodItems` | Accepted | Backend, Cross-platform |
 | [0045](adr/0045-signed-in-users-may-link-the-other-provider.md) | A signed-in user may link the other provider; existing named accounts are never merged | Accepted | Cross-platform |
-| [0046](adr/0046-search-words-are-trimmed-of-edge-punctuation.md) | Search words are trimmed of edge punctuation, not split on it | Accepted | Cross-platform |
+| [0046](adr/0046-search-words-are-trimmed-of-edge-punctuation.md) | Search words are trimmed of edge punctuation, not split on it | Superseded in part by 0054 | Cross-platform |
 | [0047](adr/0047-openfoodfacts-serving-quantity-sets-one-portion-and-the-measure.md) | OpenFoodFacts `serving_quantity` sets one portion and the measure | Accepted | Cross-platform |
 | [0048](adr/0048-portion-names-have-slovak-forms.md) | Portion names have Slovak forms and follow the app's resolved language | Superseded in part by design 0034 | Cross-platform |
 | [0049](adr/0049-catalogue-names-and-photos-propagate-into-users-copies.md) | Catalogue names and photos propagate into users' copies | Superseded in part by design 0034 | Backend |
@@ -332,3 +332,4 @@ understanding why.
 | [0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md) | The default personal portion never replaces a typed amount | Accepted | Cross-platform |
 | [0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) | The Android activity is not recreated on rotation or a theme change | Accepted | Android |
 | [0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) | The Android release build is shrunk and obfuscated by R8 | Accepted | Android |
+| [0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) | Search requires every typed word and ranks by how the name matches | Accepted | Cross-platform, iOS, Android |

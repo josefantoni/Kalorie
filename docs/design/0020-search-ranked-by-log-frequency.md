@@ -1,6 +1,6 @@
 # Design: Search results ranked by how often the user logs each food
 
-- **Status:** Implemented in `e5daf83e` (iOS) and `8bcbaa72` (Android) — superseded in part by [ADR 0042](../adr/0042-search-matches-the-displayed-name-only.md) and [ADR 0044](../adr/0044-external-favourites-are-upgraded-when-the-food-enters-the-catalogue.md)
+- **Status:** Implemented in `e5daf83e` (iOS) and `8bcbaa72` (Android) — superseded in part by [ADR 0042](../adr/0042-search-matches-the-displayed-name-only.md), [ADR 0044](../adr/0044-external-favourites-are-upgraded-when-the-food-enters-the-catalogue.md) and [ADR 0054](../adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) (names starting with the query come first)
 - **Scope:** Backend, Cross-platform, iOS, Android
 - **Date:** 2026-10-06
 

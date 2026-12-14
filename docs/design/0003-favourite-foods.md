@@ -1,6 +1,6 @@
 # Design: Favourite foods
 
-- **Status:** Implemented — partly outdated, superseded in part by [design 0040](0040-favourites-in-one-document-with-recommended-foods.md) (favourites live in `stats/favourites`), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 2.2, § 4.5, § 4.6
+- **Status:** Implemented — partly outdated, superseded in part by [design 0040](0040-favourites-in-one-document-with-recommended-foods.md) (favourites live in `stats/favourites`) and [ADR 0054](../adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) (favourites are first only among equally good name matches), current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.4, § 2.2, § 4.5, § 4.6
 - **Scope:** Backend, Cross-platform, iOS
 - **Date:** 2026-08-10
 
