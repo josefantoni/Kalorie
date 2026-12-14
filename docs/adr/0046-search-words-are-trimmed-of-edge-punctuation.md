@@ -1,6 +1,6 @@
 # 0046. Search words are trimmed of edge punctuation, not split on it
 
-- **Status:** Accepted
+- **Status:** Accepted — superseded in part by [0054](0054-search-requires-every-typed-word-and-ranks-by-name-match.md) (`lastWord` is replaced by all typed words)
 - **Scope:** Cross-platform
 - **Date:** 2026-10-21
 

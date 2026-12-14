@@ -1,6 +1,6 @@
 # 0039. Swift-only rules either move into KMP or are pinned by shared golden-vector fixtures
 
-- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 2.2, § 2.6
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 1.6, § 2.2, § 2.6; the last-word search input of item 3 is superseded by [0054](0054-search-requires-every-typed-word-and-ranks-by-name-match.md)
 - **Scope:** Cross-platform, Backend
 - **Date:** 2026-09-24
 
