@@ -333,7 +333,11 @@ final class AddFoodSheetViewModel: ObservableObject, NutritionLabelPrefilling {
         var seenIds = Set(matchingFavourites.map(\.id))
         let rest = (matchingMeals + matchingSubmissions + localFoodItems + candidates)
             .filter { seenIds.insert($0.id).inserted }
-        return rankedByFrequency(matchingFavourites, usesRecency: false) + rankedByFrequency(rest, usesRecency: true)
+        let ranked = rankedByFrequency(matchingFavourites, usesRecency: false) + rankedByFrequency(rest, usesRecency: true)
+        let startsWithQuery = { (item: FoodItemDomain) in
+            SearchTermsKt.startsWithSearchQuery(name: item.displayName, query: query)
+        }
+        return ranked.filter(startsWithQuery) + ranked.filter { !startsWithQuery($0) }
     }
 
     private func rankedByFrequency(_ items: [FoodItemDomain], usesRecency: Bool) -> [FoodItemDomain] {
