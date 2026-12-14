@@ -113,12 +113,83 @@ class SearchFoodItemsUseCaseTest {
     }
 
     @Test
-    fun search_withMultiWordQuery_matchesTokenFieldByLastWordOnly() = runTest {
+    fun search_withMultiWordQuery_matchesTokenFieldByTheLongestWord() = runTest {
         val (sut, dataProvider) = makeSUT()
 
         sut(query = "polotučné mlék")
 
-        assertEquals("mlek", dataProvider.arrayContainsValuesByField["cz_name_search_terms"])
+        assertEquals("polotucne", dataProvider.arrayContainsValuesByField["cz_name_search_terms"])
+    }
+
+    @Test
+    fun search_withTwoEquallyLongWords_looksUpTheFirstOne() = runTest {
+        val (sut, dataProvider) = makeSUT()
+
+        sut(query = "sýr che")
+
+        assertEquals("syr", dataProvider.arrayContainsValuesByField["cz_name_search_terms"])
+    }
+
+    @Test
+    fun search_listsAPrefixResultAboveATokenResultThatOnlyContainsTheQuery() = runTest {
+        val (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByPrefixField = mapOf("cz_name_folded" to listOf(makeDTO(id = "starts", czName = "Mléko kozí")))
+        dataProvider.stubbedByArrayContainsField = mapOf(
+            "cz_name_search_terms" to listOf(makeDTO(id = "contains", czName = "Polotučné mléko"), makeDTO(id = "starts", czName = "Mléko kozí")),
+        )
+
+        val result = sut(query = "mléko")
+
+        assertEquals(listOf("starts", "contains"), result.map { it.id })
+    }
+
+    @Test
+    fun search_withTwoWords_readsMoreTokenResultsThanWithOne() = runTest {
+        val (sut, dataProvider) = makeSUT()
+
+        sut(query = "mléko")
+        val oneWord = dataProvider.arrayContainsLimitsByField["cz_name_search_terms"]
+        sut(query = "polotučné mléko")
+        val twoWords = dataProvider.arrayContainsLimitsByField["cz_name_search_terms"]
+
+        assertEquals(10, oneWord)
+        assertEquals(50, twoWords)
+    }
+
+    @Test
+    fun search_dropsATokenResultMissingOneOfTheTypedWords() = runTest {
+        val (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByArrayContainsField = mapOf(
+            "cz_name_search_terms" to listOf(makeDTO(id = "1", czName = "Choco Mini Stars Milka")),
+        )
+
+        val result = sut(query = "Kuřecí st")
+
+        assertEquals(emptyList<FoodItemDomain>(), result)
+    }
+
+    @Test
+    fun search_listsNamesStartingWithTheQueryFirst() = runTest {
+        val (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByArrayContainsField = mapOf(
+            "cz_name_search_terms" to listOf(makeDTO(id = "contains", czName = "Polotučné mléko"), makeDTO(id = "starts", czName = "Mléko kozí")),
+        )
+
+        val result = sut(query = "mléko")
+
+        assertEquals(listOf("starts", "contains"), result.map { it.id })
+    }
+
+    @Test
+    fun search_inSimilarNameMode_looksUpTheLastWordAndKeepsAReorderedName() = runTest {
+        val (sut, dataProvider) = makeSUT()
+        dataProvider.stubbedByArrayContainsField = mapOf("cz_name_search_terms" to listOf(makeDTO(id = "1", czName = "Bílý jogurt")))
+
+        val result = sut(query = "Olma jogurt bílý", languageCode = "cs", mode = FoodSearchMode.SIMILAR_NAME)
+
+        assertEquals("bily", dataProvider.arrayContainsValuesByField["cz_name_search_terms"])
+        assertEquals(10, dataProvider.arrayContainsLimitsByField["cz_name_search_terms"])
+        assertEquals(listOf("1"), result.map { it.id })
     }
 
     @Test

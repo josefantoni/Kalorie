@@ -170,6 +170,16 @@ final class ModerationReviewViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func test_onAppear_looksUpSimilarNamesNotATypedQuery() async {
+        let searchFoodItems = SearchFoodItemsUseCaseSpy()
+        let sut = makeSUT(submission: makeSubmission(barcode: nil), searchFoodItems: searchFoodItems)
+
+        await sut.onAppear()
+
+        XCTAssertEqual(searchFoodItems.receivedMode, .similarName, "a typed search requires every word of the submitted name, which would hide the duplicates the maintainer is looking for")
+    }
+
+    @MainActor
     func test_onAppear_searchesInTheSubmissionsLanguageNotTheMaintainersDeviceLanguage() async {
         let searchFoodItems = SearchFoodItemsUseCaseSpy()
         let sut = makeSUT(submission: makeSubmission(barcode: nil, nameLanguage: "sk"), searchFoodItems: searchFoodItems)
@@ -308,6 +318,7 @@ private final class SearchFoodItemsUseCaseSpy: SearchFoodItemsUseCaseProtocol {
 
     private(set) var receivedQuery: String?
     private(set) var receivedLanguageCode: String?
+    private(set) var receivedMode: FoodSearchMode?
     private let stubbedItems: [FoodItemDomain]
     private let shouldThrow: Bool
 
@@ -320,9 +331,10 @@ private final class SearchFoodItemsUseCaseSpy: SearchFoodItemsUseCaseProtocol {
 
     // MARK: - Functions
 
-    func callAsFunction(query: String, languageCode: String?) async throws -> [FoodItemDomain] {
+    func callAsFunction(query: String, languageCode: String?, mode: FoodSearchMode) async throws -> [FoodItemDomain] {
         receivedQuery = query
         receivedLanguageCode = languageCode
+        receivedMode = mode
         if shouldThrow { throw NSError(domain: "SearchFoodItemsUseCaseSpy", code: 0) }
         return stubbedItems
     }

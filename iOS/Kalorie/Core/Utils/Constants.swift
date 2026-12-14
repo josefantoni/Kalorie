@@ -126,6 +126,8 @@ enum Constants {
 
     enum Search {
         static let minimumQueryLength = 2
+        static let resultLimit = 10
+        static let multiWordTokenResultLimit = 50
         static let externalMinimumQueryLength = 3
         static let frequencyEntryLimit = 300
     }

@@ -9,6 +9,7 @@ import antoni.kalorie.core.nutritionlabelrecognition.NutritionLabelReading
 import antoni.kalorie.core.usecases.ApproveSubmissionError
 import antoni.kalorie.core.usecases.ApproveSubmissionUseCaseProtocol
 import antoni.kalorie.core.usecases.CreateFoodItemError
+import antoni.kalorie.core.usecases.FoodSearchMode
 import antoni.kalorie.core.usecases.RejectSubmissionError
 import antoni.kalorie.core.usecases.RejectSubmissionUseCaseProtocol
 import antoni.kalorie.core.usecases.SearchFoodItemsUseCaseProtocol
@@ -66,6 +67,7 @@ class ModerationReviewViewModel(
             _similarCatalogueItems.value = searchFoodItems(
                 originalName(submission.nameLanguage, submission.item.czName, submission.item.skName, submission.item.engName),
                 submission.nameLanguage,
+                FoodSearchMode.SIMILAR_NAME,
             )
         } catch (error: CancellationException) {
             throw error

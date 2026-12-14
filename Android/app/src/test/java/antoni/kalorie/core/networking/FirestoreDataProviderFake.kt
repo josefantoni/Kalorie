@@ -30,6 +30,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
     var stubbedByPrefixField: Map<String, List<Any>> = emptyMap()
     var stubbedByArrayContainsField: Map<String, List<Any>> = emptyMap()
     val arrayContainsValuesByField = ConcurrentHashMap<String, String>()
+    val arrayContainsLimitsByField = ConcurrentHashMap<String, Int>()
     val queriedSearchFields: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     var stubbedByDocumentIds: List<Any> = emptyList()
     var queriedDocumentIds: List<String> = emptyList()
@@ -286,6 +287,7 @@ class FirestoreDataProviderFake : FirestoreDataProviderProtocol {
         serializer: KSerializer<T>,
     ): List<T> {
         arrayContainsValuesByField[field] = arrayContains
+        arrayContainsLimitsByField[field] = limit
         queriedSearchFields.add(field)
         return stubbedByArrayContainsField[field].orEmpty() as List<T>
     }
