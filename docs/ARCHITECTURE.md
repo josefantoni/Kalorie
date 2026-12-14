@@ -694,6 +694,7 @@ validation are here),
 [ADR 0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md),
 [ADR 0042](adr/0042-search-matches-the-displayed-name-only.md) and
 [ADR 0046](adr/0046-search-words-are-trimmed-of-edge-punctuation.md) (the search fields and how a query matches them, § 2.2),
+[ADR 0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) (every typed word must match, and how results are ranked, § 2.2),
 [ADR 0013](adr/0013-prefix-search-over-lowercased-name-fields.md) (the prefix-range mechanics and their limits, § 2.2),
 [design 0034](design/0034-slovak-catalogue-names.md) (the Slovak name and search by device language, §§ 2.2 and 2.6).
 
@@ -730,15 +731,18 @@ spotlight's pattern), never in Firestore.
 `SearchFoodItemsUseCase` is a diacritics-and-case-folded prefix range over the folded name field of
 the device language (`cz_name_folded`, `sk_name_folded`, or `eng_name_folded` for every other
 language), plus one `array-contains` query on the same language's `*_search_terms` field, described
-below — two concurrent queries, ten results each, de-duplicated by id **first occurrence wins**, prefix
-results before token results ([design 0034](design/0034-slovak-catalogue-names.md)). Every catalogue item
+below — two concurrent queries, de-duplicated by id **first occurrence wins**, prefix
+results before token results ([design 0034](design/0034-slovak-catalogue-names.md)). The prefix query returns ten
+results; the token query ten for a one-word query and fifty for a longer one. Every catalogue item
 carries all three names, so the other languages' fields are never needed. The
-concatenation *is* the user-visible order — each query's ten results arrive in Firestore index
-order, i.e. alphabetically by the matched field, and nothing re-sorts them — so a client that
-merges in another order, or sorts the union, shows a different list. The folded field is what lets "rohlik" find
+concatenation is the order the user sees inside the two groups below — the prefix results arrive
+alphabetically by the matched field, the token results in document-id order, and nothing sorts either —
+so a client that merges in another order shows a different list. The folded field is what lets "rohlik" find
 "Rohlík". The merged result is then cut down to the items whose displayed name
 (`displayName`, § 5.3) matches the query
-([ADR 0042](adr/0042-search-matches-the-displayed-name-only.md)). The `*_lowercase` fields are still written and required, but no query reads them any
+([ADR 0042](adr/0042-search-matches-the-displayed-name-only.md)), and the names that start with the
+whole query are put first, all others after them
+([ADR 0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md)). The `*_lowercase` fields are still written and required, but no query reads them any
 more ([ADR 0040](adr/0040-search-is-diacritic-insensitive-everywhere-and-drops-the-lowercase-queries.md)).
 The diacritic fold itself
 (`foldDiacritics`, a Czech accent-to-base character map) lives in KMP `TextKit`, bridged into
@@ -751,43 +755,51 @@ Slovak name folds the same way a Czech one does
 
 One of the two concurrent queries matches by **any word**, not only the first: `array-contains` over
 the device language's `cz_name_search_terms` / `sk_name_search_terms` / `eng_name_search_terms`, each
-holding every prefix of every word in the name (folded the same way). Only the **last space-separated
-word** of the folded query is sent to it (`"polotučné ml"` queries `ml`), while the prefix query gets the
-whole query.
-That derivation — lowercased query, folded query, last non-empty word (the whole folded query when
-there is none) — is `TextKit.searchQuery`, shared with a second client
+holding every prefix of every word in the name (folded the same way). Only the **longest word** of the
+folded query (the first one on a tie) is sent to it (`"polotučné ml"` queries `polotucne`), while the prefix
+query gets the whole query. The other words are checked on the client against the displayed name.
+That derivation — lowercased query, folded query, its non-empty words (the whole folded query when
+there is none) and the lookup word — is `TextKit.searchQuery`, shared with a second client
 ([ADR 0039](adr/0039-swift-only-rules-move-into-kmp-or-share-golden-vectors.md)). This
 is what lets "mlék" find "Polotučné mléko" — finding **A2-4**, fixed. The tokenisation (`searchTerms`) lives in KMP `TextKit` alongside `foldDiacritics`, for the
 same cross-client reason. See
 [ADR 0024](adr/0024-token-array-field-for-whole-word-search.md) for the field shape, the backfill
 script, and what this still doesn't do — it is a prefix match per word, not a substring match, and
-it does not change the per-query `limit(10)` or add any ranking. Ranking by log frequency is layered on top of it
+it adds no ranking of its own. Ranking by log frequency is layered on top of it
 ([design 0020](design/0020-search-ranked-by-log-frequency.md), below), which closed finding **A2-12**.
+
+Moderation's similar-items lookup (§ 7.3) calls the same use case with `FoodSearchMode.similarName`
+(`TextKit.similarNameQuery`), which keeps only the **last** word of the name: it searches by a complete
+submitted name to reveal duplicates, so requiring every word would hide them — *Olma jogurt bílý* must
+still reveal *Bílý jogurt*.
 
 Ranking happens **above** the use case, in `AddFoodSheetViewModel.displayedResults`, which is a
 pure computed property over already-loaded lists:
 
-1. matching **favourites** (`favouriteFoods`, prefix on the displayed name; recommendations are never matched),
-2. matching **my created meals** (`asFoodItem()`, prefix on the meal name) not already listed as a
+1. matching **favourites** (`favouriteFoods`, on the displayed name; recommendations are never matched),
+2. matching **my created meals** (`asFoodItem()`, on the meal name) not already listed as a
    favourite,
 3. matching **own catalogue submissions** ([design 0009](design/0009-catalogue-moderation.md)) not
    already listed as a favourite or meal,
 4. the local search results, minus anything already listed,
 5. **frequency candidates** — entries of `foodFrequency` whose snapshot matches the query, which
-   stand in for catalogue results the per-query `limit(10)` cut off. Created-meal snapshots are
+   stand in for catalogue results the per-query limits cut off. Created-meal snapshots are
    excluded, because the live meal already comes from `myCreatedMeals`.
 
-Favourites stay first and are sorted by log count. Lists 2–5 are merged, deduplicated by id and
+Favourites are ranked before the rest and sorted by log count. Lists 2–5 are merged, deduplicated by id and
 stably sorted by `count` descending, then by the more recent `last_logged_at`; foods never logged
 keep the order above beneath every counted food ([design 0020](design/0020-search-ranked-by-log-frequency.md)).
 The counts are read once in `onAppear` (`FetchFoodFrequencyUseCase`), so ranking costs one read per
-sheet opening. Tapping a catalogue or `external` candidate goes through `onSelectResult`, which refreshes the
+sheet opening. Last, the ranked list is split the same way as in the use case: names that start with the
+whole query come first, all others after them, so favourites are first **inside each of the two groups**
+and a favourite that only contains the word is listed below a food whose name starts with it
+([ADR 0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md)). Tapping a catalogue or `external` candidate goes through `onSelectResult`, which refreshes the
 stored snapshot with `RefreshFavouriteFoodUseCase` before the quantity screen opens.
 
 A created-meal row carries a trailing chevron and a swipe-to-delete with confirmation. Editing happens on the meal's quantity screen instead (§ 4.2): a pencil in the leading toolbar pushes `MyCreatedMealEditorView`, and a *Delete meal* button closes the list. Those two places are the only ones where created meals are edited or deleted ([design 0006](design/0006-own-daily-meals.md), *Update — 2026-09-19*).
 
 That matching uses the catalogue's own rule, `TextKit.matchesSearchQuery`: the folded name starts
-with the folded query, or the name's search terms contain the query's last word. So "rohlik" finds
+with the folded query, or every word of the query is a prefix of some word of the name, in any order. So "rohlik" finds
 a favourited *Rohlík* and "mlék" finds a favourited *Polotučné mléko*, exactly as the server
 queries do. Favourites, submissions and frequency candidates match the displayed name, and created meals the meal name; a food is not found by its name in the other language ([ADR 0042](adr/0042-search-matches-the-displayed-name-only.md)).
 The local matching is not gated by query length, so a single letter still lists matching
