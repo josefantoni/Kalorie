@@ -174,7 +174,7 @@ class AddFoodSheetViewModelTest {
     @Test
     fun displayedResults_doesNotAddCreatedMealSnapshotButRanksTheLiveMealByItsCount() = runTest {
         val sut = makeSUT(
-            fetchMyCreatedMeals = FetchMyCreatedMealsUseCaseFake(stubbedMeals = listOf(makeMeal(id = "meal", name = "Ovesná kaše"))),
+            fetchMyCreatedMeals = FetchMyCreatedMealsUseCaseFake(stubbedMeals = listOf(makeMeal(id = "meal", name = "Kaše ovesná"))),
             fetchFoodFrequency = FetchFoodFrequencyUseCaseFake(
                 stubbedEntries = mapOf(
                     "meal" to makeFrequencyEntry(id = "meal", czName = "Stará kaše", kind = FoodItemKind.CREATED_MEAL, count = 4),
@@ -187,7 +187,7 @@ class AddFoodSheetViewModelTest {
         sut.searchText.value = "kaše"
 
         assertEquals(listOf("meal", "cat"), sut.displayedResults.map { it.id })
-        assertEquals("Ovesná kaše", sut.displayedResults.first().displayName)
+        assertEquals("Kaše ovesná", sut.displayedResults.first().displayName)
     }
 
     @Test
@@ -205,6 +205,52 @@ class AddFoodSheetViewModelTest {
         sut.searchText.value = "ovar"
 
         assertEquals(listOf("fav2", "fav1", "cat"), sut.displayedResults.map { it.id })
+    }
+
+    @Test
+    fun displayedResults_listsAFoodStartingWithTheQueryAboveAFavouriteThatOnlyContainsIt() = runTest {
+        val sut = makeSUT(
+            fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(stubbedItems = listOf(makeFoodItem(id = "fav", czName = "Polotučné mléko"))),
+        )
+        sut.onAppear()
+        sut.localFoodItems.value = listOf(makeFoodItem(id = "cat", czName = "Mléko kozí"))
+        sut.searchText.value = "mléko"
+
+        assertEquals(listOf("cat", "fav"), sut.displayedResults.map { it.id })
+    }
+
+    @Test
+    fun displayedResults_doesNotAddAFrequentFoodMatchingOnlyTheLastTypedWord() = runTest {
+        val sut = makeSUT(
+            fetchFoodFrequency = FetchFoodFrequencyUseCaseFake(
+                stubbedEntries = mapOf("x" to makeFrequencyEntry(id = "x", czName = "Choco Mini Stars Milka", count = 9)),
+            ),
+        )
+        sut.onAppear()
+        sut.searchText.value = "kuřecí st"
+
+        assertTrue(sut.displayedResults.isEmpty())
+    }
+
+    @Test
+    fun displayedResults_amongNamesStartingWithTheQuery_keepsFavouritesFirstThenCounts() = runTest {
+        val sut = makeSUT(
+            fetchFavouriteFoods = FetchFavouriteFoodsUseCaseFake(
+                stubbedItems = listOf(makeFoodItem(id = "fav1", czName = "Ovar 1"), makeFoodItem(id = "fav2", czName = "Ovar 2")),
+            ),
+            fetchFoodFrequency = FetchFoodFrequencyUseCaseFake(
+                stubbedEntries = mapOf("fav2" to makeFrequencyEntry(id = "fav2", count = 1), "cat2" to makeFrequencyEntry(id = "cat2", count = 50)),
+            ),
+        )
+        sut.onAppear()
+        sut.localFoodItems.value = listOf(
+            makeFoodItem(id = "contains", czName = "Pečený ovar"),
+            makeFoodItem(id = "cat1", czName = "Ovar 3"),
+            makeFoodItem(id = "cat2", czName = "Ovar 4"),
+        )
+        sut.searchText.value = "ovar"
+
+        assertEquals(listOf("fav2", "fav1", "cat2", "cat1", "contains"), sut.displayedResults.map { it.id })
     }
 
     @Test

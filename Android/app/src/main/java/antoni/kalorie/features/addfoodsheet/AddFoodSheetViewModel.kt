@@ -38,6 +38,7 @@ import antoni.kalorie.core.utils.NutritionLabelPrefilling
 import antoni.kalorie.core.utils.isFirestoreUnreachable
 import antoni.kalorie.textkit.matchesSearchQuery
 import antoni.kalorie.textkit.searchQuery
+import antoni.kalorie.textkit.startsWithSearchQuery
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -181,7 +182,9 @@ class AddFoodSheetViewModel(
                 }
             val seenIds = matchingFavourites.map { it.id }.toMutableSet()
             val rest = (matchingMeals + matchingSubmissions + localFoodItems.value + candidates).filter { seenIds.add(it.id) }
-            return rankedByFrequency(matchingFavourites, usesRecency = false) + rankedByFrequency(rest, usesRecency = true)
+            val ranked = rankedByFrequency(matchingFavourites, usesRecency = false) + rankedByFrequency(rest, usesRecency = true)
+            val (startingWithQuery, others) = ranked.partition { startsWithSearchQuery(it.displayName, query) }
+            return startingWithQuery + others
         }
 
     init {
