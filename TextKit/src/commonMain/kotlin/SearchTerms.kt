@@ -1,10 +1,18 @@
 package antoni.kalorie.textkit
 
 private const val EDGE_PUNCTUATION = "()[]{},;:.!?\"'„“”‚‘’«»"
-private val WHITESPACE_RUN = Regex("\\s+")
+
+private fun collapseWhitespace(text: String): String = buildString {
+    var previousWasWhitespace = false
+    for (char in text) {
+        val isWhitespace = char.isWhitespace()
+        if (!isWhitespace) append(char) else if (!previousWasWhitespace) append(' ')
+        previousWasWhitespace = isWhitespace
+    }
+}
 
 internal fun searchWords(folded: String): List<String> =
-    folded.split(" ").map { it.trim { char -> char in EDGE_PUNCTUATION } }.filter { it.isNotEmpty() }
+    collapseWhitespace(folded).split(" ").map { it.trim { char -> char in EDGE_PUNCTUATION } }.filter { it.isNotEmpty() }
 
 fun searchTerms(input: String): List<String> =
     searchWords(foldDiacritics(input.lowercase()))
@@ -20,8 +28,9 @@ fun searchQuery(query: String): SearchQuery {
     val lowercased = query.lowercase()
     val folded = foldDiacritics(lowercased)
     val words = searchWords(folded)
-    if (words.isEmpty()) return SearchQuery(lowercased = lowercased, folded = folded, words = listOf(folded))
-    return SearchQuery(lowercased = lowercased, folded = folded.trimStart().replace(WHITESPACE_RUN, " "), words = words)
+    val collapsed = collapseWhitespace(folded)
+    if (words.isEmpty()) return SearchQuery(lowercased = lowercased, folded = collapsed, words = listOf(collapsed))
+    return SearchQuery(lowercased = lowercased, folded = collapsed.trimStart(), words = words)
 }
 
 fun similarNameQuery(name: String): SearchQuery {
@@ -32,11 +41,13 @@ fun similarNameQuery(name: String): SearchQuery {
 fun startsWithSearchQuery(name: String, query: SearchQuery): Boolean {
     val prefix = query.folded.trim()
     if (prefix.isEmpty()) return query.folded.isEmpty()
-    return foldDiacritics(name.lowercase()).startsWith(prefix)
+    return collapseWhitespace(foldDiacritics(name.lowercase())).startsWith(prefix)
 }
 
 fun matchesSearchQuery(name: String, query: SearchQuery): Boolean {
     if (startsWithSearchQuery(name, query)) return true
-    val nameWords = searchWords(foldDiacritics(name.lowercase()))
-    return query.words.all { word -> word.isNotEmpty() && nameWords.any { it.startsWith(word) } }
+    val unusedNameWords = searchWords(foldDiacritics(name.lowercase())).toMutableList()
+    return query.words.sortedByDescending { it.length }.all { word ->
+        word.isNotEmpty() && unusedNameWords.remove(unusedNameWords.firstOrNull { it.startsWith(word) })
+    }
 }

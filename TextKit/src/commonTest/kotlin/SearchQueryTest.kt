@@ -8,18 +8,39 @@ import kotlin.test.assertTrue
 class SearchQueryTest {
 
     @Test
-    fun words_isTheLastFoldedWord() {
-        assertEquals("ml", searchQuery("Polotučné ml").words.last())
+    fun words_areTheFoldedWordsInTypedOrder() {
+        assertEquals(listOf("polotucne", "ml"), searchQuery("Polotučné ml").words)
     }
 
     @Test
     fun words_ignoresTrailingSpace() {
-        assertEquals("mleko", searchQuery("mléko ").words.last())
+        assertEquals(listOf("mleko"), searchQuery("mléko ").words)
     }
 
     @Test
     fun words_withOnlySpaces_fallsBackToTheWholeFoldedQuery() {
-        assertEquals("   ", searchQuery("   ").words.last())
+        assertEquals(listOf(" "), searchQuery("   ").words)
+    }
+
+    @Test
+    fun words_splitsOnTabsAndNewlines() {
+        assertEquals(listOf("mleko", "polotucne"), searchQuery("mléko\tpolotučné").words)
+        assertEquals(listOf("mleko", "polotucne"), searchQuery("mléko\npolotučné").words)
+    }
+
+    @Test
+    fun words_splitsOnNonBreakingSpace() {
+        assertEquals(listOf("mleko", "polotucne"), searchQuery("\u00A0mléko\u00A0polotučné").words)
+    }
+
+    @Test
+    fun matches_nameSeparatedByNonBreakingSpace() {
+        assertTrue(matchesSearchQuery("Polotučné\u00A0mléko", searchQuery("mléko polotučné")))
+    }
+
+    @Test
+    fun query_collapsesAnyWhitespaceRunAndDropsLeadingWhitespace() {
+        assertEquals("mleko polotucne", searchQuery("\u00A0 mléko\t\u00A0polotučné").folded)
     }
 
     @Test
@@ -27,7 +48,7 @@ class SearchQueryTest {
         val query = searchQuery("ROHLÍK")
         assertEquals("rohlík", query.lowercased)
         assertEquals("rohlik", query.folded)
-        assertEquals("rohlik", query.words.last())
+        assertEquals(listOf("rohlik"), query.words)
     }
 
     @Test
@@ -67,12 +88,12 @@ class SearchQueryTest {
 
     @Test
     fun words_ignoresWrappingPunctuation() {
-        assertEquals("dzem", searchQuery("(džem)").words.last())
+        assertEquals(listOf("dzem"), searchQuery("(džem)").words)
     }
 
     @Test
     fun words_withOnlyPunctuation_fallsBackToTheWholeFoldedQuery() {
-        assertEquals("(", searchQuery("(").words.last())
+        assertEquals(listOf("("), searchQuery("(").words)
     }
 
     @Test
@@ -94,6 +115,24 @@ class SearchQueryTest {
     fun matches_multiWordQueryRejectsANameWithOnlyTheLastWord() {
         assertFalse(matchesSearchQuery("Goat Cheese", searchQuery("Sýr che")))
         assertTrue(matchesSearchQuery("Sýr cheddar", searchQuery("Sýr che")))
+    }
+
+    @Test
+    fun matches_oneNameWordCannotSatisfyTwoTypedWords() {
+        assertFalse(matchesSearchQuery("Kuřecí prsa", searchQuery("kuřecí k")))
+        assertFalse(matchesSearchQuery("Sýr eidam", searchQuery("sýr s")))
+        assertTrue(matchesSearchQuery("Sýr smetanový", searchQuery("sýr s")))
+    }
+
+    @Test
+    fun matches_shorterTypedWordDoesNotStealTheWordALongerOneNeeds() {
+        assertTrue(matchesSearchQuery("Kuřecí sýr salát", searchQuery("s sýr")))
+        assertFalse(matchesSearchQuery("Kuřecí sýr", searchQuery("s sýr")))
+    }
+
+    @Test
+    fun matches_queryWithTabBetweenWords() {
+        assertTrue(matchesSearchQuery("Polotučné mléko", searchQuery("mléko\tpolotučné")))
     }
 
     @Test
@@ -134,6 +173,35 @@ class SearchQueryTest {
     @Test
     fun folded_keepsASingleTrailingSpace() {
         assertEquals("mleko ", searchQuery("mléko  ").folded)
+    }
+
+    @Test
+    fun startsWith_ignoresAnyWhitespaceRunInTheName() {
+        assertTrue(startsWithSearchQuery("Mléko\u00A0polotučné", searchQuery("mléko polotučné")))
+        assertTrue(startsWithSearchQuery("Mléko \t polotučné", searchQuery("mléko polotučné")))
+    }
+
+    @Test
+    fun words_withOnlyAnyWhitespace_behaveLikeOnlySpaces() {
+        assertEquals(searchQuery("   ").words, searchQuery("\t").words)
+        assertEquals(searchQuery("   ").words, searchQuery("\u00A0\u00A0").words)
+        assertFalse(matchesSearchQuery("Rohlík", searchQuery("\u00A0")))
+        assertFalse(matchesSearchQuery("Rohlík", searchQuery("\t")))
+    }
+
+    @Test
+    fun folded_withOnlyAnyWhitespace_isCollapsedLikeWords() {
+        assertEquals(" ", searchQuery("   ").folded)
+        assertEquals(" ", searchQuery("\t\t").folded)
+        assertEquals(" ", searchQuery("\u00A0\u00A0").folded)
+    }
+
+    @Test
+    fun whitespace_isTheSameSetOnEveryPlatformAndInTheCatalogueScripts() {
+        val expected = (0x0009..0x000D) + (0x001C..0x0020) + 0x00A0 + 0x1680 + (0x2000..0x200A) +
+            0x2028 + 0x2029 + 0x202F + 0x205F + 0x3000
+        val actual = (0..0xFFFF).filter { it.toChar().isWhitespace() }
+        assertEquals(expected, actual)
     }
 
     @Test
