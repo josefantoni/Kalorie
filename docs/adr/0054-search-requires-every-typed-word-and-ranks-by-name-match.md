@@ -1,6 +1,6 @@
 # 0054. Search requires every typed word and ranks by how the name matches
 
-- **Status:** Accepted
+- **Status:** Accepted — partly outdated, current state: [ARCHITECTURE](../ARCHITECTURE.md) § 2.2; decision 1 now needs a distinct name word for each typed word
 - **Scope:** Cross-platform, iOS, Android
 - **Date:** 2026-12-12
 

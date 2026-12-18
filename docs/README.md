@@ -332,4 +332,4 @@ understanding why.
 | [0051](adr/0051-the-default-personal-portion-never-replaces-a-typed-amount.md) | The default personal portion never replaces a typed amount | Accepted | Cross-platform |
 | [0052](adr/0052-the-android-activity-is-not-recreated-on-rotation-or-theme-change.md) | The Android activity is not recreated on rotation or a theme change | Accepted | Android |
 | [0053](adr/0053-the-android-release-build-is-shrunk-and-obfuscated-by-r8.md) | The Android release build is shrunk and obfuscated by R8 | Accepted | Android |
-| [0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) | Search requires every typed word and ranks by how the name matches | Accepted | Cross-platform, iOS, Android |
+| [0054](adr/0054-search-requires-every-typed-word-and-ranks-by-name-match.md) | Search requires every typed word and ranks by how the name matches | Partly outdated, current state: ARCHITECTURE § 2.2 | Cross-platform, iOS, Android |

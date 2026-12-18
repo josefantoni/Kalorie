@@ -799,7 +799,8 @@ stored snapshot with `RefreshFavouriteFoodUseCase` before the quantity screen op
 A created-meal row carries a trailing chevron and a swipe-to-delete with confirmation. Editing happens on the meal's quantity screen instead (§ 4.2): a pencil in the leading toolbar pushes `MyCreatedMealEditorView`, and a *Delete meal* button closes the list. Those two places are the only ones where created meals are edited or deleted ([design 0006](design/0006-own-daily-meals.md), *Update — 2026-09-19*).
 
 That matching uses the catalogue's own rule, `TextKit.matchesSearchQuery`: the folded name starts
-with the folded query, or every word of the query is a prefix of some word of the name, in any order. So "rohlik" finds
+with the folded query, or every word of the query is a prefix of its own word of the name (one name word never serves two
+typed words), in any order. So "rohlik" finds
 a favourited *Rohlík* and "mlék" finds a favourited *Polotučné mléko*, exactly as the server
 queries do. Favourites, submissions and frequency candidates match the displayed name, and created meals the meal name; a food is not found by its name in the other language ([ADR 0042](adr/0042-search-matches-the-displayed-name-only.md)).
 The local matching is not gated by query length, so a single letter still lists matching
