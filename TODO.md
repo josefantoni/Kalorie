@@ -23,14 +23,13 @@
   reads, but the calendar dots arrive late); a per-month `activeDays` document would give the dots for
   1 read but must be kept in sync on every write. A snapshot listener does not help (resume tokens last
   ~30 minutes).
-- **Google Search Console follow-up (from 2026-11-27)** — the property `https://kalorie-official.web.app/` is
-  verified by `backend/hosting/google0ef1b9c5fae18000.html` (never delete it, or verification is lost).
-  `/` and `/sk/` are indexed, each with its own canonical, so `/sk/` is not a duplicate of `/`. Still open:
-  - `sitemap.xml` showed *Couldn't fetch* until 2026-11-26, when it was resubmitted. Check that *Sitemaps*
-    shows *Success* with 6 discovered pages; if it still fails, remove and resubmit it.
-  - `/en/` is unknown to Google. *Request indexing* for it in *URL inspection* (the daily quota ran out on
-    2026-11-26), then check that its Google-selected canonical is the inspected URL.
-  - *Pages* was still processing on 2026-11-26; check which URLs are indexed.
+- **Google Search Console sitemap (from 2026-11-27)** — the property `https://kalorie-official.web.app/` is
+  verified by `backend/hosting/google0ef1b9c5fae18000.html` (never delete it, or verification is lost). `/`, `/sk/`
+  and `/en/` are indexed, each with its own canonical. Still open: `sitemap.xml` showed *Couldn't fetch* with 0
+  discovered pages even though the server returns 200 `application/xml`; it was removed and resubmitted on
+  2026-12-18 and showed *Couldn't fetch* again right after. Check that *Sitemaps* shows *Success* with 6 discovered
+  pages. If it still fails after a few days, it is a Google-side problem: the site is indexed without it, so drop
+  this item.
 - **Merging the daily goal changes with the onboarding (`fix/daily-goal-kcal-consistency` + `feat/onboarding`)** —
   not urgent until the second of the two branches is merged, but required then. A trial merge on 2026-11-27 conflicts
   in `iOS/Kalorie/Features/DailyGoals/DailyGoalsView.swift` and
