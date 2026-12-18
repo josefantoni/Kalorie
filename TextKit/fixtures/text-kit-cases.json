@@ -163,6 +163,18 @@
     {
       "input": "Vepřovo-hovězí maso",
       "expected": ["v", "ve", "vep", "vepr", "vepro", "veprov", "veprovo", "veprovo-", "veprovo-h", "veprovo-ho", "veprovo-hov", "veprovo-hove", "veprovo-hovez", "veprovo-hovezi", "m", "ma", "mas", "maso"]
+    },
+    {
+      "input": "Mléko\tpolotučné",
+      "expected": ["m", "ml", "mle", "mlek", "mleko", "p", "po", "pol", "polo", "polot", "polotu", "polotuc", "polotucn", "polotucne"]
+    },
+    {
+      "input": "Mléko\npolotučné",
+      "expected": ["m", "ml", "mle", "mlek", "mleko", "p", "po", "pol", "polo", "polot", "polotu", "polotuc", "polotucn", "polotucne"]
+    },
+    {
+      "input": "Mléko\u00a0polotučné",
+      "expected": ["m", "ml", "mle", "mlek", "mleko", "p", "po", "pol", "polo", "polot", "polotu", "polotuc", "polotucn", "polotucne"]
     }
   ],
   "portionName": [

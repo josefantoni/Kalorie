@@ -2,9 +2,12 @@ const { foldDiacritics } = require('./diacritics');
 
 const EDGE_PUNCTUATION = '()[]{},;:.!?"\'„“”‚‘’«»';
 
+// Same characters as Kotlin's Char.isWhitespace in TextKit/SearchTerms.kt; search-terms.test.js pins the full set.
+const WHITESPACE_RUN = /[\t\n\u000B\f\r\u001C-\u0020\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+/;
+
 function searchWords(folded) {
   return folded
-    .split(' ')
+    .split(WHITESPACE_RUN)
     .map((word) => {
       let start = 0;
       let end = word.length;
@@ -26,4 +29,4 @@ function searchTerms(input) {
   return Array.from(terms);
 }
 
-module.exports = { searchTerms };
+module.exports = { searchTerms, WHITESPACE_RUN };
