@@ -32,11 +32,11 @@ jobs:
               - 'MealKit/**'
               - 'TextKit/**'
             ios:
-              - 'iOS/**'
+              - 'iOS/**/!(*.md)'
               - 'scripts/build-kmp-framework.sh'
               - 'fixtures/**'
             android:
-              - 'Android/**'
+              - 'Android/**/!(*.md)'
               - 'fixtures/**'
             l10n:
               - 'localisation/**'

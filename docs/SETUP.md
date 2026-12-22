@@ -322,8 +322,8 @@ account key of `kalorie-test`.
 | `android` | `ubuntu-latest` | `Android/`, `fixtures/`, any KMP module | `:app:ktlintCheck`, `:app:assembleDebug`, `:app:testDebugUnitTest`, `:app:assembleRelease` |
 | `l10n` | `ubuntu-latest` | `localisation/`, the generated `Localizable.xcstrings` and Android `strings.xml`, the generator in `scripts/` | Fails when a generated string file differs from `localisation/strings.json` (ARCHITECTURE § 5.3); runs the generator's tests |
 
-Any change under `.github/workflows/` runs every job. `docs/`, `TODO.md`, `README.md` and
-`CLAUDE.md` run none.
+Any change under `.github/workflows/` runs every job. `docs/`, `TODO.md`, `README.md`, `CLAUDE.md`
+and the Markdown files under `iOS/` and `Android/` run none.
 
 The `main protection` ruleset requires a status check with context `test`. The final `test` job is
 that gate: it depends on all the others, always runs, and fails when any of them failed or was
