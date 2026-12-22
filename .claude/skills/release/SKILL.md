@@ -9,7 +9,8 @@ Optional arguments: a platform (`ios`, `android`; default both) and a version (`
 
 Invoking the skill is the permission to commit, push the release branch, open its PR and, after the merge, upload the
 builds: iOS to App Store Connect, Android as a **draft** release on Google Play. It is not a permission to merge the
-PR, create tags, submit a version for review or roll it out. The user does those.
+PR or create tags. Sending a version for review needs the user's explicit yes in part 4. Releasing an approved version
+to users is **always** done by the user, by hand, in both stores.
 
 First `git fetch origin` and find where the release stands, then continue from there:
 
@@ -115,10 +116,29 @@ If a build fails, report the error. Never fix it on `main` or on the release bra
 7. When the user wants a change, edit `notes.json`, generate the page again and open it. The Google Play draft already
    has the old texts, so the user pastes the new ones there.
 
+## 4. Sending for review
+
+Once the builds are uploaded and the user has seen the texts, ask whether to send the Android draft for review.
+
+The Play API cannot read whether **Managed publishing** is on (Play Console → Publishing overview), and with it off an
+approved version goes to users on its own. So ask for that in the same question, and only after the user confirms both:
+```
+node .claude/skills/release/scripts/play-upload.js --submit <versionCode> --managed-publishing-is-on
+```
+iOS is sent for review by hand. Tell the user to choose **Manually release this version** there.
+
+## 5. After the user releases it
+
+Do not raise `config/app.min_version_*` in Firestore as a part of a release. It is needed only when older versions have
+to stop working, and only once the new version is live in that store: a version that is not published yet locks every
+user out (`docs/SETUP.md`, *Raising the minimum app version*). When this release breaks compatibility with older ones,
+say so and remind the user of this step.
+
 ## Final message
 
 Keep it short: which builds were uploaded, what is left for the user, and anything that failed or was skipped.
 
 - **App Store Connect:** create the version, paste the texts from the open page, choose the build once Apple has
-  processed it, submit for review.
-- **Play Console:** open the draft in Production, check it, send it for review.
+  processed it, choose the manual release, submit for review. After the approval, release it.
+- **Play Console:** after the approval, press Publish in Publishing overview. If the draft was not sent in part 4, send it
+  for review first.

@@ -50,12 +50,26 @@ async function uploadDraft(token, edit, track, notes, version) {
   console.log(`draft release ${draft.name} is in Play Console`);
 }
 
+async function submitDraft(token, edit, track, versionCode) {
+  const draft = track.releases?.find((release) => release.status === 'draft' && release.versionCodes?.includes(versionCode));
+  if (!draft) throw new Error(`no draft release with versionCode ${versionCode} on the production track`);
+  await request(token, 'PUT', `${app}/edits/${edit}/tracks/production`, JSON.stringify({
+    track: 'production',
+    releases: [{ ...draft, status: 'completed' }],
+  }));
+  await request(token, 'POST', `${app}/edits/${edit}:commit`);
+  console.log(`${draft.name} is sent for review`);
+}
+
 async function main() {
-  const [input] = process.argv.slice(2);
-  if (!input) fail('usage: play-upload.js <notes.json | --check>');
+  const [input, versionCode, managed] = process.argv.slice(2);
   const isCheck = input === '--check';
-  const data = isCheck ? null : readNotes(input);
-  const notes = isCheck ? null : storeNotes(data, 'play');
+  const isSubmit = input === '--submit';
+  if (!input || (isSubmit && (!/^\d+$/.test(versionCode ?? '') || managed !== '--managed-publishing-is-on'))) {
+    fail('usage: play-upload.js <notes.json | --check | --submit <versionCode> --managed-publishing-is-on>');
+  }
+  const data = isCheck || isSubmit ? null : readNotes(input);
+  const notes = data && storeNotes(data, 'play');
 
   const token = accessToken();
   const { id: edit } = await request(token, 'POST', `${app}/edits`);
@@ -64,6 +78,10 @@ async function main() {
     if (isCheck) {
       console.log(JSON.stringify(track.releases?.map(({ name, status, versionCodes }) => ({ name, status, versionCodes }))));
       await request(token, 'DELETE', `${app}/edits/${edit}`);
+      return;
+    }
+    if (isSubmit) {
+      await submitDraft(token, edit, track, versionCode);
       return;
     }
     await uploadDraft(token, edit, track, notes, data.play.version);
