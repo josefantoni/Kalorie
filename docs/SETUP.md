@@ -43,6 +43,17 @@ is duplicated is the `CFBundleURLTypes` URL scheme in `iOS/Kalorie/Resources/Inf
 match `REVERSED_CLIENT_ID` exactly; if the Firebase project is ever replaced, that scheme has to
 be updated by hand along with the plist and the CI secret.
 
+### App Store Connect API key
+
+The `/release` skill creates App Store versions and sends them for review with a **Team Key** (App Store Connect →
+Users and Access → Integrations → App Store Connect API, role *App Manager*). Nothing of it is in the repository:
+
+- `~/.appstoreconnect/private_keys/AuthKey_<Key ID>.p8` — the key. It can be downloaded only once, so back it up in a
+  password manager.
+- `~/.appstoreconnect/kalorie.json` — `{ "keyId": "…", "issuerId": "…" }`, both shown on the same page.
+
+Check with `node .claude/skills/release/scripts/app-store.js --check`.
+
 ### Raising the minimum app version
 
 The `config/app` document ([design 0026](design/0026-minimum-supported-version.md)) is written by hand

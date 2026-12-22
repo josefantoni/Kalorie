@@ -8,7 +8,7 @@ description: Release Kalorie to the App Store and Google Play - bump versions, o
 Optional arguments: a platform (`ios`, `android`; default both) and a version (`/release ios 1.7`).
 
 Invoking the skill is the permission to commit, push the release branch, open its PR and, after the merge, upload the
-builds: iOS to App Store Connect, Android as a **draft** release on Google Play. It is not a permission to merge the
+builds and prepare the versions: in App Store Connect and as a **draft** release on Google Play. It is not a permission to merge the
 PR or create tags. Sending a version for review needs the user's explicit yes in part 4. Releasing an approved version
 to users is **always** done by the user, by hand, in both stores.
 
@@ -78,8 +78,16 @@ Upload the Android bundle once `notes.json` from part 3 exists, because the draf
 ```
 node .claude/skills/release/scripts/play-upload.js <scratchpad>/notes.json
 ```
-`play-upload.js --check` only lists the production releases. A 403 means the service account lost its access in Play
-Console (`docs/SETUP.md`): give the user the AAB path to upload by hand.
+Prepare the iOS version once its upload is done. In the background, because it waits until Apple has processed the build:
+```
+node .claude/skills/release/scripts/app-store.js <scratchpad>/notes.json <build>
+```
+It creates the version with a **manual** release, fills in the texts and selects the build. It sends nothing for review,
+and it can be run again after a change of the texts.
+
+Both scripts have a read-only `--check`, which lists the versions in the store. A 401 or 403 means the access to that
+store is broken: `docs/SETUP.md` describes the setup. Until it is fixed, the user does that store's steps by hand from
+the AAB path or the Organizer archive and the page from part 3.
 
 An uploaded build number is used up in both stores. A new build of the same version needs a new bump and PR.
 
@@ -113,19 +121,23 @@ If a build fails, report the error. Never fix it on `main` or on the release bra
    Every Copy button matches one field in the store: App Store has one per language, Google Play takes all languages at
    once with their tags. Do not use `pbcopy` and do not offer the texts for copying from the terminal: it indents
    them, and the user would have to delete the spaces.
-7. When the user wants a change, edit `notes.json`, generate the page again and open it. The Google Play draft already
-   has the old texts, so the user pastes the new ones there.
+7. The scripts in part 2 put the texts into the stores, so the page is there to read them, and to copy them by hand when
+   a script fails. When the user wants a change, edit `notes.json`, generate the page again and open it. Run
+   `app-store.js` again for iOS. A Google Play draft that is already uploaded has to be edited in Play Console: the user
+   pastes the new texts there.
 
 ## 4. Sending for review
 
-Once the builds are uploaded and the user has seen the texts, ask whether to send the Android draft for review.
-
-The Play API cannot read whether **Managed publishing** is on (Play Console → Publishing overview), and with it off an
-approved version goes to users on its own. So ask for that in the same question, and only after the user confirms both:
+When both versions are ready and the user has seen the texts, ask once: "Send iOS <version> and Android <version> for
+review?" Send only after an explicit yes in reply to that question. An earlier approval does not count.
 ```
+node .claude/skills/release/scripts/app-store.js --submit <version>
 node .claude/skills/release/scripts/play-upload.js --submit <versionCode> --managed-publishing-is-on
 ```
-iOS is sent for review by hand. Tell the user to choose **Manually release this version** there.
+- iOS: the script refuses a version that is not set to a manual release. Never change that setting.
+- Android: with **Managed publishing** off (Play Console → Publishing overview), an approved version goes to users on
+  its own, and the Play API cannot read the setting. The user turned it on in December 2026. Remind them in the question
+  that it has to be on, and leave Android out if they say it is off.
 
 ## 5. After the user releases it
 
@@ -138,7 +150,7 @@ say so and remind the user of this step.
 
 Keep it short: which builds were uploaded, what is left for the user, and anything that failed or was skipped.
 
-- **App Store Connect:** create the version, paste the texts from the open page, choose the build once Apple has
-  processed it, choose the manual release, submit for review. After the approval, release it.
-- **Play Console:** after the approval, press Publish in Publishing overview. If the draft was not sent in part 4, send it
-  for review first.
+After the approval the user releases both versions by hand:
+
+- **App Store Connect:** Release this version.
+- **Play Console:** Publishing overview → Publish.
