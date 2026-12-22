@@ -326,10 +326,12 @@ Any change under `.github/workflows/` runs every job. `docs/`, `TODO.md`, `READM
 and the Markdown files under `iOS/` and `Android/` run none.
 
 The `main protection` ruleset requires a status check with context `test`. The final `test` job is
-that gate: it depends on all the others, always runs, and fails when any of them failed or was
-cancelled (a skipped job counts as passed). Do not rename it, give it a `name:`, or filter the
-workflow itself with `on.pull_request.paths` — the required check would stay pending forever and
-block every merge.
+that gate: it depends on all the others, always runs, and fails unless every job the `changes` job
+asked for succeeded (a skipped job passes only when no change required it). GitHub can cancel a job it
+found no runner for without the gate seeing a failed or cancelled result, so the gate checks for
+success. A new job needs an output of the same name in `changes`. Do not rename the gate, give it a
+`name:`, or filter the workflow itself with `on.pull_request.paths` — the required check would stay
+pending forever and block every merge.
 
 Secrets (both base64 of the file):
 

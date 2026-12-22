@@ -8,12 +8,11 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      rules: ${{ steps.filter.outputs.rules }}
-      kmp: ${{ steps.filter.outputs.kmp }}
-      ios: ${{ steps.filter.outputs.ios }}
-      android: ${{ steps.filter.outputs.android }}
-      l10n: ${{ steps.filter.outputs.l10n }}
-      ci: ${{ steps.filter.outputs.ci }}
+      rules: ${{ steps.filter.outputs.rules == 'true' || steps.filter.outputs.ci == 'true' }}
+      kmp: ${{ steps.filter.outputs.kmp == 'true' || steps.filter.outputs.ci == 'true' }}
+      ios: ${{ steps.filter.outputs.ios == 'true' || steps.filter.outputs.kmp == 'true' || steps.filter.outputs.ci == 'true' }}
+      android: ${{ steps.filter.outputs.android == 'true' || steps.filter.outputs.kmp == 'true' || steps.filter.outputs.ci == 'true' }}
+      l10n: ${{ steps.filter.outputs.l10n == 'true' || steps.filter.outputs.ci == 'true' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +49,7 @@ jobs:
 
   rules:
     needs: changes
-    if: needs.changes.outputs.rules == 'true' || needs.changes.outputs.ci == 'true'
+    if: needs.changes.outputs.rules == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -85,7 +84,7 @@ jobs:
 
   kmp:
     needs: changes
-    if: needs.changes.outputs.kmp == 'true' || needs.changes.outputs.ci == 'true'
+    if: needs.changes.outputs.kmp == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -114,7 +113,7 @@ jobs:
 
   ios:
     needs: changes
-    if: needs.changes.outputs.ios == 'true' || needs.changes.outputs.kmp == 'true' || needs.changes.outputs.ci == 'true'
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
 
     steps:
@@ -167,7 +166,7 @@ jobs:
 
   android:
     needs: changes
-    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.kmp == 'true' || needs.changes.outputs.ci == 'true'
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -200,7 +199,7 @@ jobs:
 
   l10n:
     needs: changes
-    if: needs.changes.outputs.l10n == 'true' || needs.changes.outputs.ci == 'true'
+    if: needs.changes.outputs.l10n == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -219,6 +218,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Fail if any job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - name: Fail unless every job that had to run succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e '
+            .changes.outputs as $required
+            | .changes.result == "success" and (
+                del(.changes) | to_entries | all(
+                  .value.result == "success"
+                  or (.value.result == "skipped" and $required[.key] == "false")
+                )
+              )
+          ' <<< "$NEEDS"
