@@ -1,31 +1,9 @@
 #!/usr/bin/env node
 const fs = require('node:fs');
-
-const limits = { appStore: 4000, play: 500 };
-const languages = [
-  { key: 'en', name: 'English', playTag: 'en-US' },
-  { key: 'sk', name: 'Slovak', playTag: 'sk' },
-  { key: 'cs', name: 'Czech', playTag: 'cs-CZ' },
-];
-
-function fail(message) {
-  console.error(`error: ${message}`);
-  process.exit(1);
-}
+const { fail, limits, readNotes, storeNotes } = require('./store-notes');
 
 function escapeHtml(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function notesText(store, storeName, language) {
-  const items = store.notes?.[language.key];
-  if (!Array.isArray(items) || items.length === 0) fail(`${storeName}: no notes for "${language.key}"`);
-  const text = items.map((item) => `• ${item.trim()}`).join('\n');
-  const length = [...text].length;
-  if (length > limits[storeName]) {
-    fail(`${storeName} ${language.key}: ${length} characters, the limit is ${limits[storeName]}`);
-  }
-  return { text, length };
 }
 
 function field(title, detail, text) {
@@ -37,20 +15,19 @@ function field(title, detail, text) {
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) fail('usage: release-notes-page.js <notes.json> <page.html>');
-const data = JSON.parse(fs.readFileSync(input, 'utf8'));
+const data = readNotes(input);
 if (!data.appStore && !data.play) fail('notes.json has neither "appStore" nor "play"');
 
 const parts = [];
 if (data.appStore) {
   parts.push(`<h2>App Store ${escapeHtml(data.appStore.version)}</h2>
 <p><a href="https://appstoreconnect.apple.com/apps/6823155404" target="_blank">Open App Store Connect</a>, switch the language, paste into <b>What's New in This Version</b>.</p>`);
-  for (const language of languages) {
-    const { text, length } = notesText(data.appStore, 'appStore', language);
+  for (const { language, text, length } of storeNotes(data, 'appStore')) {
     parts.push(field(language.name, `${length} / ${limits.appStore}`, text));
   }
 }
 if (data.play) {
-  const notes = languages.map((language) => ({ language, ...notesText(data.play, 'play', language) }));
+  const notes = storeNotes(data, 'play');
   const text = notes
     .map(({ language, text: body }) => `<${language.playTag}>\n${body}\n</${language.playTag}>`)
     .join('\n');

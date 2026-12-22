@@ -1,14 +1,15 @@
 ---
 name: release
-description: Release Kalorie to the App Store and Google Play - bump versions, one [RELEASE] commit per platform, open the PR, and after the merge build the AAB and the iOS archive and open a page with copy buttons for the store release notes in English, Slovak and Czech. Use when the user asks for a new release, a new build for the stores, or "what's new" texts.
+description: Release Kalorie to the App Store and Google Play - bump versions, one [RELEASE] commit per platform, open the PR, and after the merge build and upload the iOS archive and the Android bundle and open a page with copy buttons for the store release notes in English, Slovak and Czech. Use when the user asks for a new release, a new build for the stores, or "what's new" texts.
 ---
 
 # Release
 
 Optional arguments: a platform (`ios`, `android`; default both) and a version (`/release ios 1.7`).
 
-Invoking the skill is the permission to commit, push the release branch and open its PR. It is not a permission to
-merge the PR, create tags or upload anything to a store. The user does those.
+Invoking the skill is the permission to commit, push the release branch, open its PR and, after the merge, upload the
+builds: iOS to App Store Connect, Android as a **draft** release on Google Play. It is not a permission to merge the
+PR, create tags, submit a version for review or roll it out. The user does those.
 
 First `git fetch origin` and find where the release stands, then continue from there:
 
@@ -64,7 +65,22 @@ Build only the released platforms.
   xcodebuild archive -project Kalorie.xcodeproj -scheme Kalorie -destination 'generic/platform=iOS' \
     -archivePath "$HOME/Library/Developer/Xcode/Archives/$(date +%F)/Kalorie 1.7 (1).xcarchive" -quiet
   ```
-  Check the version and build in the archive's `Info.plist`, then `open` the archive.
+  Check the version and build in the archive's `Info.plist`. Then upload it, signed in with the account from Xcode:
+  ```
+  xcodebuild -exportArchive -archivePath "<archive>" -exportPath <scratchpad>/export \
+    -exportOptionsPlist ../.claude/skills/release/scripts/ExportOptions.plist -allowProvisioningUpdates
+  ```
+  Warnings about missing dSYMs of third-party frameworks are expected. If the upload fails on signing in, `open` the
+  archive and let the user upload it from the Organizer.
+
+Upload the Android bundle once `notes.json` from part 3 exists, because the draft carries the release notes:
+```
+node .claude/skills/release/scripts/play-upload.js <scratchpad>/notes.json
+```
+`play-upload.js --check` only lists the production releases. A 403 means the service account lost its access in Play
+Console (`docs/SETUP.md`): give the user the AAB path to upload by hand.
+
+An uploaded build number is used up in both stores. A new build of the same version needs a new bump and PR.
 
 If a build fails, report the error. Never fix it on `main` or on the release branch.
 
@@ -96,10 +112,13 @@ If a build fails, report the error. Never fix it on `main` or on the release bra
    Every Copy button matches one field in the store: App Store has one per language, Google Play takes all languages at
    once with their tags. Do not use `pbcopy` and do not offer the texts for copying from the terminal: it indents
    them, and the user would have to delete the spaces.
-7. When the user wants a change, edit `notes.json`, generate the page again and open it.
+7. When the user wants a change, edit `notes.json`, generate the page again and open it. The Google Play draft already
+   has the old texts, so the user pastes the new ones there.
 
 ## Final message
 
-Keep it short: the full path of the AAB (Play Console → Production → Create new release), that the archive waits in the
-Organizer (Distribute App → App Store Connect), that the texts are open in the browser, and anything that failed or was
-skipped.
+Keep it short: which builds were uploaded, what is left for the user, and anything that failed or was skipped.
+
+- **App Store Connect:** create the version, paste the texts from the open page, choose the build once Apple has
+  processed it, submit for review.
+- **Play Console:** open the draft in Production, check it, send it for review.
