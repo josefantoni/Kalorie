@@ -1,0 +1,105 @@
+---
+name: release
+description: Release Kalorie to the App Store and Google Play - bump versions, one [RELEASE] commit per platform, open the PR, and after the merge build the AAB and the iOS archive and open a page with copy buttons for the store release notes in English, Slovak and Czech. Use when the user asks for a new release, a new build for the stores, or "what's new" texts.
+---
+
+# Release
+
+Optional arguments: a platform (`ios`, `android`; default both) and a version (`/release ios 1.7`).
+
+Invoking the skill is the permission to commit, push the release branch and open its PR. It is not a permission to
+merge the PR, create tags or upload anything to a store. The user does those.
+
+First `git fetch origin` and find where the release stands, then continue from there:
+
+| State | Continue with |
+|---|---|
+| The user asks only for the store texts | Part 3 |
+| An open `[RELEASE]` PR (`gh pr list --state open --search "RELEASE in:title"`) | Waiting for the merge, end of part 1 |
+| The top of `origin/main` is a `[RELEASE]` commit and the user did not ask for another build | Part 2 |
+| Otherwise | Part 1 |
+
+## 1. Version bump and PR
+
+1. The working tree must be clean. If it is not, stop and say what is in it.
+2. For each platform, list what `origin/main` has gained since that platform's last release:
+   ```
+   git log --oneline "$(git log origin/main --grep='^\[RELEASE\]: iOS' -1 --format=%H)"..origin/main
+   ```
+   (`Android` for the other one). If a platform has nothing that changes its app, say so and leave it out, unless the
+   user named it.
+3. Choose the version without asking and say why: any user-visible `[FEAT]` bumps the minor version (1.6 → 1.7), fixes
+   only bump the patch (1.6 → 1.6.1). A version from the user wins.
+   - iOS build: 1 for a new version, +1 when the same version is built again.
+   - Android `versionCode`: always the current one + 1.
+4. Branch from `origin/main`: `release/ios-<version>-android-<version>`, or `release/<platform>-<version>` for one
+   platform. For a repeated build of a version, append `-build-<build>`.
+5. One commit per platform, iOS first. Check `git diff` before each: only version lines may change.
+   ```
+   node .claude/skills/release/scripts/bump-version.js ios 1.7 1
+   git commit -am '[RELEASE]: iOS 1.7 (1)'
+   node .claude/skills/release/scripts/bump-version.js android 1.7 18
+   git commit -am '[RELEASE]: Android 1.7 (18)'
+   ```
+   The branch holds nothing but these commits.
+6. Push and open a PR to `main` titled `[RELEASE]: iOS 1.7 (1), Android 1.7 (18)`, with a one-line body.
+7. Give the user the PR link, then wait for the merge in the background (`run_in_background`), so that the release
+   continues on its own:
+   ```
+   until s=$(gh pr view <number> --json state --jq .state) && [ "$s" != OPEN ]; do sleep 60; done; echo "$s"
+   ```
+   `CLOSED` means it was not merged: stop and ask. If the session ends meanwhile, `/release` picks it up again.
+
+## 2. Store builds, after the merge
+
+`git switch main && git pull --ff-only`, and check that the version files hold the released version. Do part 3 while
+the builds run. Run the builds in the background and one after the other, because both compile the same KMP modules.
+Build only the released platforms.
+
+- **Android**, from `Android/`: `./gradlew :app:bundleRelease`. Then `jarsigner -verify` on
+  `app/build/outputs/bundle/release/app-release.aab` must print `jar verified`. An unsigned bundle means the
+  `kalorieUpload*` Gradle properties are missing (`docs/SETUP.md`).
+- **iOS**, from `iOS/`. This path makes the archive show up in the Xcode Organizer:
+  ```
+  xcodebuild archive -project Kalorie.xcodeproj -scheme Kalorie -destination 'generic/platform=iOS' \
+    -archivePath "$HOME/Library/Developer/Xcode/Archives/$(date +%F)/Kalorie 1.7 (1).xcarchive" -quiet
+  ```
+  Check the version and build in the archive's `Info.plist`, then `open` the archive.
+
+If a build fails, report the error. Never fix it on `main` or on the release branch.
+
+## 3. Release notes
+
+1. For each platform take the commits between the last `[RELEASE]` commit of the **previous version** and the new
+   `[RELEASE]` commit. A repeated build of a version still describes everything since the previous version.
+2. Keep only what a regular user of that platform notices. Leave out:
+   - refactors, tests, docs, backend scripts, the website,
+   - moderator and maintainer screens,
+   - a fix of something that was itself added in the same range,
+   - anything that exists only on the other platform. Look at the paths a commit touches when its title does not say.
+3. Write 3 to 6 points, the most interesting first and fixes last. Say what the user gains, not how it was built. Name
+   screens and features exactly as the app does in that language: look them up in `localisation/strings.json`.
+   Czech and Slovak use *tykání*. Never mention AI. Slovak is a real translation, not Czech with changed letters.
+4. App Store allows 4000 characters per language, Google Play 500, bullets included. Shorten the texts for Play.
+5. Write `notes.json` to the scratchpad, without bullets (the script adds them). Leave out a store that is not released.
+   ```json
+   {
+     "appStore": { "version": "1.7", "notes": { "en": ["…"], "sk": ["…"], "cs": ["…"] } },
+     "play": { "version": "1.7", "notes": { "en": ["…"], "sk": ["…"], "cs": ["…"] } }
+   }
+   ```
+6. Generate the page and open it in the browser:
+   ```
+   node .claude/skills/release/scripts/release-notes-page.js <scratchpad>/notes.json <scratchpad>/release-notes.html
+   open <scratchpad>/release-notes.html
+   ```
+   Every Copy button matches one field in the store: App Store has one per language, Google Play takes all languages at
+   once with their tags. Do not use `pbcopy` and do not offer the texts for copying from the terminal: it indents
+   them, and the user would have to delete the spaces.
+7. When the user wants a change, edit `notes.json`, generate the page again and open it.
+
+## Final message
+
+Keep it short: the full path of the AAB (Play Console → Production → Create new release), that the archive waits in the
+Organizer (Distribute App → App Store Connect), that the texts are open in the browser, and anything that failed or was
+skipped.
