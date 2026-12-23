@@ -62,30 +62,7 @@ View → ViewModel → UseCase → providers (Firestore, Auth, StoreKit, …) / 
 
 Each use case is defined by a protocol with a `callAsFunction` signature, implemented as a `struct`, and injected as `any UseCaseProtocol`.
 
-```swift
-protocol FetchMealTypesUseCaseProtocol {
-    func callAsFunction() async throws -> [MealTypeDomain]
-}
-
-struct FetchMealTypesUseCase: FetchMealTypesUseCaseProtocol {
-    private let dataProvider: any FirestoreDataProviderProtocol
-    private let authProvider: any AuthProviderProtocol
-
-    func callAsFunction() async throws -> [MealTypeDomain] {
-        guard let userId = authProvider.userId else { throw AuthError.notAuthenticated }
-        let dtos: [MealTypeDTO] = try await dataProvider.loadAsync(from: Constants.Firestore.mealTypes(userId: userId))
-        return dtos.map { MealTypeDomain(...) }.sorted { $0.startMinutes < $1.startMinutes }
-    }
-}
-
-#if DEBUG
-struct FetchMealTypesUseCaseFake: FetchMealTypesUseCaseProtocol {
-    var stubbedTypes: [MealTypeDomain] = []
-
-    func callAsFunction() async throws -> [MealTypeDomain] { stubbedTypes }
-}
-#endif
-```
+Reference: `Core/UseCases/FetchMealTypesUseCase.swift`. The protocol, the `struct` and its `Fake` (inside `#if DEBUG`) share one file.
 
 Call site reads as natural language: `mealTypes = try await fetchMealTypes()`.
 
@@ -103,26 +80,7 @@ Call site reads as natural language: `mealTypes = try await fetchMealTypes()`.
 
 No singleton DI container. Each feature has a `Configurator` struct that assembles the full dependency graph at the call site.
 
-```swift
-struct ExportConfigurator {
-    func createView(mealTypes: [MealTypeDomain]) -> ExportView {
-        let dataProvider = FirestoreDataProvider()
-        let authProvider = AuthProvider()
-        return ExportView(
-            viewModel: ExportViewModel(
-                mealTypes: mealTypes,
-                generateFoodExport: GenerateFoodExportUseCase(
-                    fetchFoodsConsumedInRange: FetchFoodsConsumedInRangeUseCase(
-                        dataProvider: dataProvider,
-                        authProvider: authProvider
-                    ),
-                    ...
-                )
-            )
-        )
-    }
-}
-```
+Reference: `Features/Export/ExportConfigurator.swift`.
 
 All dependencies are injected as protocols via `init`. This makes every layer independently testable and keeps the dependency graph explicit and readable.
 
@@ -207,24 +165,7 @@ sit with the stored ones or with the code that uses it. Android has the same rul
 - Every test case uses a `makeSUT()` factory method
 - Memory leak tracking via `addTeardownBlock` (class SUT only — not structs)
 
-```swift
-final class FetchMinimumVersionUseCaseTests: XCTestCase {
-    func test_fetch_returnsTheIosField() async throws {
-        let (sut, _) = makeSUT(config: AppConfigDTO(minVersionIos: "1.0.1", minVersionAndroid: "9.0"))
-        let minimum = try await sut()
-        XCTAssertEqual(minimum, AppVersion("1.0.1"))
-    }
-
-    private func makeSUT(
-        config: AppConfigDTO? = nil
-    ) -> (sut: FetchMinimumVersionUseCase, dataProvider: FetchMinimumVersionDataProviderFake) {
-        let dataProvider = FetchMinimumVersionDataProviderFake()
-        dataProvider.stubbedConfig = config
-        let sut = FetchMinimumVersionUseCase(dataProvider: dataProvider)
-        return (sut, dataProvider)
-    }
-}
-```
+Reference: `KalorieTests/FetchMinimumVersionUseCaseTests.swift`. `makeSUT()` returns the SUT together with its fakes.
 
 Test coverage targets the **UseCase** layer.
 
