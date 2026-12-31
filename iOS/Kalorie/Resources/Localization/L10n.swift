@@ -332,6 +332,9 @@ enum L10n {
         static var announcementGoals202612Action: String { String(localized: "notifications_announcement_goals_2026_12_action") }
         static var announcementGoals202612Title: String { String(localized: "notifications_announcement_goals_2026_12_title") }
         static var announcementGoals202612Body: String { String(localized: "notifications_announcement_goals_2026_12_body") }
+        static var announcementStats202701Action: String { String(localized: "notifications_announcement_stats_2027_01_action") }
+        static var announcementStats202701Title: String { String(localized: "notifications_announcement_stats_2027_01_title") }
+        static var announcementStats202701Body: String { String(localized: "notifications_announcement_stats_2027_01_body") }
         static var bellAccessibility: String { String(localized: "notifications_bell_accessibility") }
         static var title: String { String(localized: "notifications_title") }
         static var empty: String { String(localized: "notifications_empty") }
