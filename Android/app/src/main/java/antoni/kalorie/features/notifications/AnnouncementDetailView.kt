@@ -87,4 +87,5 @@ fun AnnouncementDetailView(
 private val Announcement.Action.titleRes: Int
     get() = when (this) {
         is Announcement.Action.OpenGoals -> titleRes
+        is Announcement.Action.OpenPrivacyPolicy -> titleRes
     }
