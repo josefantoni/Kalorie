@@ -16,6 +16,7 @@ data class Announcement(
 
     sealed interface Action {
         data class OpenGoals(@StringRes val titleRes: Int) : Action
+        data class OpenPrivacyPolicy(@StringRes val titleRes: Int) : Action
     }
 
     // MARK: - Properties
@@ -35,6 +36,13 @@ object Announcements {
             titleRes = R.string.notifications_announcement_goals_2026_12_title,
             bodyRes = R.string.notifications_announcement_goals_2026_12_body,
             action = Announcement.Action.OpenGoals(R.string.notifications_announcement_goals_2026_12_action),
+        ),
+        Announcement(
+            id = "stats_2027_01",
+            publishedAt = Instant.ofEpochSecond(1_798_761_600),
+            titleRes = R.string.notifications_announcement_stats_2027_01_title,
+            bodyRes = R.string.notifications_announcement_stats_2027_01_body,
+            action = Announcement.Action.OpenPrivacyPolicy(R.string.notifications_announcement_stats_2027_01_action),
         ),
     )
 }

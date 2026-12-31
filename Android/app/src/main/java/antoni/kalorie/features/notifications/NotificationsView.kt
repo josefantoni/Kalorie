@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +72,7 @@ import antoni.kalorie.components.sheetScrollGuard
 import antoni.kalorie.core.models.FoodItemReportDomain
 import antoni.kalorie.core.models.FoodItemSubmissionDomain
 import antoni.kalorie.core.models.PhotoSuggestionDomain
+import antoni.kalorie.core.utils.Constants
 import antoni.kalorie.core.utils.isLoading
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -89,6 +91,7 @@ fun NotificationsView(
 ) {
     // MARK: - Properties
 
+    val uriHandler = LocalUriHandler.current
     LaunchedEffect(Unit) { viewModel.onAppear() }
 
     // MARK: - Body
@@ -150,6 +153,7 @@ fun NotificationsView(
                             onActionTapped = { action ->
                                 when (action) {
                                     is Announcement.Action.OpenGoals -> onOpenGoals()
+                                    is Announcement.Action.OpenPrivacyPolicy -> uriHandler.openUri(Constants.Support.PRIVACY_POLICY_URL)
                                 }
                             },
                             onBack = { viewModel.backStack.remove(destination) },
