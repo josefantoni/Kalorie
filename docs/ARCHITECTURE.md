@@ -56,7 +56,8 @@ without signing in — see § 5.1 for the client side),
 [design 0034](design/0034-slovak-catalogue-names.md) (the `sk_name` fields on `foodItems` and
 `name_language` on `foodItemSubmissions`), [design 0032](design/0032-propagating-catalogue-changes.md)
 (the collection-group index overrides in § 1.6), [design 0040](design/0040-favourites-in-one-document-with-recommended-foods.md) (favourites
-move from the `favouriteFoods` collection into one `stats/favourites` document, with recommended foods).
+move from the `favouriteFoods` collection into one `stats/favourites` document, with recommended foods),
+[design 0041](design/0041-usage-statistics.md) (the usage statistics in § 1.8).
 
 ### 1.1 Layering
 
@@ -669,6 +670,17 @@ their wire spelling. Wherever a *required on read* field has *none* in the Rules
 that omits it is accepted by the server and then breaks every iOS reader of that document — the
 gap the four name fields in `validFoodItem` used to leave open on `foodItems` and on a submission's
 `item`.
+
+### 1.8 Usage statistics
+
+**Scope:** `Backend`.
+
+The apps send no analytics. `scripts/usage-stats.js`, run by hand (`docs/SETUP.md` § Usage statistics), reads
+Authentication and the per-user collections and prints counts only: the funnel, retention and feature usage. It writes
+nothing. The definitions are pure functions in `scripts/lib/usage-stats.js`, which also lists every field it may read
+(`COLLECTION_FIELDS`). It never reads `bodyWeights` or the content of a `stats` document. Reading another field needs a
+check against the privacy policy first. On production it refuses to run before `ALLOWED_FROM`, which must equal the
+effective date in `backend/hosting/privacy.html`.
 
 ---
 
