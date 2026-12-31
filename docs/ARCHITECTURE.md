@@ -2558,7 +2558,7 @@ invisible to the gate, so it reaches the user within 24 hours or at once after a
 **Announcements** ([design 0038](design/0038-in-app-announcements-in-the-notification-list.md)). For a non-maintainer
 the same list also holds **announcements**: fixed texts about a new feature, compiled into the binary
 (`Announcements.all`, one list per platform, because the platforms release on their own schedules). An
-announcement is `Announcement` (`id`, `publishedAt`, title, body, an optional `openGoals` action), its row id is
+announcement is `Announcement` (`id`, `publishedAt`, title, body, an optional action, `openGoals` or `openPrivacyPolicy`), its row id is
 `announcement/<id>`, and it is listed together with the tickets, newest first (`publishedAt` against
 `lastEventAt`). Read and hidden ids live in the device-local `AnnouncementsStore` (`seenIds`, `hiddenIds`), keyed
 by device, never by uid, and are never written to Firestore. `FetchVisibleAnnouncementsUseCase` returns an
@@ -2570,7 +2570,8 @@ the announcements. `UserNotificationsStore.mayHaveUnread` stays about tickets on
 unread announcement would keep the ticket gate open on every foreground. The detail
 (`AnnouncementDetailView`) marks the announcement seen on appearing; its action `openGoals` dismisses the sheet and
 then pushes the daily goals screen with the *weekly activity* section expanded and a `SpotlightView` on the muscle
-switch (`DashboardViewModel.onNotificationsOpenGoalsRequested` / `onNotificationsDismissed`). `SpotlightView` is the
+switch (`DashboardViewModel.onNotificationsOpenGoalsRequested` / `onNotificationsDismissed`). The action
+`openPrivacyPolicy` opens the privacy policy in the browser and leaves the sheet open. `SpotlightView` is the
 shared dimmed overlay with a cutout and a bubble that the sign-in spotlight of the Dashboard also uses.
 
 `FetchMaintainerClaimUseCase` reads the `maintainer` claim through `AuthProviderProtocol.maintainerClaim`
