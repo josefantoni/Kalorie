@@ -8264,6 +8264,75 @@
         }
       }
     },
+    "notifications_announcement_stats_2027_01_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit zásady"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View privacy policy"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobraziť zásady"
+          }
+        }
+      }
+    },
+    "notifications_announcement_stats_2027_01_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chceme aplikaci zlepšovat, a proto začneme počítat souhrnné statistiky, například kolik lidí si zapisuje jídlo i po týdnu. Nepočítáme do nich, co jíš ani kolik vážíš, a nikomu je nepředáváme. Jak se z nich odhlásit, najdeš v zásadách."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We want to improve the app, so we will start counting summary statistics, such as how many people still log food after a week. They do not include what you eat or how much you weigh, and we do not share them with anyone. The privacy policy explains how to opt out."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chceme aplikáciu zlepšovať, a preto začneme počítať súhrnné štatistiky, napríklad koľko ľudí si zapisuje jedlo aj po týždni. Nepočítame do nich, čo ješ ani koľko vážiš, a nikomu ich neposkytujeme. Ako sa z nich odhlásiť, nájdeš v zásadách."
+          }
+        }
+      }
+    },
+    "notifications_announcement_stats_2027_01_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změna v zásadách soukromí"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy update"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmena v zásadách súkromia"
+          }
+        }
+      }
+    },
     "notifications_bell_accessibility" : {
       "extractionState" : "manual",
       "localizations" : {

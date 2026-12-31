@@ -359,6 +359,9 @@
     <string name="notifications_announcement_goals_2026_12_action">Zkontrolovat nový denní cíl</string>
     <string name="notifications_announcement_goals_2026_12_body">Při nastavení denního cíle ti teď navrhneme bílkoviny podle tvé váhy, aktivity a toho, jestli chceš budovat svaly. Hodnoty, které můžeš upravit, jsou nově zvýrazněné.</string>
     <string name="notifications_announcement_goals_2026_12_title">Chytřejší nastavení cílů</string>
+    <string name="notifications_announcement_stats_2027_01_action">Zobrazit zásady</string>
+    <string name="notifications_announcement_stats_2027_01_body">Chceme aplikaci zlepšovat, a proto začneme počítat souhrnné statistiky, například kolik lidí si zapisuje jídlo i po týdnu. Nepočítáme do nich, co jíš ani kolik vážíš, a nikomu je nepředáváme. Jak se z nich odhlásit, najdeš v zásadách.</string>
+    <string name="notifications_announcement_stats_2027_01_title">Změna v zásadách soukromí</string>
     <string name="notifications_bell_accessibility">Oznámení</string>
     <string name="notifications_empty">Nic k hlášení</string>
     <string name="notifications_kind_photo">Návrh fotky</string>

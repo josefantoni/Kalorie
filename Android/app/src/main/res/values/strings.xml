@@ -359,6 +359,9 @@
     <string name="notifications_announcement_goals_2026_12_action">Check your new daily goal</string>
     <string name="notifications_announcement_goals_2026_12_body">When you set your daily goal, we now suggest protein based on your weight, activity and whether you want to build muscle. The values you can edit are now highlighted.</string>
     <string name="notifications_announcement_goals_2026_12_title">Smarter goal setup</string>
+    <string name="notifications_announcement_stats_2027_01_action">View privacy policy</string>
+    <string name="notifications_announcement_stats_2027_01_body">We want to improve the app, so we will start counting summary statistics, such as how many people still log food after a week. They do not include what you eat or how much you weigh, and we do not share them with anyone. The privacy policy explains how to opt out.</string>
+    <string name="notifications_announcement_stats_2027_01_title">Privacy policy update</string>
     <string name="notifications_bell_accessibility">Notifications</string>
     <string name="notifications_empty">Nothing to report</string>
     <string name="notifications_kind_photo">Photo suggestion</string>
