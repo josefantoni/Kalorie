@@ -1,6 +1,6 @@
 # Design: Usage statistics
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Scope:** Backend
 - **Date:** 2026-12-31
 
@@ -230,4 +230,6 @@ The release does not wait for steps 2 to 5. Retention of older accounts can be r
 
 ## Outcome
 
-To be filled in once implemented.
+The script follows the design. `ALLOWED_FROM` is 15 January 2027, the date pull request 237 put in the policy; it changes with the
+policy when the release is prepared. One group was added to the accounts left out: those created after `--now`, so that the
+groups add up to the total.

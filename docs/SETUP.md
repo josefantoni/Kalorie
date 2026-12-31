@@ -235,6 +235,25 @@ all of them and the Play Data safety / App Store App Privacy answers.
 Deploy the page from `backend/` with `firebase deploy --only hosting`. Never run a bare
 `firebase deploy`: it would redeploy the Firestore rules and indexes as well.
 
+## Usage statistics
+
+`scripts/usage-stats.js` prints aggregate usage numbers and writes nothing
+([design 0041](design/0041-usage-statistics.md)). Run it from `scripts/`:
+
+```sh
+node usage-stats.js --key secrets/<service-account>.json [--since 2027-01-01] [--until <date>] [--now <date>]
+```
+
+- **Key:** for production, a service account with only the roles *Cloud Datastore Viewer* and *Firebase Authentication
+  Viewer*, created once the privacy policy is in effect. For the test project, `secrets/kalorie-test-admin.json`.
+- **Exclusion file:** `scripts/secrets/usage-stats-exclude.json`, ignored by git, in the form
+  `{ "emails": [], "uids": [] }`. The script does not run without it. It holds the owner's own accounts and everyone who
+  objected.
+- **An objection by e-mail:** add the sender's address to `emails` and reply that it is done. An anonymous account cannot be
+  found by e-mail.
+- **Effective date:** production is refused before `ALLOWED_FROM` in the script. When the date in
+  `backend/hosting/privacy.html` moves, change both.
+
 ## Test project (`kalorie-test`)
 
 A second Firebase project for rehearsing backend and data-model changes before production
