@@ -45,7 +45,7 @@ struct AnnouncementDetailView: View {
 
     private func title(of action: Announcement.Action) -> String {
         switch action {
-        case .openGoals(let title): title
+        case .openGoals(let title), .openPrivacyPolicy(let title): title
         }
     }
 }
@@ -53,9 +53,15 @@ struct AnnouncementDetailView: View {
 #if DEBUG
 // MARK: - Preview
 
-#Preview {
+#Preview("Goals") {
     NavigationStack {
         AnnouncementDetailView(announcement: Announcements.all[0], onShown: {}) { _ in }
+    }
+}
+
+#Preview("Statistics") {
+    NavigationStack {
+        AnnouncementDetailView(announcement: Announcements.all[1], onShown: {}) { _ in }
     }
 }
 #endif

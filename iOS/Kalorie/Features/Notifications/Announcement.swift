@@ -13,6 +13,7 @@ struct Announcement: Identifiable, Equatable {
 
     enum Action: Equatable {
         case openGoals(title: String)
+        case openPrivacyPolicy(title: String)
     }
 
     // MARK: - Properties
@@ -38,6 +39,13 @@ enum Announcements {
                 title: L10n.Notifications.announcementGoals202612Title,
                 body: L10n.Notifications.announcementGoals202612Body,
                 action: .openGoals(title: L10n.Notifications.announcementGoals202612Action)
+            ),
+            Announcement(
+                id: "stats_2027_01",
+                publishedAt: Date(timeIntervalSince1970: 1_798_761_600),
+                title: L10n.Notifications.announcementStats202701Title,
+                body: L10n.Notifications.announcementStats202701Body,
+                action: .openPrivacyPolicy(title: L10n.Notifications.announcementStats202701Action)
             )
         ]
     }

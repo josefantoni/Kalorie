@@ -13,6 +13,7 @@ struct NotificationsView: View {
 
     @StateObject var viewModel: NotificationsViewModel
     @State private var openSwipeRowId: String?
+    @Environment(\.openURL) private var openURL
     private let makeSubmissionView: (FoodItemSubmissionDomain, @escaping () -> Void) -> ModerationReviewView
     private let makeReportView: (FoodItemReportDomain, @escaping () -> Void) -> ModerationCatalogueEditorView
     private let makePhotoSuggestionView: (PhotoSuggestionDomain, @escaping () -> Void) -> ModerationPhotoSuggestionView
@@ -135,6 +136,10 @@ struct NotificationsView: View {
                 onActionTapped: { action in
                     switch action {
                     case .openGoals: onOpenGoals()
+                    case .openPrivacyPolicy:
+                        if let privacyPolicyURL = Constants.Support.privacyPolicyURL {
+                            openURL(privacyPolicyURL)
+                        }
                     }
                 }
             )
@@ -203,21 +208,29 @@ struct NotificationsView: View {
 #if DEBUG
 // MARK: - Preview
 
-#Preview {
+#Preview("Maintainer") {
+    makeNotificationsPreview(isMaintainer: true)
+}
+
+#Preview("Announcements") {
+    makeNotificationsPreview(isMaintainer: false)
+}
+
+private func makeNotificationsPreview(isMaintainer: Bool) -> NotificationsView {
     NotificationsView(
         viewModel: NotificationsViewModel(
             fetchPendingSubmissions: FetchPendingSubmissionsUseCaseFake(),
             fetchFoodItemReports: FetchFoodItemReportsUseCaseFake(),
             fetchPhotoSuggestions: FetchPhotoSuggestionsUseCaseFake(),
             fetchFoodItemByBarcode: FetchFoodItemByBarcodeUseCaseFake(),
-            isMaintainer: true,
+            isMaintainer: isMaintainer,
             fetchUserNotifications: FetchUserNotificationsUseCaseFake(),
             markUserNotificationSeen: MarkUserNotificationSeenUseCaseFake(),
             hideUserNotification: HideUserNotificationUseCaseFake(),
             withdrawUserNotification: WithdrawUserNotificationUseCaseFake(),
             notificationsStore: UserNotificationsStoreFake(),
-            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(),
-            announcementsStore: AnnouncementsStoreFake()
+            fetchVisibleAnnouncements: FetchVisibleAnnouncementsUseCaseFake(stubbedAnnouncements: Announcements.all),
+            announcementsStore: AnnouncementsStoreFake(seenIds: ["goals_2026_12"])
         ),
         makeSubmissionView: { submission, onResolved in
             ModerationReviewView(
