@@ -77,7 +77,7 @@ enum Constants {
 
     enum Support {
         static let email = "kaloriepodpora@gmail.com"
-        static let privacyPolicyURL = URL(string: "https://kalorie-bf11c.web.app/privacy")
+        static let privacyPolicyURL = URL(string: "https://kalorie-official.web.app/privacy")
     }
 
     enum Store {
