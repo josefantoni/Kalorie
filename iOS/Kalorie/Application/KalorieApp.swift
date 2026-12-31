@@ -47,6 +47,35 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 @main
+enum AppLauncher {
+
+    // MARK: - Functions
+
+    static func main() {
+        #if DEBUG
+        // Unit tests are hosted by the app; launching it for real would create an anonymous account in production.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            TestHostApp.main()
+            return
+        }
+        #endif
+        KalorieApp.main()
+    }
+}
+
+#if DEBUG
+struct TestHostApp: App {
+
+    // MARK: - Body
+
+    var body: some Scene {
+        WindowGroup {
+            Color.clear
+        }
+    }
+}
+#endif
+
 struct KalorieApp: App {
 
     // MARK: - Properties
