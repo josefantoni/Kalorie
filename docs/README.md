@@ -274,6 +274,7 @@ understanding why.
 | [0038](design/0038-in-app-announcements-in-the-notification-list.md) | In-app announcements in the notification list | Draft | Cross-platform, iOS, Android |
 | [0039](design/0039-test-firebase-project.md) | A test Firebase project | Draft | Backend, iOS, Android |
 | [0040](design/0040-favourites-in-one-document-with-recommended-foods.md) | Favourites in one document, with recommended foods | Implemented | Backend, Cross-platform, iOS, Android |
+| [0041](design/0041-usage-statistics.md) | Usage statistics from data already in Firestore | Draft | Backend |
 
 ### Decision records
 
