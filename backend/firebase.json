@@ -21,7 +21,19 @@
         "firebase.json",
         "**/.*"
       ],
-      "cleanUrls": true
+      "cleanUrls": true,
+      "redirects": [
+        {
+          "source": "/",
+          "destination": "https://kalorie-official.web.app/",
+          "type": 301
+        },
+        {
+          "source": "/:path*",
+          "destination": "https://kalorie-official.web.app/:path",
+          "type": 301
+        }
+      ]
     },
     {
       "site": "kalorie-official",
