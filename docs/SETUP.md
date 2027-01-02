@@ -43,6 +43,11 @@ is duplicated is the `CFBundleURLTypes` URL scheme in `iOS/Kalorie/Resources/Inf
 match `REVERSED_CLIENT_ID` exactly; if the Firebase project is ever replaced, that scheme has to
 be updated by hand along with the plist and the CI secret.
 
+### Google Search Console
+
+The property `https://kalorie-official.web.app/` is verified by `backend/hosting/google0ef1b9c5fae18000.html`. Never
+delete that file, or the verification is lost.
+
 ### App Store Connect API key
 
 The `/release` skill creates App Store versions and sends them for review with a **Team Key** (App Store Connect →
